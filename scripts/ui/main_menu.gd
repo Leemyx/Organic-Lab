@@ -5,6 +5,7 @@ const LabTheme = preload("res://scripts/ui/lab_theme.gd")
 const Catalog = preload("res://scripts/data/module_catalog.gd")
 const Preferences = preload("res://scripts/data/preferences.gd")
 const Builder = preload("res://modules/molecule_builder/builder.gd")
+const MoleculeArt = preload("res://scripts/ui/molecule_art.gd")
 var builder: VBoxContainer
 var preferences = Preferences.new()
 var settings_page: VBoxContainer
@@ -45,27 +46,10 @@ func _ready() -> void:
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	content.add_theme_constant_override("separation", 18)
 	center.add_child(content)
-	content.add_child(_label("O L  /  ORGANIC LAB", 18, LabTheme.CYAN))
-	content.add_child(_label("CHIMIE ORGANICĂ  •  CLASA A XI-A", 12, LabTheme.MUTED))
 	home = VBoxContainer.new()
-	home.add_theme_constant_override("separation", 14)
+	home.add_theme_constant_override("separation", 16)
 	content.add_child(home)
-	settings_button = _button("Setări și accesibilitate")
-	settings_button.pressed.connect(show_settings)
-	home.add_child(settings_button)
-	var hero := PanelContainer.new()
-	hero.add_theme_stylebox_override("panel", LabTheme.panel(Color("142342"), Color("33456b")))
-	home.add_child(hero)
-	var hero_content := VBoxContainer.new()
-	hero_content.add_theme_constant_override("separation", 10)
-	hero.add_child(hero_content)
-	hero_content.add_child(_label("CURIOZITATE? ACTIVATĂ.", 12, LabTheme.VIOLET))
-	hero_content.add_child(_label("Ideile tale.\nNoi descoperiri.", 34))
-	hero_content.add_child(_label("Un laborator de buzunar pentru minți curioase. Alege ce vrei să explorezi.", 16, LabTheme.MUTED))
-	home.add_child(_label("ALEGE O DIRECȚIE", 13, LabTheme.CYAN))
-	for index in Catalog.MODULES.size():
-		_add_module_card(index)
-	home.add_child(_label("PROTOTIP 0.4  /  Constructor și 3 provocări disponibile. Alte module în dezvoltare.\nOffline • Fără cont • În limba română", 12, LabTheme.MUTED))
+	_build_home()
 	details = VBoxContainer.new()
 	details.add_theme_constant_override("separation", 20)
 	details.hide()
@@ -104,21 +88,47 @@ func _update_width() -> void:
 		for pair in [["left", insets.x], ["top", insets.y], ["right", insets.z], ["bottom", insets.w]]:
 			margin.add_theme_constant_override("margin_" + pair[0], int(pair[1]))
 		content.custom_minimum_size.x = minf(520.0, maxf(100.0, size.x - insets.x - insets.z - 12))
+		builder.fit_board(size.y - insets.y - insets.w)
 
-func _add_module_card(index: int) -> void:
-	var module: Dictionary = Catalog.MODULES[index]
-	var card := PanelContainer.new()
-	card.add_theme_stylebox_override("panel", LabTheme.panel(Color("0e192e"), Color("23324b"), 16))
-	home.add_child(card)
-	var stack := VBoxContainer.new()
-	stack.add_theme_constant_override("separation", 8)
-	card.add_child(stack)
-	stack.add_child(_label(module.tag, 12, LabTheme.VIOLET))
-	stack.add_child(_label(module.short, 14, LabTheme.MUTED))
-	var button := _button(module.title + "  →")
-	button.pressed.connect(show_module.bind(index))
-	module_buttons.append(button)
-	stack.add_child(button)
+func _build_home() -> void:
+	var bar := HBoxContainer.new()
+	home.add_child(bar)
+	var brand := _label("ORGANIC LAB", 15, LabTheme.VIOLET)
+	brand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	brand.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	bar.add_child(brand)
+	settings_button = _button("Setări")
+	settings_button.autowrap_mode = TextServer.AUTOWRAP_OFF
+	settings_button.custom_minimum_size.y = 48
+	settings_button.pressed.connect(show_settings)
+	bar.add_child(settings_button)
+
+	var title := _label("Construiește\nmolecule", 44)
+	title.add_theme_constant_override("line_spacing", -8)
+	home.add_child(title)
+	home.add_child(_label("Așază atomii, schimbă legăturile și verifică ce ai construit.", 16, LabTheme.MUTED))
+	var art := MoleculeArt.new()
+	home.add_child(art)
+	var caption := _label("ETENĂ   /   H₂C=CH₂", 12, LabTheme.VIOLET)
+	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	home.add_child(caption)
+	var start := _button("Deschide constructorul   →")
+	LabTheme.accent(start)
+	start.pressed.connect(show_module.bind(0))
+	home.add_child(start)
+	module_buttons.append(start)
+	home.add_child(HSeparator.new())
+	home.add_child(_label("În dezvoltare", 15, LabTheme.MUTED))
+	var upcoming := VBoxContainer.new()
+	upcoming.add_theme_constant_override("separation", 7)
+	home.add_child(upcoming)
+	for index in range(1, Catalog.MODULES.size()):
+		var button := _button(Catalog.MODULES[index].title + "   ↗")
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.custom_minimum_size.y = 48
+		button.pressed.connect(show_module.bind(index))
+		module_buttons.append(button)
+		upcoming.add_child(button)
 
 func _label(value: String, font_size: int, color: Color = LabTheme.INK) -> Label:
 	var label := Label.new()
@@ -213,10 +223,7 @@ func show_module(index: int) -> void:
 		return
 	selected_module = index
 	if index == 0:
-		builder.canvas.set_tool("C")
-		builder.tools.C.button_pressed = true
 		_navigate(builder)
-		builder.tools.C.grab_focus()
 		return
 	detail_title.text = Catalog.MODULES[index].title
 	detail_body.text = Catalog.MODULES[index].description

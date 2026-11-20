@@ -1,5 +1,10 @@
 # Decizii arhitecturale
 
+## Rafinare vizuală și constructor — 2026-11-20
+
+- Molecula decorativă și atomii de pe planșă sunt redați în Godot cu texturi mici de gradient și primitive vectoriale. Aspectul poate fi adaptat la ecran fără imagini externe.
+- Un atom adăugat direct la un vecin și legătura care rezultă formează o singură acțiune. Graful aplică regulile înainte de a scrie în istoric. Refacerea folosește aceleași instantanee ca anularea.
+
 ## Etapa 4 — 2026-11-20
 
 - Verificator pur separat, cu verificarea conectivității, valențelor și ciclurilor înaintea clasificării. Domeniu restrâns explicit, fără a declara structuri nesuportate drept imposibile.

@@ -1,5 +1,14 @@
 # Progres — Organic Lab
 
+## Rafinare vizuală și constructor — 2026-11-20
+
+- Meniul are o ilustrație originală a etenei, o intrare vizibilă către constructor și o listă compactă pentru modulele în dezvoltare.
+- Constructorul pune planșa înaintea comenzilor și evidențiază atomul selectat, ordinul legăturilor și valența consumată. Indiciile se deschid la cerere.
+- În modurile C/H, selectarea unui atom permite adăugarea unor vecini cu legătură simplă. Adăugarea este atomică și este refuzată dacă ar depăși valența. Tragerea funcționează și din modurile C/H.
+- Ordinul se poate modifica atingând mijlocul unei legături. Refacerea completează anularea, iar o modificare nouă înlocuiește istoricul de refacere.
+- Toate cele cinci suite Godot au trecut. Testul cu fereastră verifică fluxul prin viewport, inclusiv atașarea unui vecin, atingerea simulată, refuzul la valență completă și anularea sau refacerea. Interfața a fost verificată vizual la 480×900 și la 360×640 cu text mărit.
+- Android fizic și APK încă neverificate. Următoarea etapă planificată este prima simulare interactivă de laborator.
+
 ## Etapa 4 — 2026-11-20 — starea curentă
 
 **Status: etapele 1–4 funcționale și testate pe desktop.** Etapa 3 a fost salvată în commit `3854fcc`.

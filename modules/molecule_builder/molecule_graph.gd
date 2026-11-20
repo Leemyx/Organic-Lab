@@ -7,25 +7,34 @@ var atoms: Dictionary = {}
 var bonds: Array[Dictionary] = []
 var next_id := 0
 var history: Array[Dictionary] = []
+var redo_history: Array[Dictionary] = []
 var last_message := ""
 
 func snapshot() -> Dictionary:
 	return {"atoms": atoms.duplicate(true), "bonds": bonds.duplicate(true), "next_id": next_id}
 
 func _remember() -> void:
+	redo_history.clear()
 	history.append(snapshot())
 	if history.size() > 50:
 		history.pop_front()
 
-func add_atom(element: String, position: Vector2) -> int:
+func add_atom(element: String, position: Vector2, attach_to: int = -1) -> int:
 	if not VALENCE.has(element) or atoms.size() >= MAX_ATOMS:
 		last_message = "Planșa acceptă cel mult 24 de atomi C/H."
+		return -1
+	if attach_to != -1 and (not atoms.has(attach_to) or used_valence(attach_to) >= VALENCE[atoms[attach_to].element]):
+		last_message = "Valență completă. Alege alt atom sau atinge din nou atomul selectat."
 		return -1
 	_remember()
 	var id := next_id
 	next_id += 1
 	atoms[id] = {"element": element, "position": position.clamp(Vector2.ZERO, Vector2.ONE)}
-	last_message = "Atom adăugat. Alege o legătură și atinge doi atomi."
+	if attach_to != -1:
+		bonds.append({"a": attach_to, "b": id, "order": 1})
+		last_message = "Atom adăugat cu o legătură simplă."
+	else:
+		last_message = "Atinge atomul ca să construiești în jurul lui."
 	changed.emit()
 	return id
 
@@ -60,7 +69,7 @@ func set_bond(a: int, b: int, order: int) -> bool:
 		bonds[index].order = order
 	else:
 		bonds.append({"a": a, "b": b, "order": order})
-	last_message = "Legătură actualizată. Numerele de sub atomi arată valența folosită."
+	last_message = "Legătură actualizată. Punctele arată valența folosită."
 	changed.emit()
 	return true
 
@@ -103,9 +112,18 @@ func clear() -> void:
 func undo() -> void:
 	if history.is_empty():
 		return
-	var previous: Dictionary = history.pop_back()
-	atoms = previous.atoms
-	bonds.assign(previous.bonds)
-	next_id = previous.next_id
-	last_message = "Ultima acțiune a fost anulată."
+	redo_history.append(snapshot())
+	_restore(history.pop_back(), "Ultima acțiune a fost anulată.")
+
+func redo() -> void:
+	if redo_history.is_empty():
+		return
+	history.append(snapshot())
+	_restore(redo_history.pop_back(), "Acțiunea a fost refăcută.")
+
+func _restore(state: Dictionary, message: String) -> void:
+	atoms = state.atoms
+	bonds.assign(state.bonds)
+	next_id = state.next_id
+	last_message = message
 	changed.emit()

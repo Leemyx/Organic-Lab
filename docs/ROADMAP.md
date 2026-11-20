@@ -13,4 +13,6 @@
 | 9 | Animații, sunete cu licență, finisare vizuală | P2 | Planificată |
 | 10 | Optimizare, dispozitive Android, APK și pregătire AAB | P1 | Planificată |
 
+Rafinare după feedback: meniul și constructorul au fost redesenate înaintea etapei 5. Constructorul include acum adăugare legată, editare directă a legăturilor și refacerea acțiunilor.
+
 Etapele se pot împărți. Conținutul chimic se verifică din surse înainte de implementare. După fiecare etapă: teste, documentare și commit. Din 2026-11-20, utilizatorul autorizează mai multe etape în aceeași sesiune, cu oprire la puncte stabile; procentul limitei zilnice nu este accesibil agentului.

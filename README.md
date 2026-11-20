@@ -36,11 +36,12 @@ Runnerul verifică cinci suite și cere mesajul `PASS`, fără erori, de la fiec
 
 ## Constructor și provocări
 
-1. Deschideți Constructor de molecule. Alegeți explorare liberă sau una dintre cele trei provocări.
-2. Selectați `+ C` sau `+ H` și apăsați pe spații libere din planșă.
-3. Alegeți Simplă/Dublă/Triplă și apăsați pe doi atomi. Aceeași pereche își schimbă ordinul, fără legături duplicate.
-4. Folosiți Mută pentru tragere, Șterge pentru un atom/legătură, Anulează pentru revenirea unei modificări; Golește este de asemenea reversibil.
+1. Apăsați **Deschide constructorul**. Alegeți explorare liberă sau una dintre cele trei provocări.
+2. Selectați `+ C` sau `+ H` și apăsați pe un spațiu liber. Dacă selectați întâi un atom de pe planșă, atomul nou se leagă direct de el. Atingeți din nou atomul selectat pentru a-l deselecta.
+3. Alegeți Simplă, Dublă sau Triplă și apăsați pe doi atomi. Puteți schimba ordinul și atingând mijlocul legăturii existente.
+4. Trageți atomii cât timp folosiți `+ C`, `+ H` sau **Mută**. Folosiți **Șterge** pentru un atom sau o legătură și **Anulează** sau **Refă** pentru a naviga istoricul. Și golirea planșei este reversibilă.
 5. Apăsați Verifică structura. Veți primi explicații despre fragmente separate, valențe incomplete sau rezultatul corect. O provocare oferă un singur marcaj de reușită în sesiunea curentă.
+6. Deschideți **Indiciu și comenzi** pentru un indiciu al provocării și legenda punctelor de valență.
 
 Modelul acoperă hidrocarburi aciclice neutre, cu nicio legătură multiplă, o dublă sau o triplă. Structurile ciclice și cele cu mai multe legături multiple sunt explicit în afara verificatorului actual. Desenul 2D nu reproduce geometria moleculară reală. Maximum 24 atomi și 50 de acțiuni de anulare; planșa și reușitele se pierd la închiderea jocului.
 
