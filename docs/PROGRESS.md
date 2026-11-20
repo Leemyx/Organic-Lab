@@ -1,5 +1,30 @@
 # Progres — Organic Lab
 
+## Etapa 4 — 2026-11-20 — starea curentă
+
+**Status: etapele 1–4 funcționale și testate pe desktop.** Etapa 3 a fost salvată în commit `3854fcc`.
+
+- Verificare structurală: planșă goală, prezența carbonului, conectivitate, valențe complete, aciclicitate și clasificarea domeniului suportat. Formula este calculată din atomii expliciți.
+- Trei provocări: metan, etenă, etină, cu indicii, feedback și marcaje de reușită unice în sesiunea curentă. Nu sunt XP sau progres persistent.
+- Ciclurile și structurile cu mai multe legături multiple sunt explicate ca nesuportate. Nu se clasifică doar pe baza formulei.
+- Teste: cinci suite (smoke, settings, builder, validator, input). Verifică modelul, UI, redimensionarea, persistența setărilor, regresiile chimice și input-ul prin viewport.
+- Testul de atingere simulată a eșuat în headless, apoi a trecut în fereastră OpenGL reală; runnerul îl rulează acum cu fereastră. Include apăsare, legare, tragere și o atingere care creează exact un atom.
+- Capturi OpenGL inspectate la 480×900 (rezultat provocare) și 360×640 (text mărit). Scurtate etichetele toolbarului și ajustate marginile butoanelor după ce inspecția a găsit cuvinte rupte pe ecran mic.
+- `tests/run_tests.ps1` cere PASS și absența erorilor pentru fiecare suită; nu se bazează numai pe codul de ieșire Godot.
+- Verificarea finală: **ALL TESTS PASSED** (toate cele cinci suite); importul editorului și pornirea scenei principale timp de 60 de cadre au terminat fără erori. `git diff --check` fără probleme.
+- README, ROADMAP, DECISIONS și CHEMISTRY actualizate.
+
+### Limite actuale
+
+- Android fizic, gesturi reale de derulare, safe area, performanță și APK/AAB încă neverificate.
+- Planșa și cele trei reușite sunt în memorie până la închiderea aplicației. Doar preferințele de accesibilitate persistă pe disc.
+- Grafică 2D schematică; maximum 24 atomi, 50 anulări, C/H neutru. Nu există 3D, izomerie ghidată, reacții sau audio încă.
+- Laboratorul, detectivul și modul contra timp sunt încă prezentări. Git este local, fără remote și fără publicare.
+
+### Următorul pas
+
+Etapa 5: o singură simulare de laborator cu model chimic verificat, interacțiune și explicații în română. Înaintea distribuirii pe Android, se verifică input-ul și pe dispozitiv real. Această sesiune se oprește după commit-ul etapei 4, la un punct stabil.
+
 ## Etapa 3 — 2026-11-20
 
 **Status: constructor interactiv funcțional pe desktop.** Etapa 2 a fost salvată în commit `e4f4db7`.

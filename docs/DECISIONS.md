@@ -1,5 +1,12 @@
 # Decizii arhitecturale
 
+## Etapa 4 — 2026-11-20
+
+- Verificator pur separat, cu verificarea conectivității, valențelor și ciclurilor înaintea clasificării. Domeniu restrâns explicit, fără a declara structuri nesuportate drept imposibile.
+- Trei provocări independente; schimbarea țintei păstrează planșa. Recompense unice în memorie pentru fiecare țintă, fără XP fictiv sau persistență promisă.
+- Orice editare ascunde rezultatul vechi al verificării. La verificare, ecranul derulează până la feedback.
+- Runner PowerShell: eșec la orice eroare de script sau lipsa markerului PASS, deoarece Godot poate ieși cu cod 0 după o eroare GDScript. Testul emulării tactile folosește serverul OpenGL real, nu headless.
+
 ## Etapa 3 — 2026-11-20
 
 - Graful molecular este independent de canvas și UI. Identificatori stabili; o singură muchie per pereche de atomi. Validarea locală a valenței precedă orice modificare.

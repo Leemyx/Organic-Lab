@@ -6,6 +6,10 @@ func _initialize() -> void:
 func _capture() -> void:
 	var scene = load("res://scenes/main.tscn").instantiate()
 	root.add_child(scene)
+	if "--small" in OS.get_cmdline_user_args():
+		root.size = Vector2i(360, 640)
+		root.content_scale_size = Vector2i(360, 640)
+		scene.builder.apply_text_size(true)
 	scene.preferences.reduced_motion = true
 	scene.show_module(0)
 	var graph = scene.builder.graph
@@ -13,8 +17,15 @@ func _capture() -> void:
 	for position in [Vector2(0.5, 0.1), Vector2(0.15, 0.5), Vector2(0.85, 0.5), Vector2(0.5, 0.9)]:
 		var id: int = graph.add_atom("H", position)
 		graph.set_bond(0, id, 1)
+	if "--result" in OS.get_cmdline_user_args():
+		scene.builder.challenge_picker.select(1)
+		scene.builder.challenge_picker.item_selected.emit(1)
+		scene.builder.verify()
 	await process_frame
 	await process_frame
 	await RenderingServer.frame_post_draw
-	var error := root.get_texture().get_image().save_png("res://.tools/builder-preview.png")
+	var suffix := "-small" if "--small" in OS.get_cmdline_user_args() else ""
+	if "--result" in OS.get_cmdline_user_args():
+		suffix += "-result"
+	var error := root.get_texture().get_image().save_png("res://.tools/builder-preview%s.png" % suffix)
 	quit(0 if error == OK else 1)

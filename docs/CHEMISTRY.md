@@ -7,3 +7,12 @@ Model didactic restrâns la structuri covalente neutre cu carbon și hidrogen, f
 Sursă consultată: Lisa Sharpe Elles, University of Kansas, [The Nature of Organic Molecules](https://chem.libretexts.org/Bookshelves/Introductory_Chemistry/Fundamentals_of_General_Organic_and_Biological_Chemistry_%28LibreTexts%29/12%3A_Introduction_to_Organic_Chemistry_-_Alkanes/12.01%3A_The_Nature_of_Organic_Molecules). Confirmă tetravalența carbonului, metanul CH₄ și legăturile multiple. Formulările și desenele jocului sunt originale; nu se copiază resursele sursei.
 
 Pozițiile 2D sunt ale utilizatorului și nu reprezintă geometria moleculară reală; în special, metanul nu este plan. Valența completă singură nu dovedește existența sau stabilitatea unei substanțe. Acest modul nu prezintă reacții sau instrucțiuni de laborator fizic.
+
+## Validare și provocări — etapa 4
+
+- Se verifică o singură componentă conectată și toate valențele complete. Pentru un graf conectat fără muchii duplicate, E = V − 1 confirmă absența ciclurilor.
+- Clasificarea folosește structura: numai legături simple → alcan; exact o dublă → alchenă; exact o triplă → alchină. Toate sunt aciclice. Ciclurile și mai multe legături multiple sunt semnalate drept nesuportate, nu declarate molecule imposibile.
+- Formula afișată numără atomii expliciți; nu se completează hidrogeni ascunși.
+- Țintele sunt CH₄ (metan), C₂H₄ (etenă, H₂C=CH₂), C₂H₂ (etină, HC≡CH). Reușita verifică structura completă, numărul de atomi și clasa, nu doar formula brută.
+- Referințe: [IUPAC — Acyclic Hydrocarbons](https://iupac.qmul.ac.uk/class/hydro.html), [PubChem — Ethylene, CID 6325](https://pubchem.ncbi.nlm.nih.gov/compound/6325), [PubChem — Acetylene, CID 6326](https://pubchem.ncbi.nlm.nih.gov/compound/6326). Consultate la 2026-11-20; metanul este confirmat și de sursa de mai sus.
+- Testele includ CH₄, C₂H₆, C₂H₄, C₂H₂, două molecule separate de metan, CH₃ incomplet, H₂ fără carbon, ciclopropan și propadienă. Ultimele două nu sunt confundate cu alchene/alchine pe baza formulei.

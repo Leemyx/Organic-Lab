@@ -65,7 +65,7 @@ func _ready() -> void:
 	home.add_child(_label("ALEGE O DIRECȚIE", 13, LabTheme.CYAN))
 	for index in Catalog.MODULES.size():
 		_add_module_card(index)
-	home.add_child(_label("PROTOTIP 0.3  /  Constructor disponibil. Alte module în dezvoltare.\nOffline • Fără cont • În limba română", 12, LabTheme.MUTED))
+	home.add_child(_label("PROTOTIP 0.4  /  Constructor și 3 provocări disponibile. Alte module în dezvoltare.\nOffline • Fără cont • În limba română", 12, LabTheme.MUTED))
 	details = VBoxContainer.new()
 	details.add_theme_constant_override("separation", 20)
 	details.hide()

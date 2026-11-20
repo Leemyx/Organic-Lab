@@ -1,0 +1,22 @@
+param([string]$Godot = "$PSScriptRoot\..\.tools\godot\Godot_v4.5-stable_win64_console.exe")
+$ErrorActionPreference = 'Stop'
+$projectRoot = Split-Path $PSScriptRoot -Parent
+$env:APPDATA = Join-Path $projectRoot '.tools\appdata'
+New-Item -ItemType Directory -Force $env:APPDATA | Out-Null
+$failed = $false
+foreach ($test in @('smoke_test', 'settings_test', 'builder_test', 'validator_test', 'input_test')) {
+    $arguments = @('--path', $projectRoot, '--script', "tests/$test.gd", '--quit-after', '300')
+    # Touch-to-mouse emulation requires a real display server.
+    if ($test -ne 'input_test') { $arguments = @('--headless') + $arguments }
+    $ErrorActionPreference = 'Continue'
+    $output = & $Godot @arguments 2>&1 | Out-String
+    $testExitCode = $LASTEXITCODE
+    $ErrorActionPreference = 'Stop'
+    Write-Output $output
+    if ($testExitCode -ne 0 -or $output -notmatch 'PASS:' -or $output -match 'SCRIPT ERROR|ERROR:|FAIL:') {
+        $failed = $true
+        Write-Output "FAILED: $test"
+    }
+}
+if ($failed) { exit 1 }
+Write-Output 'ALL TESTS PASSED'
