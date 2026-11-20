@@ -1,8 +1,9 @@
 extends RefCounted
-## Neutral C/H teaching model. Positions are normalized canvas coordinates.
+## Typical neutral valences. Positions use world coordinates in board units.
 signal changed
-const VALENCE := {"C": 4, "H": 1}
-const MAX_ATOMS := 24
+const VALENCE := {"C": 4, "H": 1, "O": 2, "N": 3, "Cl": 1}
+const ELEMENT_NAMES := {"C": "carbon", "H": "hidrogen", "O": "oxigen", "N": "azot", "Cl": "clor"}
+const MAX_ATOMS := 120
 var atoms: Dictionary = {}
 var bonds: Array[Dictionary] = []
 var next_id := 0
@@ -20,8 +21,11 @@ func _remember() -> void:
 		history.pop_front()
 
 func add_atom(element: String, position: Vector2, attach_to: int = -1) -> int:
-	if not VALENCE.has(element) or atoms.size() >= MAX_ATOMS:
-		last_message = "Planșa acceptă cel mult 24 de atomi C/H."
+	if not VALENCE.has(element) or not position.is_finite():
+		last_message = "Atom sau poziție indisponibilă."
+		return -1
+	if atoms.size() >= MAX_ATOMS:
+		last_message = "Planșa acceptă cel mult %d atomi." % MAX_ATOMS
 		return -1
 	if attach_to != -1 and (not atoms.has(attach_to) or used_valence(attach_to) >= VALENCE[atoms[attach_to].element]):
 		last_message = "Valență completă. Alege alt atom sau atinge din nou atomul selectat."
@@ -29,7 +33,7 @@ func add_atom(element: String, position: Vector2, attach_to: int = -1) -> int:
 	_remember()
 	var id := next_id
 	next_id += 1
-	atoms[id] = {"element": element, "position": position.clamp(Vector2.ZERO, Vector2.ONE)}
+	atoms[id] = {"element": element, "position": position}
 	if attach_to != -1:
 		bonds.append({"a": attach_to, "b": id, "order": 1})
 		last_message = "Atom adăugat cu o legătură simplă."
@@ -37,6 +41,12 @@ func add_atom(element: String, position: Vector2, attach_to: int = -1) -> int:
 		last_message = "Atinge atomul ca să construiești în jurul lui."
 	changed.emit()
 	return id
+
+func composition() -> Dictionary:
+	var counts: Dictionary = {}
+	for atom in atoms.values():
+		counts[atom.element] = int(counts.get(atom.element, 0)) + 1
+	return counts
 
 func used_valence(id: int) -> int:
 	var total := 0
@@ -58,9 +68,11 @@ func set_bond(a: int, b: int, order: int) -> bool:
 		return false
 	var index := bond_index(a, b)
 	var previous := int(bonds[index].order) if index >= 0 else 0
-	if used_valence(a) - previous + order > VALENCE[atoms[a].element] or used_valence(b) - previous + order > VALENCE[atoms[b].element]:
-		last_message = "Legătură refuzată: C are valența 4, iar H valența 1 în acest model."
-		return false
+	for id in [a, b]:
+		var element: String = atoms[id].element
+		if used_valence(id) - previous + order > VALENCE[element]:
+			last_message = "Legătura ar depăși valența lui %s (%d)." % [element, VALENCE[element]]
+			return false
 	if previous == order:
 		last_message = "Această legătură există deja."
 		return false
@@ -74,10 +86,10 @@ func set_bond(a: int, b: int, order: int) -> bool:
 	return true
 
 func move_atom(id: int, position: Vector2) -> void:
-	if not atoms.has(id) or atoms[id].position.is_equal_approx(position):
+	if not atoms.has(id) or not position.is_finite() or atoms[id].position.is_equal_approx(position):
 		return
 	_remember()
-	atoms[id].position = position.clamp(Vector2.ZERO, Vector2.ONE)
+	atoms[id].position = position
 	last_message = "Atom mutat."
 	changed.emit()
 
@@ -120,6 +132,10 @@ func redo() -> void:
 		return
 	history.append(snapshot())
 	_restore(redo_history.pop_back(), "Acțiunea a fost refăcută.")
+
+func restart_from(initial: Dictionary) -> void:
+	_remember()
+	_restore(initial.duplicate(true), "Planșa misiunii a revenit la punctul de pornire.")
 
 func _restore(state: Dictionary, message: String) -> void:
 	atoms = state.atoms

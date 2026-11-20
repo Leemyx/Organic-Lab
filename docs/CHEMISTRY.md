@@ -1,5 +1,11 @@
 # Verificarea conținutului științific
 
+## Atelierul extins
+
+Paleta include C, H, O, N și Cl, cu valențe tipice 4, 1, 2, 3 și 1 în modelul neutru al atelierului. Verificarea numără ordinele legăturilor și atomii reali din graf. Pentru structuri ca H₂O sau CH₃Cl, afișează formula și starea valențelor fără clasificare ca hidrocarbură. Acest model nu prezice stabilitatea, sarcina formală sau geometria.
+
+Referințe pentru valențele tipice și ordinea simbolurilor în formulă: [OpenStax, Development of Chemical Bonding Theory](https://openstax.org/books/organic-chemistry/pages/1-4-development-of-chemical-bonding-theory) și [IUPAC, Principii de nomenclatură chimică](https://iupac.org/wp-content/uploads/2021/12/Principles_Leigh2011-compressed.pdf).
+
 ## Constructor C/H — 2026-11-20
 
 Model didactic restrâns la structuri covalente neutre cu carbon și hidrogen, fără radicali, ioni sau aromaticitate. Carbonul are suma ordinelor legăturilor 4; hidrogenul 1. Ordinele permise sunt 1, 2 și 3. Legăturile duble/triple se numără cu ordinul lor, nu ca o singură unitate de valență. Structurile incomplete sunt permise în timpul editării, dar nu sunt automat molecule valide.

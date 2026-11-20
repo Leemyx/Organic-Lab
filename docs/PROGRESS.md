@@ -1,5 +1,12 @@
 # Progres — Organic Lab
 
+## Atelier liber și misiuni separate — 2026-11-20
+
+- Meniul separă accesul la atelier de accesul la misiuni. Constructorul are comenzi de panoramare, zoom cu centru sub cursor, revenire la compoziție și paletă cu cinci elemente. Planșa acceptă construcții dincolo de zona inițială, până la 120 de atomi.
+- Metan, etenă și etină pornesc de la schelete diferite. Fiecare are obiectiv vizibil, număr de atomi, indicator pentru ordinul legăturii C–C și o planșă care își păstrează istoricul și poziția în timpul sesiunii.
+- Formula este calculată din toate elementele. Validarea folosește valențele modelului neutru, iar misiunile rămân limitate la hidrocarburile lor țintă.
+- Cinci suite Godot verificate pe Windows, inclusiv zoom ancorat la cursor, panning fără editare, construcție în afara planșei inițiale, valențe pentru O/N/Cl și completarea etenei pornind de la scheletul ei. Randări la 480×900 și 360×640 cu text mărit. Android fizic și APK rămân de verificat.
+
 ## Rafinare vizuală și constructor — 2026-11-20
 
 - Meniul are o ilustrație originală a etenei, o intrare vizibilă către constructor și o listă compactă pentru modulele în dezvoltare.

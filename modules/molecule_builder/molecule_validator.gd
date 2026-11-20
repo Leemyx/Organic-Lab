@@ -1,23 +1,17 @@
 extends RefCounted
 ## Structural validation, not a prediction of chemical stability.
 const TARGETS: Array[Dictionary] = [
-	{"name": "Metan", "formula": "CH₄", "carbon": 1, "hydrogen": 4, "family": "alcan", "hint": "Un carbon central și patru hidrogeni, fiecare legat simplu de carbon."},
-	{"name": "Etenă", "formula": "C₂H₄", "carbon": 2, "hydrogen": 4, "family": "alchenă", "hint": "Leagă cei doi atomi de carbon printr-o legătură dublă. Fiecare carbon mai are doi hidrogeni."},
-	{"name": "Etină", "formula": "C₂H₂", "carbon": 2, "hydrogen": 2, "family": "alchină", "hint": "Leagă cei doi atomi de carbon printr-o legătură triplă. Fiecare carbon mai are un hidrogen."},
+	{"name": "Metan", "formula": "CH₄", "carbon": 1, "hydrogen": 4, "family": "alcan", "bond_order": 0, "structure": "4 legături C–H", "goal": "Adaugă patru H în jurul lui C.", "hint": "Selectează H și atinge carbonul. Apoi atinge patru locuri libere în jurul lui."},
+	{"name": "Etenă", "formula": "C₂H₄", "carbon": 2, "hydrogen": 4, "family": "alchenă", "bond_order": 2, "structure": "H₂C=CH₂", "goal": "Schimbă în Dublă. Adaugă 2 H la fiecare C.", "hint": "Alege Dublă și atinge mijlocul legăturii. Apoi selectează H, atinge un carbon și adaugă doi H. Repetă pe celălalt carbon."},
+	{"name": "Etină", "formula": "C₂H₂", "carbon": 2, "hydrogen": 2, "family": "alchină", "bond_order": 3, "structure": "HC≡CH", "goal": "Schimbă în Triplă. Adaugă 1 H la fiecare C.", "hint": "Alege Triplă și atinge mijlocul legăturii. Apoi selectează H și atașează câte un H la fiecare carbon."},
 ]
 
 static func evaluate(graph: RefCounted) -> Dictionary:
 	if graph.atoms.is_empty():
 		return {"valid": false, "message": "Planșa este goală. Adaugă atomi pentru a începe."}
-	var carbon := 0
-	var hydrogen := 0
-	for atom in graph.atoms.values():
-		if atom.element == "C":
-			carbon += 1
-		else:
-			hydrogen += 1
-	if carbon == 0:
-		return {"valid": false, "message": "O hidrocarbură trebuie să conțină carbon și hidrogen. Adaugă carbon."}
+	var counts: Dictionary = graph.composition()
+	var carbon := int(counts.get("C", 0))
+	var hydrogen := int(counts.get("H", 0))
 	var visited: Dictionary = {}
 	var pending: Array = [graph.atoms.keys()[0]]
 	while not pending.is_empty():
@@ -37,7 +31,10 @@ static func evaluate(graph: RefCounted) -> Dictionary:
 		if graph.used_valence(id) != graph.VALENCE[graph.atoms[id].element]:
 			incomplete += 1
 	if incomplete > 0:
-		return {"valid": false, "message": "%d atomi au valența incompletă. Completează legăturile: C trebuie să ajungă la 4/4, H la 1/1." % incomplete}
+		return {"valid": false, "message": "Atomi cu valență incompletă: %d. Verifică punctele libere de pe atomi." % incomplete}
+	var formula := format_formula(counts)
+	if carbon == 0 or hydrogen == 0 or counts.size() != 2:
+		return {"valid": true, "carbon": carbon, "hydrogen": hydrogen, "formula": formula, "family": "", "message": "%s · Structură conectată, cu valențe complete în modelul simplificat." % formula}
 	# A connected undirected graph is acyclic exactly when E = V - 1.
 	if graph.bonds.size() != graph.atoms.size() - 1:
 		return {"valid": false, "message": "Ai construit o structură ciclică. Nu o declarăm greșită; verificatorul actual acoperă doar hidrocarburi aciclice."}
@@ -57,8 +54,21 @@ static func evaluate(graph: RefCounted) -> Dictionary:
 		family = "alchină"
 	else:
 		return {"valid": false, "message": "Valențele sunt complete. Structurile cu mai multe legături multiple vor fi clasificate într-o etapă viitoare."}
-	var formula := "C" + _subscript(carbon) + "H" + _subscript(hydrogen)
 	return {"valid": true, "carbon": carbon, "hydrogen": hydrogen, "formula": formula, "family": family, "message": "%s · %s. Structură conectată, aciclică, cu valențe complete pentru carbon și hidrogen." % [formula, family]}
+
+static func format_formula(counts: Dictionary) -> String:
+	var elements: Array = counts.keys()
+	elements.sort()
+	if counts.has("C"):
+		elements.erase("C")
+		if counts.has("H"):
+			elements.erase("H")
+			elements.push_front("H")
+		elements.push_front("C")
+	var formula := ""
+	for element in elements:
+		formula += str(element) + _subscript(counts[element])
+	return formula
 
 static func matches(result: Dictionary, target_index: int) -> bool:
 	if not result.valid or target_index < 0 or target_index >= TARGETS.size():

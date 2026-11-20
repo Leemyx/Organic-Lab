@@ -64,7 +64,7 @@ func _run() -> void:
 	click(canvas, Vector2(90, 100))
 	click(canvas, Vector2(210, 100))
 	check(builder.graph.bonds.size() == 1 and builder.graph.bonds[0].order == 2, "Pointer creates double bond")
-	builder.tools.move.pressed.emit()
+	canvas.set_tool("C")
 	click(canvas, Vector2(90, 100))
 	var motion := InputEventMouseMotion.new()
 	motion.position = Vector2(90, 210)

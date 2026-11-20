@@ -83,5 +83,32 @@ func _run() -> void:
 	await click_at(origin + Vector2(90, 200))
 	await click_at(origin + Vector2(80, 80))
 	check(scene.builder.graph.atoms.size() == 4 and scene.builder.graph.redo_history.is_empty(), "A new action clears redo history")
-	print("PASS: placement, bond editing, drag, touch, attachment, undo and redo" if failures == 0 else "FAIL: %d" % failures)
+	var focus := Vector2(170, 160)
+	var world_anchor: Vector2 = canvas.local_to_world(focus)
+	var wheel := InputEventMouseButton.new()
+	wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
+	wheel.position = origin + focus
+	wheel.pressed = true
+	root.push_input(wheel, true)
+	await process_frame
+	check(canvas.zoom < 1.0 and canvas.world_to_local(world_anchor).distance_to(focus) < 0.1, "Wheel zoom keeps the pointed world location anchored")
+	var board = scene.builder
+	board.tools.pan.pressed.emit()
+	var before: Vector2 = canvas.atom_position(0)
+	press.position = origin + Vector2(50, 130)
+	press.pressed = true
+	root.push_input(press, true)
+	motion.position = origin + Vector2(265, 130)
+	root.push_input(motion, true)
+	press.position = motion.position
+	press.pressed = false
+	root.push_input(press, true)
+	await process_frame
+	check(canvas.atom_position(0).is_equal_approx(before + Vector2(215, 0)) and board.graph.atoms.size() == 4, "Drag in Pan mode moves the camera without editing atoms")
+	board.tools.O.pressed.emit()
+	await click_at(origin + Vector2(45, 160))
+	check(board.graph.atoms.size() == 5 and board.graph.atoms[4].element == "O" and board.graph.atoms[4].position.x < 0.0, "Build with a new element beyond the original board")
+	canvas.frame_atoms()
+	check(Rect2(Vector2.ZERO, canvas.size).has_point(canvas.atom_position(4)), "Center brings expanded structure back into view")
+	print("PASS: placement, bond editing, drag, touch, history, zoom, camera pan and expanded workspace" if failures == 0 else "FAIL: %d" % failures)
 	quit(1 if failures else 0)

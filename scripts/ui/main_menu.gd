@@ -103,20 +103,28 @@ func _build_home() -> void:
 	settings_button.pressed.connect(show_settings)
 	bar.add_child(settings_button)
 
-	var title := _label("Construiește\nmolecule", 44)
+	var title := _label("Atelier molecular", 44)
 	title.add_theme_constant_override("line_spacing", -8)
 	home.add_child(title)
-	home.add_child(_label("Așază atomii, schimbă legăturile și verifică ce ai construit.", 16, LabTheme.MUTED))
+	home.add_child(_label("Explorează o planșă liberă sau completează molecule pas cu pas.", 16, LabTheme.MUTED))
 	var art := MoleculeArt.new()
 	home.add_child(art)
 	var caption := _label("ETENĂ   /   H₂C=CH₂", 12, LabTheme.VIOLET)
 	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	home.add_child(caption)
-	var start := _button("Deschide constructorul   →")
+	var entry_points := HBoxContainer.new()
+	entry_points.add_theme_constant_override("separation", 8)
+	home.add_child(entry_points)
+	var start := _button("Atelier liber  →")
+	start.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	LabTheme.accent(start)
-	start.pressed.connect(show_module.bind(0))
-	home.add_child(start)
+	start.pressed.connect(_open_workbench.bind(false))
+	entry_points.add_child(start)
 	module_buttons.append(start)
+	var missions := _button("Misiuni  →")
+	missions.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	missions.pressed.connect(_open_workbench.bind(true))
+	entry_points.add_child(missions)
 	home.add_child(HSeparator.new())
 	home.add_child(_label("În dezvoltare", 15, LabTheme.MUTED))
 	var upcoming := VBoxContainer.new()
@@ -229,6 +237,13 @@ func show_module(index: int) -> void:
 	detail_body.text = Catalog.MODULES[index].description
 	_navigate(details)
 	back_button.grab_focus()
+
+func _open_workbench(mission_mode: bool) -> void:
+	if mission_mode:
+		builder.show_missions()
+	else:
+		builder.show_sandbox()
+	show_module(0)
 
 func show_home() -> void:
 	var was_settings := current_page == settings_page

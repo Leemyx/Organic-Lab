@@ -1,5 +1,10 @@
 # Decizii arhitecturale
 
+## Atelier liber și misiuni separate — 2026-11-20
+
+- Graful păstrează pozițiile în spațiul planșei. Zoomul și poziția camerei schimbă doar proiecția ecranului și nu intră în istoricul editării moleculei.
+- Atelierul și fiecare misiune au grafuri și istorice independente, păstrate în memorie. Repornirea unei misiuni restaurează un instantaneu al scheletului și poate fi anulată.
+
 ## Rafinare vizuală și constructor — 2026-11-20
 
 - Molecula decorativă și atomii de pe planșă sunt redați în Godot cu texturi mici de gradient și primitive vectoriale. Aspectul poate fi adaptat la ecran fără imagini externe.

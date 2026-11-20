@@ -4,7 +4,7 @@ Joc educațional offline de chimie organică pentru Android, în limba română,
 
 ## Starea actuală
 
-Etapele 1–4: meniu, tranziții, setări persistente, constructor interactiv C/H, verificarea structurilor și trei provocări: metan, etenă și etină. Adaugă atomi, mută-i prin tragere, creează legături simple/duble/triple, șterge și anulează. Provocările rezolvate sunt marcate în sesiunea curentă; XP și salvarea progresului după închidere rămân pentru etapa 8.
+Etapele 1–4 includ meniu, setări persistente și un atelier molecular cu planșă deplasabilă. Construiește cu C, H, O, N și Cl sau rezolvă cele trei misiuni ghidate: metan, etenă și etină. Planșele și reușitele se păstrează în sesiunea curentă.
 
 ## Pornire
 
@@ -12,7 +12,7 @@ Etapele 1–4: meniu, tranziții, setări persistente, constructor interactiv C/
 - Importați `project.godot` în Godot și apăsați **F6** pentru scena principală sau **F5** pentru proiect.
 - Copia portabilă descărcată pentru această sesiune se află în `.tools/godot/`. Nu face parte din sursele distribuite.
 - Din PowerShell, din dosarul proiectului: `& .\.tools\godot\Godot_v4.5-stable_win64.exe --path .`
-- Apăsați Constructor de molecule pentru editor; celelalte module deschid descrieri. „Înapoi la meniu”, Escape și butonul Android Înapoi revin la meniu. Ecranele pot fi derulate vertical.
+- Deschideți **Atelier liber** sau **Misiuni** direct din meniu. Săgeata înapoi, Escape și butonul Android Înapoi revin la meniu. Derulați în afara planșei pentru a accesa comenzile de jos.
 
 ## Structură
 
@@ -36,14 +36,14 @@ Runnerul verifică cinci suite și cere mesajul `PASS`, fără erori, de la fiec
 
 ## Constructor și provocări
 
-1. Apăsați **Deschide constructorul**. Alegeți explorare liberă sau una dintre cele trei provocări.
-2. Selectați `+ C` sau `+ H` și apăsați pe un spațiu liber. Dacă selectați întâi un atom de pe planșă, atomul nou se leagă direct de el. Atingeți din nou atomul selectat pentru a-l deselecta.
+1. În **Atelier liber**, folosiți `−` pentru mai mult spațiu și `+` pentru detalii. Alegeți **Planșă**, apoi trageți pentru a schimba zona de lucru. **Centru** readuce zona cu atomi în cadru. Pe Windows, rotița face zoom la cursor, iar butonul din mijloc deplasează planșa.
+2. Selectați un element și apăsați pe un spațiu liber. Dacă selectați întâi un atom de pe planșă, atomul nou se leagă direct de el. Atingeți din nou atomul selectat pentru a-l deselecta.
 3. Alegeți Simplă, Dublă sau Triplă și apăsați pe doi atomi. Puteți schimba ordinul și atingând mijlocul legăturii existente.
-4. Trageți atomii cât timp folosiți `+ C`, `+ H` sau **Mută**. Folosiți **Șterge** pentru un atom sau o legătură și **Anulează** sau **Refă** pentru a naviga istoricul. Și golirea planșei este reversibilă.
-5. Apăsați Verifică structura. Veți primi explicații despre fragmente separate, valențe incomplete sau rezultatul corect. O provocare oferă un singur marcaj de reușită în sesiunea curentă.
-6. Deschideți **Indiciu și comenzi** pentru un indiciu al provocării și legenda punctelor de valență.
+4. Trageți atomii cât timp este activ un element. Folosiți **Șterge**, **Anulează** sau **Refă** pentru corecții. Golirea atelierului și repornirea unei misiuni sunt reversibile.
+5. În **Misiuni**, fiecare țintă are o planșă separată și un schelet de pornire. La etenă, schimbați legătura simplă C–C în dublă și adăugați doi H la fiecare C. Urmăriți formula și progresul din partea de sus, apoi apăsați **Verifică misiunea**.
+6. În **Atelier liber**, apăsați **Verifică structura** pentru a verifica conectivitatea și valențele. **Indiciu și comenzi** explică uneltele și pașii pentru misiunea aleasă.
 
-Modelul acoperă hidrocarburi aciclice neutre, cu nicio legătură multiplă, o dublă sau o triplă. Structurile ciclice și cele cu mai multe legături multiple sunt explicit în afara verificatorului actual. Desenul 2D nu reproduce geometria moleculară reală. Maximum 24 atomi și 50 de acțiuni de anulare; planșa și reușitele se pierd la închiderea jocului.
+Atelierul acceptă până la 120 de atomi și 50 de acțiuni de anulare pentru fiecare planșă. Verificarea folosește valențele tipice ale unui model neutru simplificat. Clasificarea alcan, alchenă sau alchină se aplică doar hidrocarburilor aciclice din domeniul descris în documentația chimică. Planșele și reușitele se păstrează până la închiderea jocului.
 
 ## Export Android — pregătire pentru etapa 10
 
