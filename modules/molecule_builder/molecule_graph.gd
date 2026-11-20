@@ -1,6 +1,7 @@
 extends RefCounted
 ## Typical neutral valences. Positions use world coordinates in board units.
 signal changed
+const Words = preload("res://scripts/data/words.gd")
 const VALENCE := {"C": 4, "H": 1, "O": 2, "N": 3, "Cl": 1}
 const ELEMENT_NAMES := {"C": "carbon", "H": "hidrogen", "O": "oxigen", "N": "azot", "Cl": "clor"}
 const MAX_ATOMS := 120
@@ -9,7 +10,15 @@ var bonds: Array[Dictionary] = []
 var next_id := 0
 var history: Array[Dictionary] = []
 var redo_history: Array[Dictionary] = []
-var last_message := ""
+var message_source := ""
+var message_arguments: Array = []
+var last_message: String:
+	get:
+		var localized := Words.say(message_source)
+		return localized if message_arguments.is_empty() else localized % message_arguments
+	set(value):
+		message_source = value
+		message_arguments.clear()
 
 func snapshot() -> Dictionary:
 	return {"atoms": atoms.duplicate(true), "bonds": bonds.duplicate(true), "next_id": next_id}
@@ -25,7 +34,8 @@ func add_atom(element: String, position: Vector2, attach_to: int = -1) -> int:
 		last_message = "Atom sau poziție indisponibilă."
 		return -1
 	if atoms.size() >= MAX_ATOMS:
-		last_message = "Planșa acceptă cel mult %d atomi." % MAX_ATOMS
+		last_message = "Planșa acceptă cel mult %d atomi."
+		message_arguments = [MAX_ATOMS]
 		return -1
 	if attach_to != -1 and (not atoms.has(attach_to) or used_valence(attach_to) >= VALENCE[atoms[attach_to].element]):
 		last_message = "Valență completă. Alege alt atom sau atinge din nou atomul selectat."
@@ -71,7 +81,8 @@ func set_bond(a: int, b: int, order: int) -> bool:
 	for id in [a, b]:
 		var element: String = atoms[id].element
 		if used_valence(id) - previous + order > VALENCE[element]:
-			last_message = "Legătura ar depăși valența lui %s (%d)." % [element, VALENCE[element]]
+			last_message = "Legătura ar depăși valența lui %s (%d)."
+			message_arguments = [element, VALENCE[element]]
 			return false
 	if previous == order:
 		last_message = "Această legătură există deja."

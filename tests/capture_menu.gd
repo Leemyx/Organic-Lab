@@ -6,17 +6,42 @@ func _initialize() -> void:
 func _capture() -> void:
 	var scene = load("res://scenes/main.tscn").instantiate()
 	root.add_child(scene)
-	var small := "--small" in OS.get_cmdline_user_args()
+	var args := OS.get_cmdline_user_args()
+	var small := "--small" in args
 	if small:
 		root.size = Vector2i(360, 640)
 		root.content_scale_size = Vector2i(360, 640)
 		scene.preferences.large_text = true
 		scene._apply_text_size()
+	var suffix := "-small" if small else ""
+	scene.preferences.path = "user://capture_preferences.cfg"
+	scene.motion_toggle.button_pressed = true
+	if "--ocean" in args:
+		scene._set_palette(1)
+		suffix += "-ocean"
+	if "--amber" in args:
+		scene._set_palette(2)
+		suffix += "-amber"
+	if "--english" in args:
+		scene.language_picker.select(1)
+		scene._set_language(1)
+		suffix += "-en"
+	if "--russian" in args:
+		scene.language_picker.select(2)
+		scene._set_language(2)
+		suffix += "-ru"
+	if "--settings" in args:
+		scene.show_settings()
+		suffix += "-settings"
+	if "--mission" in args:
+		scene._open_workbench(true)
+		scene.builder.challenge_picker.item_selected.emit(5)
+		suffix += "-mission"
 	await process_frame
 	await process_frame
 	await RenderingServer.frame_post_draw
-	var suffix := "-small" if small else ""
 	var error := root.get_texture().get_image().save_png("res://.tools/menu-preview%s.png" % suffix)
+	DirAccess.remove_absolute(scene.preferences.path)
 	if error != OK:
 		push_error("Captura meniului a eșuat: %d" % error)
 		quit(1)

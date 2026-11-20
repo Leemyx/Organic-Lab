@@ -4,6 +4,7 @@ const Graph = preload("res://modules/molecule_builder/molecule_graph.gd")
 const Canvas = preload("res://modules/molecule_builder/molecule_canvas.gd")
 const Validator = preload("res://modules/molecule_builder/molecule_validator.gd")
 const LabTheme = preload("res://scripts/ui/lab_theme.gd")
+const Words = preload("res://scripts/data/words.gd")
 var challenge_picker: OptionButton
 var challenge_hint: Label
 var result_label: Label
@@ -34,6 +35,9 @@ var clear_button: Button
 var tools: Dictionary = {}
 var large_text := false
 var labels: Dictionary = {}
+var motion := true
+var result_tween: Tween
+var success_color := LabTheme.CYAN
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 10)
@@ -47,8 +51,8 @@ func _ready() -> void:
 	add_child(header)
 
 	var mode_group := ButtonGroup.new()
-	sandbox_tab = _button("Atelier liber", 14, 8)
-	missions_tab = _button("Misiuni", 14, 8)
+	sandbox_tab = _button("Atelier liber", 14)
+	missions_tab = _button("Misiuni", 14)
 	for tab in [sandbox_tab, missions_tab]:
 		tab.toggle_mode = true
 		tab.button_group = mode_group
@@ -58,9 +62,7 @@ func _ready() -> void:
 	missions_tab.pressed.connect(show_missions)
 
 	mission_panel = PanelContainer.new()
-	var panel_style := LabTheme.panel(Color("261c3b"), Color("695391"), 18)
-	panel_style.set_content_margin_all(10)
-	mission_panel.add_theme_stylebox_override("panel", panel_style)
+	mission_panel.theme_type_variation = &"MissionPanel"
 	add_child(mission_panel)
 	var brief := VBoxContainer.new()
 	brief.add_theme_constant_override("separation", 5)
@@ -68,13 +70,7 @@ func _ready() -> void:
 	challenge_picker = OptionButton.new()
 	challenge_picker.custom_minimum_size.y = 44
 	labels[challenge_picker] = 14
-	for target in Validator.TARGETS:
-		challenge_picker.add_item(target.name + " · " + target.formula)
-	for state in ["normal", "hover", "pressed", "focus"]:
-		var style: StyleBoxFlat = get_theme_stylebox(state, "Button").duplicate()
-		style.content_margin_top = 5
-		style.content_margin_bottom = 5
-		challenge_picker.add_theme_stylebox_override(state, style)
+	_refresh_mission_choices()
 	challenge_picker.item_selected.connect(_open_mission)
 	brief.add_child(challenge_picker)
 	mission_title = _label("", 13, LabTheme.INK)
@@ -91,12 +87,15 @@ func _ready() -> void:
 	add_child(canvas)
 	_add_tool_row(group, [["C", "C"], ["H", "H"], ["O", "O"], ["N", "N"], ["Cl", "Cl"]])
 	_add_tool_row(group, [["1", "Simplă"], ["2", "Dublă"], ["3", "Triplă"], ["erase", "Șterge"]])
+	tools["1"].tooltip_text = "Legătură simplă"
+	tools["2"].tooltip_text = "Legătură dublă"
+	tools["3"].tooltip_text = "Legătură triplă"
 	tools.C.button_pressed = true
 	for element in Graph.VALENCE:
 		var color: Color = Canvas.ELEMENT_COLORS[element]
 		tools[element].add_theme_color_override("font_color", color)
 		tools[element].add_theme_color_override("font_pressed_color", color)
-		tools[element].tooltip_text = "Adaugă %s · valență %d" % [Graph.ELEMENT_NAMES[element], Graph.VALENCE[element]]
+	_refresh_element_tooltips()
 	message = _label("Alege un element și atinge planșa.", 13, LabTheme.MUTED)
 	message.custom_minimum_size.y = 38
 	add_child(message)
@@ -109,7 +108,7 @@ func _ready() -> void:
 	add_child(result_label)
 	inventory = _label("", 13, LabTheme.VIOLET)
 	add_child(inventory)
-	rewards_label = _label("Misiuni rezolvate: 0/3", 13, LabTheme.VIOLET)
+	rewards_label = _label("", 13, LabTheme.VIOLET)
 	add_child(rewards_label)
 	rewards_label.hide()
 	var actions := HBoxContainer.new()
@@ -142,14 +141,14 @@ func _build_view_controls(group: ButtonGroup) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 5)
 	add_child(row)
-	var pan := _button("Planșă", 13, 5)
+	var pan := _button("Planșă", 13)
 	pan.tooltip_text = "Deplasează planșa prin tragere"
 	pan.toggle_mode = true
 	pan.button_group = group
 	pan.pressed.connect(_choose_tool.bind("pan"))
 	tools.pan = pan
 	row.add_child(pan)
-	zoom_out = _button("−", 18, 6)
+	zoom_out = _button("−", 18)
 	zoom_out.size_flags_horizontal = Control.SIZE_FILL
 	zoom_out.custom_minimum_size.x = 46
 	zoom_out.tooltip_text = "Micșorează și vezi mai mult spațiu"
@@ -160,13 +159,13 @@ func _build_view_controls(group: ButtonGroup) -> void:
 	zoom_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	zoom_label.custom_minimum_size.x = 42
 	row.add_child(zoom_label)
-	zoom_in = _button("+", 18, 6)
+	zoom_in = _button("+", 18)
 	zoom_in.size_flags_horizontal = Control.SIZE_FILL
 	zoom_in.custom_minimum_size.x = 46
 	zoom_in.tooltip_text = "Mărește pentru detalii"
 	zoom_in.pressed.connect(func(): canvas.zoom_at(1.25, canvas.size * 0.5))
 	row.add_child(zoom_in)
-	var frame := _button("Centru", 13, 5)
+	var frame := _button("Centru", 13)
 	frame.tooltip_text = "Centrează zona cu atomi"
 	frame.pressed.connect(canvas.frame_atoms)
 	row.add_child(frame)
@@ -182,7 +181,7 @@ func _add_tool_row(group: ButtonGroup, entries: Array) -> void:
 	row.add_theme_constant_override("separation", 6)
 	add_child(row)
 	for entry in entries:
-		var button := _button(entry[1], 13, 5)
+		var button := _button(entry[1], 13)
 		button.toggle_mode = true
 		button.button_group = group
 		button.pressed.connect(_choose_tool.bind(entry[0]))
@@ -193,25 +192,47 @@ func _label(value: String, font_size: int, color: Color = LabTheme.INK) -> Label
 	var label := Label.new()
 	label.text = value
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.add_theme_color_override("font_color", color)
+	LabTheme.label_color(label, color)
 	labels[label] = font_size
 	return label
 
-func _button(value: String, font_size: int = 14, side_padding: float = 10) -> Button:
+func _button(value: String, font_size: int = 14) -> Button:
 	var button := Button.new()
 	button.text = value
 	button.custom_minimum_size.y = 48
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
-		var style: StyleBoxFlat = get_theme_stylebox(state, "Button").duplicate()
-		style.content_margin_left = side_padding
-		style.content_margin_right = side_padding
-		style.content_margin_top = 6
-		style.content_margin_bottom = 6
-		button.add_theme_stylebox_override(state, style)
+	button.theme_type_variation = &"CompactButton"
 	labels[button] = font_size
 	return button
+
+func apply_palette(palette: Dictionary) -> void:
+	success_color = palette.primary
+	canvas.apply_palette(palette)
+
+func set_motion(enabled: bool) -> void:
+	motion = enabled
+	canvas.set_motion(enabled)
+	if not enabled:
+		_stop_result_animation()
+
+func refresh_language() -> void:
+	_refresh_mission_choices()
+	_refresh_element_tooltips()
+	_update_board_text()
+	_refresh()
+	canvas.queue_redraw()
+
+func _refresh_mission_choices() -> void:
+	var selected := challenge_picker.selected
+	challenge_picker.clear()
+	for target in Validator.TARGETS:
+		challenge_picker.add_item(Words.say(target.name) + " · " + target.formula)
+	challenge_picker.select(maxi(0, selected))
+
+func _refresh_element_tooltips() -> void:
+	for element in Graph.VALENCE:
+		tools[element].tooltip_text = Words.say("Adaugă %s · valență %d") % [Words.say(Graph.ELEMENT_NAMES[element]), Graph.VALENCE[element]]
 
 func apply_text_size(enabled: bool) -> void:
 	large_text = enabled
@@ -223,7 +244,7 @@ func apply_text_size(enabled: bool) -> void:
 func _choose_tool(value: String) -> void:
 	canvas.set_tool(value)
 	if Graph.VALENCE.has(value):
-		_feedback("%s · valență %d. Atinge planșa sau selectează un atom de care să te legi." % [Graph.ELEMENT_NAMES[value].capitalize(), Graph.VALENCE[value]])
+		_feedback(Words.say("%s · valență %d. Atinge planșa sau selectează un atom de care să te legi.") % [Words.say(Graph.ELEMENT_NAMES[value]).capitalize(), Graph.VALENCE[value]])
 		return
 	var instructions := {"pan": "Trage planșa ca să ajungi în altă zonă. Folosește − pentru mai mult spațiu.", "erase": "Atinge un atom sau mijlocul unei legături pentru ștergere."}
 	_feedback(instructions.get(value, "Atinge doi atomi sau mijlocul unei legături existente."))
@@ -237,7 +258,7 @@ func _refresh() -> void:
 	var counts: Dictionary = graph.composition()
 	var bond_count: int = graph.bonds.size()
 	var composition := Validator.format_formula(counts)
-	inventory.text = "%s · %d atomi · %d %s" % [composition if not composition.is_empty() else "Planșă goală", graph.atoms.size(), bond_count, "legătură" if bond_count == 1 else "legături"]
+	inventory.text = Words.say("%s · atomi: %d · legături: %d") % [composition if not composition.is_empty() else Words.say("Planșă goală"), graph.atoms.size(), bond_count]
 	undo_button.disabled = graph.history.is_empty()
 	redo_button.disabled = graph.redo_history.is_empty()
 	clear_button.disabled = graph.atoms.is_empty() and active_mission < 0
@@ -256,12 +277,11 @@ func _open_mission(index: int) -> void:
 	if not mission_boards.has(index):
 		var board := Graph.new()
 		var target := Validator.TARGETS[index]
-		if target.carbon == 1:
-			board.add_atom("C", Vector2(0.5, 0.5))
-		else:
-			board.add_atom("C", Vector2(0.28, 0.5))
-			board.add_atom("C", Vector2(0.72, 0.5))
-			board.set_bond(0, 1, target.bond_order - 1)
+		for atom in int(target.carbon):
+			var x := 0.5 if target.carbon == 1 else lerpf(0.15, 0.85, float(atom) / (target.carbon - 1))
+			board.add_atom("C", Vector2(x, 0.5))
+		for bond_index in target.starter.size():
+			board.set_bond(bond_index, bond_index + 1, target.starter[bond_index])
 		board.history.clear()
 		board.last_message = target.hint
 		mission_boards[index] = board
@@ -285,18 +305,23 @@ func _switch_board(board: RefCounted, index: int) -> void:
 	rewards_label.visible = in_mission
 	sandbox_tab.set_pressed_no_signal(not in_mission)
 	missions_tab.set_pressed_no_signal(in_mission)
-	clear_button.text = "Reîncepe" if in_mission else "Golește"
-	verify_button.text = "Verifică misiunea" if in_mission else "Verifică structura"
-	var help := "Trage un atom pentru a-l muta. Selectează-l și adaugă vecini. Alege Planșă pentru panoramare. Cu − vezi mai mult spațiu, iar Centru readuce zona de lucru în cadru."
-	if in_mission:
-		var target := Validator.TARGETS[index]
-		mission_title.text = "%s · %s" % [target.structure, target.goal]
-		help = target.hint + "\n\n" + help
-	challenge_hint.text = help
-	_feedback("Alege un element și atinge planșa.")
+	_update_board_text()
 	_refresh()
 	_update_zoom()
 	fit_board(available_height)
+
+func _update_board_text() -> void:
+	var in_mission := active_mission >= 0
+	clear_button.text = "Reîncepe" if in_mission else "Golește"
+	verify_button.text = "Verifică misiunea" if in_mission else "Verifică structura"
+	var help := Words.say("Trage un atom pentru a-l muta. Selectează-l și adaugă vecini. Alege Planșă pentru panoramare. Cu − vezi mai mult spațiu, iar Centru readuce zona de lucru în cadru.")
+	if in_mission:
+		var target := Validator.TARGETS[active_mission]
+		mission_title.text = "%s · %s" % [Words.say(target.structure), Words.say(target.goal)]
+		help = Words.say(target.hint) + "\n\n" + help
+	challenge_hint.text = help
+	_update_rewards()
+	_feedback("Alege un element și atinge planșa.")
 
 func _update_mission_progress(counts: Dictionary) -> void:
 	var target := Validator.TARGETS[active_mission]
@@ -308,7 +333,7 @@ func _update_mission_progress(counts: Dictionary) -> void:
 			if graph.atoms[bond.a].element == "C" and graph.atoms[bond.b].element == "C" and bond.order == target.bond_order:
 				order += 1
 		status += "   ·   %s %d/1" % [expected, order]
-	mission_progress.text = ("★ Rezolvată   ·   " if solved.has(active_mission) else "") + status
+	mission_progress.text = (Words.say("★ Rezolvată") + "   ·   " if solved.has(active_mission) else "") + status
 
 func _clear_board() -> void:
 	if active_mission >= 0:
@@ -328,13 +353,26 @@ func verify() -> void:
 			var first_time := not solved.has(index)
 			solved[index] = true
 			_update_mission_progress(graph.composition())
-			result_label.text = ("★ Provocare rezolvată! " if first_time else "Corect din nou! ") + result.message
+			result_label.text = Words.say("★ Provocare rezolvată!" if first_time else "Corect din nou!") + " " + result.message
 		else:
-			result_label.text = result.message + "\nProvocarea cere %s (%s)." % [Validator.TARGETS[index].name, Validator.TARGETS[index].formula]
-	result_label.add_theme_color_override("font_color", Color("52e2db") if success else Color("ffcf91"))
+			result_label.text = result.message + "\n" + Words.say("Provocarea cere %s (%s).") % [Words.say(Validator.TARGETS[index].name), Validator.TARGETS[index].formula]
+	result_label.add_theme_color_override("font_color", success_color if success else Color("ffcf91"))
 	result_label.show()
-	rewards_label.text = "Misiuni rezolvate: %d/%d" % [solved.size(), Validator.TARGETS.size()]
+	_stop_result_animation()
+	if motion:
+		result_label.modulate.a = 0.45
+		result_tween = create_tween()
+		result_tween.tween_property(result_label, "modulate:a", 1.0, 0.25).set_trans(Tween.TRANS_SINE)
+	_update_rewards()
 	_reveal(result_label)
+
+func _update_rewards() -> void:
+	rewards_label.text = Words.say("Misiuni rezolvate: %d/%d") % [solved.size(), Validator.TARGETS.size()]
+
+func _stop_result_animation() -> void:
+	if result_tween and result_tween.is_running():
+		result_tween.kill()
+	result_label.modulate.a = 1.0
 
 func _reveal(control: Control) -> void:
 	var ancestor := get_parent()

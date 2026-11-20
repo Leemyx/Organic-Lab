@@ -4,7 +4,7 @@ Joc educațional offline de chimie organică pentru Android, în limba română,
 
 ## Starea actuală
 
-Etapele 1–4 includ meniu, setări persistente și un atelier molecular cu planșă deplasabilă. Construiește cu C, H, O, N și Cl sau rezolvă cele trei misiuni ghidate: metan, etenă și etină. Planșele și reușitele se păstrează în sesiunea curentă.
+Etapele 1–4 includ un meniu animat, teme și limbi configurabile și un atelier molecular cu planșă deplasabilă. Construiește cu C, H, O, N și Cl sau rezolvă cele șase misiuni ghidate: metan, etenă, etină, etan, propan și propenă. Planșele și reușitele se păstrează în sesiunea curentă.
 
 ## Pornire
 
@@ -44,6 +44,10 @@ Runnerul verifică cinci suite și cere mesajul `PASS`, fără erori, de la fiec
 6. În **Atelier liber**, apăsați **Verifică structura** pentru a verifica conectivitatea și valențele. **Indiciu și comenzi** explică uneltele și pașii pentru misiunea aleasă.
 
 Atelierul acceptă până la 120 de atomi și 50 de acțiuni de anulare pentru fiecare planșă. Verificarea folosește valențele tipice ale unui model neutru simplificat. Clasificarea alcan, alchenă sau alchină se aplică doar hidrocarburilor aciclice din domeniul descris în documentația chimică. Planșele și reușitele se păstrează până la închiderea jocului.
+
+## Aspect și limbă
+
+Din **Setări → Aspect**, alegi tema **Ametist**, **Ocean** sau **Chihlimbar** și limba **Română**, **English** sau **Русский**. Preferințele se aplică pe loc și se păstrează local. **Animații reduse** oprește mișcarea moleculei din meniu, animația atomilor, tranzițiile și apariția animată a rezultatului.
 
 ## Export Android — pregătire pentru etapa 10
 

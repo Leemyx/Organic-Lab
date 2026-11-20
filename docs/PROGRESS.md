@@ -1,5 +1,12 @@
 # Progres — Organic Lab
 
+## Teme, localizare și misiuni suplimentare — 2026-11-20
+
+- Ametist, Ocean și Chihlimbar schimbă fundalul, accentele, panourile, ilustrația și planșa. Româna, engleza și rusa sunt disponibile în meniu, setări, atelier și misiuni, cu instrucțiuni, indicii și mesaje traduse. Alegerea temei și a limbii se salvează local.
+- Molecula din meniu plutește, atomii apar cu o mișcare scurtă și rezultatul misiunii apare gradual. Opțiunea de mișcare redusă oprește efectele.
+- Etanul, propanul și propena se adaugă celor trei misiuni existente. Toate au schelet, obiectiv, indiciu, planșă proprie și validare.
+- Cinci suite Godot trecute pe Windows. Verificate comutarea și păstrarea limbii/temei, păstrarea planșei, mișcarea redusă și rezolvarea celor trei misiuni noi. Randările Setărilor în engleză și propenei în rusă la 360×640 au fost inspectate vizual.
+
 ## Atelier liber și misiuni separate — 2026-11-20
 
 - Meniul separă accesul la atelier de accesul la misiuni. Constructorul are comenzi de panoramare, zoom cu centru sub cursor, revenire la compoziție și paletă cu cinci elemente. Planșa acceptă construcții dincolo de zona inițială, până la 120 de atomi.

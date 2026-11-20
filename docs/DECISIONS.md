@@ -1,5 +1,11 @@
 # Decizii arhitecturale
 
+## Teme și limbi
+
+- Temele sunt resurse Godot construite din trei palete și aplicate la arborele existent. Accentele planșei și ilustrației se actualizează separat, fără reconstruirea grafului.
+- Catalogul de text furnizează engleza și rusa prin TranslationServer, cu româna ca text sursă. Formulele și cheile de clasificare rămân stabile. Mesajele compuse traduc șablonul înainte de formatare.
+- Scheletul misiunii declară ordinul fiecărei legături C–C inițiale. Motorul folosește aceeași creare de planșă pentru ținte cu unul, doi sau trei atomi C.
+
 ## Atelier liber și misiuni separate — 2026-11-20
 
 - Graful păstrează pozițiile în spațiul planșei. Zoomul și poziția camerei schimbă doar proiecția ecranului și nu intră în istoricul editării moleculei.

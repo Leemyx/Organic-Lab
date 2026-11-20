@@ -102,6 +102,18 @@ func _run() -> void:
 	check(builder.graph.bonds[0].order == 2 and "C≡C 0/1" in builder.mission_progress.text, "Ethyne has a distinct starter and target")
 	builder.challenge_picker.item_selected.emit(0)
 	check(builder.graph.atoms.size() == 5, "Switching missions preserves each draft")
+	for mission in [[3, [3, 3]], [4, [3, 2, 3]], [5, [3, 1, 2]]]:
+		var index: int = mission[0]
+		var target := Validator.TARGETS[index]
+		builder.challenge_picker.item_selected.emit(index)
+		check(builder.graph.atoms.size() == target.carbon and builder.graph.bonds.size() == target.starter.size(), "New mission creates the full starter chain")
+		if index == 5:
+			builder.graph.set_bond(1, 2, 2)
+		for carbon in target.carbon:
+			for hydrogen_index in mission[1][carbon]:
+				builder.graph.add_atom("H", Vector2(0.2 * carbon, 0.2 * hydrogen_index), carbon)
+		builder.verify_button.pressed.emit()
+		check(builder.solved.has(index) and target.formula in builder.result_label.text, "New mission accepts its complete structure")
 	builder.sandbox_tab.pressed.emit()
 	check(builder.graph.atoms.size() == 1 and builder.graph.atoms[0].element == "O", "Sandbox draft is independent")
 	check(builder.canvas.center_world.is_equal_approx(sandbox_center) and is_equal_approx(builder.canvas.zoom, 0.8), "Sandbox camera is restored when returning from missions")

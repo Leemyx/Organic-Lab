@@ -1,7 +1,11 @@
 extends RefCounted
-## Only accessibility preferences; game progress is a separate future service.
+## Appearance, language and accessibility. Game progress is separate.
+const LOCALES := ["ro", "en", "ru"]
+const PALETTES := ["amethyst", "ocean", "amber"]
 var reduced_motion := false
 var large_text := false
+var locale := "ro"
+var palette := "amethyst"
 var path := "user://preferences.cfg"
 var last_error := OK
 
@@ -17,11 +21,17 @@ func load_preferences() -> Error:
 	var text_size: Variant = config.get_value("accessibility", "large_text", false)
 	reduced_motion = motion if motion is bool else false
 	large_text = text_size if text_size is bool else false
+	var language: Variant = config.get_value("appearance", "locale", "ro")
+	var saved_palette: Variant = config.get_value("appearance", "palette", "amethyst")
+	locale = language if language in LOCALES else "ro"
+	palette = saved_palette if saved_palette in PALETTES else "amethyst"
 	return OK
 
 func save_preferences() -> Error:
 	var config := ConfigFile.new()
 	config.set_value("accessibility", "reduced_motion", reduced_motion)
 	config.set_value("accessibility", "large_text", large_text)
+	config.set_value("appearance", "locale", locale)
+	config.set_value("appearance", "palette", palette)
 	last_error = config.save(path)
 	return last_error

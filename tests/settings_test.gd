@@ -1,6 +1,8 @@
 extends SceneTree
 
 const Preferences = preload("res://scripts/data/preferences.gd")
+const Words = preload("res://scripts/data/words.gd")
+const LabTheme = preload("res://scripts/ui/lab_theme.gd")
 var failures := 0
 
 func _initialize() -> void:
@@ -19,27 +21,49 @@ func _run() -> void:
 	check(prefs.load_preferences() == OK and not prefs.large_text, "Missing file defaults")
 	prefs.large_text = true
 	prefs.reduced_motion = true
+	prefs.locale = "ru"
+	prefs.palette = "ocean"
 	check(prefs.save_preferences() == OK, "Save preferences")
 	var restored = Preferences.new()
 	restored.path = file
 	check(restored.load_preferences() == OK and restored.large_text and restored.reduced_motion, "Restore preferences")
+	check(restored.locale == "ru" and restored.palette == "ocean", "Restore appearance")
 	var malformed := ConfigFile.new()
 	malformed.set_value("accessibility", "large_text", "invalid")
+	malformed.set_value("appearance", "locale", "unexpected")
+	malformed.set_value("appearance", "palette", 23)
 	malformed.save(file)
 	check(restored.load_preferences() == OK and not restored.large_text, "Invalid value fallback")
+	check(restored.locale == "ro" and restored.palette == "amethyst", "Invalid appearance fallback")
 	var scene = load("res://scenes/main.tscn").instantiate()
 	root.add_child(scene)
 	await process_frame
 	scene.preferences.path = file
+	var board = scene.builder
+	board.show_missions()
+	board.challenge_picker.item_selected.emit(5)
+	board.graph.add_atom("H", Vector2(0.15, 0.8), 0)
 	scene.show_settings()
 	check(scene.settings_page.visible and not scene.home.visible, "Settings navigation")
 	scene.motion_toggle.set_pressed_no_signal(false)
 	scene.motion_toggle.button_pressed = true
 	check(scene.preferences.reduced_motion, "Motion toggle applies")
+	check(not scene.hero_art.motion and not board.canvas.motion, "Reduced motion controls hero and board animations")
 	scene.text_toggle.set_pressed_no_signal(false)
 	scene.text_toggle.button_pressed = true
 	check(scene.preferences.large_text, "Text toggle applies")
 	check(scene.detail_title.get_theme_font_size("font_size") == 35, "Text size changes")
+	scene.palette_picker.select(1)
+	scene.palette_picker.item_selected.emit(1)
+	check(scene.background.color == LabTheme.PALETTES.ocean.background and board.canvas.board_style.bg_color == LabTheme.PALETTES.ocean.board, "Theme updates both app and canvas")
+	scene.language_picker.select(2)
+	scene.language_picker.item_selected.emit(2)
+	check(Words.say("Setări") == "Настройки" and "Пропен" in board.challenge_picker.get_item_text(5), "Live Russian localization")
+	check("двойной" in board.mission_title.text and board.graph.atoms.size() == 4, "Localized instructions preserve the player's board")
+	check(restored.load_preferences() == OK and restored.locale == "ru" and restored.palette == "ocean", "Appearance is persisted by the actual settings controls")
+	scene.language_picker.select(1)
+	scene.language_picker.item_selected.emit(1)
+	check(Words.say("Misiuni") == "Missions" and "Propene" in board.challenge_picker.get_item_text(5), "Live English localization")
 	scene._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
 	check(scene.home.visible, "Android back from settings")
 	scene.preferences.reduced_motion = false
@@ -55,6 +79,17 @@ func _run() -> void:
 		await process_frame
 		await process_frame
 		check(scene.content.size.x <= dimensions.x - 48, "Large text fits viewport")
+	scene._set_motion(false)
+	await process_frame
+	var phase: float = scene.hero_art.phase
+	await create_timer(0.1).timeout
+	check(scene.hero_art.phase > phase, "Visible hero animates when enabled")
+	scene.show_module(0)
+	board.show_sandbox()
+	var atom: int = board.graph.add_atom("C", Vector2(0.5, 0.5))
+	check(board.canvas.animated_atom == atom and board.canvas.atom_scale < 1.0, "Adding an atom starts its entrance animation")
+	scene._set_motion(true)
+	check(board.canvas.animated_atom == -1 and is_equal_approx(board.canvas.atom_scale, 1.0), "Reduced motion cancels the active atom animation")
 	DirAccess.remove_absolute(file)
-	print("PASS: preferences persistence, invalid values, settings, motion, text size, rapid navigation, layouts" if failures == 0 else "FAIL: %d" % failures)
+	print("PASS: preferences, live theme and language, reduced motion, responsive UI and preserved mission draft" if failures == 0 else "FAIL: %d" % failures)
 	quit(1 if failures else 0)

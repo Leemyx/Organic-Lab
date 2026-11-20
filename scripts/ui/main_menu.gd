@@ -6,6 +6,11 @@ const Catalog = preload("res://scripts/data/module_catalog.gd")
 const Preferences = preload("res://scripts/data/preferences.gd")
 const Builder = preload("res://modules/molecule_builder/builder.gd")
 const MoleculeArt = preload("res://scripts/ui/molecule_art.gd")
+const Words = preload("res://scripts/data/words.gd")
+var background: ColorRect
+var hero_art: Control
+var language_picker: OptionButton
+var palette_picker: OptionButton
 var builder: VBoxContainer
 var preferences = Preferences.new()
 var settings_page: VBoxContainer
@@ -28,8 +33,14 @@ var selected_module := -1
 var scroller: ScrollContainer
 
 func _ready() -> void:
-	theme = LabTheme.create()
 	preferences.load_preferences()
+	Words.install()
+	TranslationServer.set_locale(preferences.locale)
+	background = ColorRect.new()
+	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(background)
+	_apply_palette()
 	get_tree().auto_accept_quit = false
 	margin = MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -70,6 +81,8 @@ func _ready() -> void:
 	content.add_child(builder)
 	current_page = home
 	_apply_text_size()
+	_apply_palette()
+	_apply_motion()
 	resized.connect(_update_width)
 	_update_width()
 
@@ -107,8 +120,8 @@ func _build_home() -> void:
 	title.add_theme_constant_override("line_spacing", -8)
 	home.add_child(title)
 	home.add_child(_label("Explorează o planșă liberă sau completează molecule pas cu pas.", 16, LabTheme.MUTED))
-	var art := MoleculeArt.new()
-	home.add_child(art)
+	hero_art = MoleculeArt.new()
+	home.add_child(hero_art)
 	var caption := _label("ETENĂ   /   H₂C=CH₂", 12, LabTheme.VIOLET)
 	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	home.add_child(caption)
@@ -131,7 +144,7 @@ func _build_home() -> void:
 	upcoming.add_theme_constant_override("separation", 7)
 	home.add_child(upcoming)
 	for index in range(1, Catalog.MODULES.size()):
-		var button := _button(Catalog.MODULES[index].title + "   ↗")
+		var button := _button(Words.say(Catalog.MODULES[index].title) + "   ↗")
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		button.custom_minimum_size.y = 48
 		button.pressed.connect(show_module.bind(index))
@@ -143,7 +156,7 @@ func _label(value: String, font_size: int, color: Color = LabTheme.INK) -> Label
 	label.text = value
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.add_theme_font_size_override("font_size", font_size)
-	label.add_theme_color_override("font_color", color)
+	LabTheme.label_color(label, color)
 	font_sizes[label] = font_size
 	return label
 
@@ -161,19 +174,38 @@ func _build_settings() -> void:
 	settings_page.add_theme_constant_override("separation", 18)
 	settings_page.hide()
 	content.add_child(settings_page)
-	settings_page.add_child(_label("UN LABORATOR PE GUSTUL TĂU", 12, LabTheme.CYAN))
 	settings_page.add_child(_label("Setări", 32))
+	var appearance := PanelContainer.new()
+	appearance.theme_type_variation = &"MissionPanel"
+	settings_page.add_child(appearance)
+	var options := VBoxContainer.new()
+	options.add_theme_constant_override("separation", 9)
+	appearance.add_child(options)
+	options.add_child(_label("Aspect", 19, LabTheme.CYAN))
+	options.add_child(_label("Temă", 14, LabTheme.MUTED))
+	palette_picker = _settings_picker(options)
+	_refresh_palette_choices()
+	palette_picker.item_selected.connect(_set_palette)
+	options.add_child(_label("Limbă", 14, LabTheme.MUTED))
+	language_picker = _settings_picker(options)
+	for name in ["Română", "English", "Русский"]:
+		language_picker.add_item(name)
+	language_picker.select(Preferences.LOCALES.find(preferences.locale))
+	language_picker.item_selected.connect(_set_language)
+	settings_page.add_child(_label("Accesibilitate", 19, LabTheme.CYAN))
 	motion_toggle = CheckButton.new()
 	motion_toggle.text = "Animații reduse"
 	motion_toggle.custom_minimum_size.y = 60
 	motion_toggle.set_pressed_no_signal(preferences.reduced_motion)
 	motion_toggle.toggled.connect(_set_motion)
+	font_sizes[motion_toggle] = 16
 	settings_page.add_child(motion_toggle)
 	text_toggle = CheckButton.new()
 	text_toggle.text = "Text mai mare"
 	text_toggle.custom_minimum_size.y = 60
 	text_toggle.set_pressed_no_signal(preferences.large_text)
 	text_toggle.toggled.connect(_set_large_text)
+	font_sizes[text_toggle] = 16
 	settings_page.add_child(text_toggle)
 	settings_page.add_child(_label("Preferințele se păstrează pe acest dispozitiv. Jocul funcționează fără cont și fără internet.", 16, LabTheme.MUTED))
 	settings_status = _label("", 14, LabTheme.CYAN)
@@ -184,8 +216,53 @@ func _build_settings() -> void:
 	back.pressed.connect(show_home)
 	settings_page.add_child(back)
 
+func _settings_picker(parent: Control) -> OptionButton:
+	var picker := OptionButton.new()
+	picker.custom_minimum_size.y = 48
+	font_sizes[picker] = 15
+	parent.add_child(picker)
+	return picker
+
+func _refresh_palette_choices() -> void:
+	palette_picker.clear()
+	var names := ["Ametist", "Ocean", "Chihlimbar"]
+	for index in Preferences.PALETTES.size():
+		var colors: Dictionary = LabTheme.PALETTES[Preferences.PALETTES[index]]
+		var swatch := Image.create_empty(16, 16, false, Image.FORMAT_RGBA8)
+		swatch.fill(colors.primary)
+		palette_picker.add_icon_item(ImageTexture.create_from_image(swatch), Words.say(names[index]))
+	palette_picker.select(Preferences.PALETTES.find(preferences.palette))
+
+func _set_palette(index: int) -> void:
+	preferences.palette = Preferences.PALETTES[index]
+	_apply_palette()
+	_save_preferences()
+
+func _apply_palette() -> void:
+	var palette: Dictionary = LabTheme.PALETTES[preferences.palette]
+	background.color = palette.background
+	theme = LabTheme.create(palette)
+	if is_instance_valid(hero_art):
+		hero_art.apply_palette(palette)
+	if is_instance_valid(builder):
+		builder.apply_palette(palette)
+
+func _set_language(index: int) -> void:
+	preferences.locale = Preferences.LOCALES[index]
+	TranslationServer.set_locale(preferences.locale)
+	_refresh_palette_choices()
+	for module in range(1, Catalog.MODULES.size()):
+		module_buttons[module].text = Words.say(Catalog.MODULES[module].title) + "   ↗"
+	builder.refresh_language()
+	_save_preferences()
+
+func _apply_motion() -> void:
+	hero_art.set_motion(not preferences.reduced_motion)
+	builder.set_motion(not preferences.reduced_motion)
+
 func _set_motion(enabled: bool) -> void:
 	preferences.reduced_motion = enabled
+	_apply_motion()
 	if enabled and transition and transition.is_running():
 		transition.kill()
 		current_page.modulate.a = 1.0

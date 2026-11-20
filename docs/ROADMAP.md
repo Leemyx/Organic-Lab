@@ -17,4 +17,6 @@ Rafinare după feedback: meniul și constructorul au fost redesenate înaintea e
 
 În urma unei a doua runde de feedback, atelierul are panoramare și zoom, cinci elemente și misiuni cu planșe, schelete și obiective proprii.
 
+Rafinarea de aspect include trei teme, română/engleză/rusă, animații configurabile și încă trei misiuni în constructor.
+
 Etapele se pot împărți. Conținutul chimic se verifică din surse înainte de implementare. După fiecare etapă: teste, documentare și commit. Din 2026-11-20, utilizatorul autorizează mai multe etape în aceeași sesiune, cu oprire la puncte stabile; procentul limitei zilnice nu este accesibil agentului.

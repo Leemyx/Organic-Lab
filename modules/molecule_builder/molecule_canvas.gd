@@ -4,6 +4,7 @@ signal feedback(message: String)
 signal view_changed
 const LabTheme = preload("res://scripts/ui/lab_theme.gd")
 const Art = preload("res://scripts/ui/molecule_art.gd")
+const Words = preload("res://scripts/data/words.gd")
 var graph: RefCounted
 var tool := "C"
 var selected := -1
@@ -14,6 +15,13 @@ var drag_origin := Vector2.ZERO
 var dragged := false
 var large_text := false
 var board_style := LabTheme.panel(Color("18142a"), Color("453861"), 24)
+var grid_color := Color("453b60")
+var bond_color := LabTheme.VIOLET
+var motion := true
+var atom_tween: Tween
+var known_atoms: Array = []
+var animated_atom := -1
+var atom_scale := 1.0
 const ELEMENT_COLORS := {"C": Color("c6b4ff"), "H": Color("a9f8df"), "O": Color("ff9aaf"), "N": Color("91caff"), "Cl": Color("c8ea7e")}
 var textures: Dictionary = {}
 var ink := Node2D.new()
@@ -34,6 +42,7 @@ func _ready() -> void:
 		textures[element] = Art.radial([color.darkened(0.3), color.darkened(0.65), color.darkened(0.83)], Vector2(0.25, 0.25))
 	add_child(ink)
 	ink.draw.connect(_draw_contents)
+	known_atoms = graph.atoms.keys()
 	resized.connect(queue_redraw)
 	graph.changed.connect(_on_changed)
 	visibility_changed.connect(_cancel_hidden_drag)
@@ -42,11 +51,14 @@ func _cancel_hidden_drag() -> void:
 	if not is_visible_in_tree():
 		dragging = -1
 		pan_button = MOUSE_BUTTON_NONE
+		_stop_atom_animation()
 
 func bind_graph(next: RefCounted) -> void:
 	graph.changed.disconnect(_on_changed)
 	graph = next
 	graph.changed.connect(_on_changed)
+	known_atoms = graph.atoms.keys()
+	_stop_atom_animation()
 	selected = -1
 	dragging = -1
 	pan_button = MOUSE_BUTTON_NONE
@@ -57,7 +69,42 @@ func _on_changed() -> void:
 		selected = -1
 	if not graph.atoms.has(dragging):
 		dragging = -1
+	if graph.atoms.size() > known_atoms.size() and motion and is_visible_in_tree():
+		for id: int in graph.atoms:
+			if id not in known_atoms:
+				_animate_atom(id)
+				break
+	known_atoms = graph.atoms.keys()
 	queue_redraw()
+
+func apply_palette(palette: Dictionary) -> void:
+	board_style = LabTheme.panel(palette.board, palette.border, 24)
+	grid_color = palette.border
+	bond_color = palette.highlight
+	queue_redraw()
+
+func set_motion(enabled: bool) -> void:
+	motion = enabled
+	if not motion:
+		_stop_atom_animation()
+
+func _stop_atom_animation() -> void:
+	if atom_tween and atom_tween.is_running():
+		atom_tween.kill()
+	animated_atom = -1
+	atom_scale = 1.0
+	queue_redraw()
+
+func _animate_atom(id: int) -> void:
+	_stop_atom_animation()
+	animated_atom = id
+	atom_scale = 0.66
+	atom_tween = create_tween()
+	atom_tween.tween_method(_set_atom_scale, 0.66, 1.0, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+func _set_atom_scale(value: float) -> void:
+	atom_scale = value
+	ink.queue_redraw()
 
 func set_tool(value: String) -> void:
 	if not (graph.VALENCE.has(tool) and graph.VALENCE.has(value)):
@@ -191,9 +238,9 @@ func _select_anchor(id: int) -> void:
 	var element: String = graph.atoms[id].element
 	var open_slots: int = graph.VALENCE[element] - graph.used_valence(id)
 	if open_slots == 0:
-		feedback.emit("%s are valența completă. Atinge-l din nou pentru deselectare." % element)
+		feedback.emit(Words.say("%s are valența completă. Atinge-l din nou pentru deselectare.") % element)
 	else:
-		feedback.emit("%s selectat · %d locuri libere. Alege un element și atinge planșa." % [element, open_slots])
+		feedback.emit(Words.say("%s selectat · %d locuri libere. Alege un element și atinge planșa.") % [element, open_slots])
 
 func _hit_bond(point: Vector2) -> int:
 	var closest := -1
@@ -256,7 +303,7 @@ func _draw_contents() -> void:
 	while x < size.x:
 		var y := grid_start.y
 		while y < size.y:
-			ink.draw_circle(Vector2(x, y), 1, Color("453b60"))
+			ink.draw_circle(Vector2(x, y), 1, grid_color)
 			y += step
 		x += step
 	if graph == null:
@@ -264,11 +311,11 @@ func _draw_contents() -> void:
 	var font := ThemeDB.fallback_font
 	if graph.atoms.is_empty():
 		var center := size * 0.5 - Vector2(0, 14)
-		ink.draw_circle(center, 33, Color("271f3d"))
-		ink.draw_arc(center, 33, 0, TAU, 48, Color("746194"), 1.4, true)
-		ink.draw_line(center - Vector2(9, 0), center + Vector2(9, 0), LabTheme.VIOLET, 2.0, true)
-		ink.draw_line(center - Vector2(0, 9), center + Vector2(0, 9), LabTheme.VIOLET, 2.0, true)
-		var caption := "Atinge pentru primul atom" if graph.VALENCE.has(tool) else "Alege un element pentru a începe"
+		ink.draw_circle(center, 33, Color(bond_color, 0.12))
+		ink.draw_arc(center, 33, 0, TAU, 48, Color(bond_color, 0.55), 1.4, true)
+		ink.draw_line(center - Vector2(9, 0), center + Vector2(9, 0), bond_color, 2.0, true)
+		ink.draw_line(center - Vector2(0, 9), center + Vector2(0, 9), bond_color, 2.0, true)
+		var caption := Words.say("Atinge pentru primul atom" if graph.VALENCE.has(tool) else "Alege un element pentru a începe")
 		var font_size := 17 if large_text else 14
 		var caption_width := font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 		ink.draw_string(font, center + Vector2(-caption_width * 0.5, 58), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, LabTheme.MUTED)
@@ -278,10 +325,11 @@ func _draw_contents() -> void:
 		var normal := (end - start).normalized().orthogonal()
 		for line in int(bond.order):
 			var offset: Vector2 = normal * (line - (bond.order - 1) / 2.0) * 8 * zoom
-			ink.draw_line(start + offset, end + offset, Color("504067"), 6 * zoom, true)
-			ink.draw_line(start + offset, end + offset, LabTheme.VIOLET, 2.5 * zoom, true)
-	var radius := _radius()
+			ink.draw_line(start + offset, end + offset, Color(bond_color, 0.28), 6 * zoom, true)
+			ink.draw_line(start + offset, end + offset, bond_color, 2.5 * zoom, true)
 	for id: int in graph.atoms:
+		var visual_scale := zoom * (atom_scale if id == animated_atom else 1.0)
+		var radius := RADIUS * visual_scale
 		var point := atom_position(id)
 		if not Rect2(Vector2.ZERO, size).grow(radius + 7).has_point(point):
 			continue
@@ -294,9 +342,9 @@ func _draw_contents() -> void:
 			ink.draw_arc(point, radius + 5, 0, TAU, 48, color, 2, true)
 		Art.sphere(ink, textures[element], point, radius)
 		ink.draw_arc(point, radius, 0, TAU, 48, Color(color, 0.48), 1, true)
-		var font_size := maxi(10, roundi((23 if large_text else 21) * zoom))
+		var font_size := maxi(9, roundi((23 if large_text else 21) * visual_scale))
 		var width := font.get_string_size(element, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-		ink.draw_string(font, point + Vector2(-width * 0.5, 3 * zoom), element, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color.WHITE)
+		ink.draw_string(font, point + Vector2(-width * 0.5, 3 * visual_scale), element, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color.WHITE)
 		for slot in capacity:
 			var fill := color if slot < used else Color(color, 0.22)
-			ink.draw_circle(point + Vector2((slot - (capacity - 1) * 0.5) * 6, 12) * zoom, maxf(1, 2.15 * zoom), fill, true, -1, true)
+			ink.draw_circle(point + Vector2((slot - (capacity - 1) * 0.5) * 6, 12) * visual_scale, maxf(1, 2.15 * visual_scale), fill, true, -1, true)

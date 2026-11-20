@@ -1,5 +1,13 @@
 # Verificarea conținutului științific
 
+## Misiunile suplimentare
+
+- **Etan, C₂H₆**. Doi atomi C legați simplu, fiecare cu trei H.
+- **Propan, C₃H₈**. Lanț de trei atomi C cu legături simple. Numărul de atomi H este 3–2–3.
+- **Propenă, C₃H₆**. Lanț de trei atomi C cu o legătură dublă la un capăt. Pornind de la capătul cu legătura dublă, numărul de atomi H este 2–1–3. Orientarea în oglindă reprezintă aceeași structură.
+
+Formule și structuri verificate în NIST Chemistry WebBook: [etan](https://webbook.nist.gov/cgi/cbook.cgi?ID=74-84-0), [propan](https://webbook.nist.gov/cgi/cbook.cgi?ID=C74986), [propenă](https://webbook.nist.gov/cgi/cbook.cgi?ID=C115071).
+
 ## Atelierul extins
 
 Paleta include C, H, O, N și Cl, cu valențe tipice 4, 1, 2, 3 și 1 în modelul neutru al atelierului. Verificarea numără ordinele legăturilor și atomii reali din graf. Pentru structuri ca H₂O sau CH₃Cl, afișează formula și starea valențelor fără clasificare ca hidrocarbură. Acest model nu prezice stabilitatea, sarcina formală sau geometria.
