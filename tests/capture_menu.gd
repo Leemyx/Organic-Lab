@@ -37,6 +37,15 @@ func _capture() -> void:
 		scene._open_workbench(true)
 		scene.builder.challenge_picker.item_selected.emit(5)
 		suffix += "-mission"
+	if "--lab" in args:
+		scene.show_module(scene.Catalog.LAB_INDEX)
+		suffix += "-lab"
+		if "--solved" in args:
+			var lab = scene.chemistry_lab
+			lab.increase_buttons[1].pressed.emit()
+			lab.increase_buttons[3].pressed.emit()
+			lab.verify_button.pressed.emit()
+			suffix += "-solved"
 	await process_frame
 	await process_frame
 	await RenderingServer.frame_post_draw

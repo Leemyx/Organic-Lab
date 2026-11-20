@@ -1,5 +1,14 @@
 # Verificarea conținutului științific
 
+## Arderea completă a metanului — etapa 5
+
+- **CH₄ + 2O₂ → CO₂ + 2H₂O**. La ardere completă, metanul reacționează cu oxigenul și formează dioxid de carbon și apă. Reacția este exotermă.
+- Pentru fiecare element, numărul de atomi dintr-o parte a ecuației se calculează înmulțind numărul de atomi din fiecare moleculă cu coeficientul ei, apoi adunând contribuțiile. Ecuația corectă are 1 C, 4 H și 4 O în fiecare parte.
+- Raportul minim al coeficienților este 1:2:1:2. Valori precum 2:4:2:4 conservă atomii și se pot reduce la același raport. Comenzile permit valori între 1 și 4 pentru a include ambele cazuri.
+- Desenul urmărește aceiași nouă atomi în cele două stări. Legăturile C–H și O=O din reactanți sunt înlocuite cu legăturile C=O și O–H ale produșilor. Tranziția 2D ilustrează bilanțul atomilor. Pozițiile intermediare sunt schematice.
+
+Verificarea din 2026-11-20 se bazează pe materialele American Chemical Society. [Reacția și conservarea atomilor](https://www.acs.org/middleschoolchemistry/lessonplans/chapter6/lesson1.html), [caracterul exoterm al arderii complete](https://highschoolenergy.acs.org/how-can-energy-change/energy-efficiency-of-heating-water.html).
+
 ## Misiunile suplimentare
 
 - **Etan, C₂H₆**. Doi atomi C legați simplu, fiecare cu trei H.

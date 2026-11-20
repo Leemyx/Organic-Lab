@@ -110,5 +110,31 @@ func _run() -> void:
 	check(board.graph.atoms.size() == 5 and board.graph.atoms[4].element == "O" and board.graph.atoms[4].position.x < 0.0, "Build with a new element beyond the original board")
 	canvas.frame_atoms()
 	check(Rect2(Vector2.ZERO, canvas.size).has_point(canvas.atom_position(4)), "Center brings expanded structure back into view")
-	print("PASS: placement, bond editing, drag, touch, history, zoom, camera pan and expanded workspace" if failures == 0 else "FAIL: %d" % failures)
+	await _test_lab(scene)
+	print("PASS: viewport input for the builder and methane lab" if failures == 0 else "FAIL: %d" % failures)
 	quit(1 if failures else 0)
+
+func _test_lab(scene: Control) -> void:
+	root.content_scale_size = Vector2i(360, 640)
+	root.size = Vector2i(360, 640)
+	scene.chemistry_lab.set_motion(false)
+	scene.show_home()
+	await process_frame
+	await process_frame
+	var entry: Button = scene.module_buttons[scene.Catalog.LAB_INDEX]
+	scene.scroller.ensure_control_visible(entry)
+	await process_frame
+	await process_frame
+	await click_at(entry.get_global_rect().get_center())
+	var lab = scene.chemistry_lab
+	check(lab.visible, "Lab is openable through the menu in a small viewport")
+	await click_at(lab.increase_buttons[1].get_global_rect().get_center())
+	await click_at(lab.increase_buttons[3].get_global_rect().get_center())
+	scene.scroller.ensure_control_visible(lab.verify_button)
+	await process_frame
+	await process_frame
+	await click_at(lab.verify_button.get_global_rect().get_center())
+	check(lab.result.visible and lab.diagram.progress == 1.0, "Clicking the steppers and verify runs the lab")
+	await process_frame
+	await click_at(lab.phase_button.get_global_rect().get_center())
+	check(lab.diagram.progress == 0.0, "The result scrolls into view and its compare button works")

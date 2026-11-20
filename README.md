@@ -4,7 +4,7 @@ Joc educațional offline de chimie organică pentru Android, în limba română,
 
 ## Starea actuală
 
-Etapele 1–4 includ un meniu animat, teme și limbi configurabile și un atelier molecular cu planșă deplasabilă. Construiește cu C, H, O, N și Cl sau rezolvă cele șase misiuni ghidate: metan, etenă, etină, etan, propan și propenă. Planșele și reușitele se păstrează în sesiunea curentă.
+Etapele 1–5 includ un atelier molecular, șase misiuni ghidate și prima simulare de laborator, arderea completă a metanului. Atelierul permite construcții cu C, H, O, N și Cl. Planșele, reușitele și reglajele simulării se păstrează în sesiunea curentă.
 
 ## Pornire
 
@@ -12,14 +12,15 @@ Etapele 1–4 includ un meniu animat, teme și limbi configurabile și un atelie
 - Importați `project.godot` în Godot și apăsați **F6** pentru scena principală sau **F5** pentru proiect.
 - Copia portabilă descărcată pentru această sesiune se află în `.tools/godot/`. Nu face parte din sursele distribuite.
 - Din PowerShell, din dosarul proiectului: `& .\.tools\godot\Godot_v4.5-stable_win64.exe --path .`
-- Deschideți **Atelier liber** sau **Misiuni** direct din meniu. Săgeata înapoi, Escape și butonul Android Înapoi revin la meniu. Derulați în afara planșei pentru a accesa comenzile de jos.
+- Deschideți **Atelier liber**, **Misiuni** sau **Laborator interactiv** din meniu. Butonul de revenire, Escape și butonul Android Înapoi revin la meniu. Derulați în afara planșei pentru a accesa comenzile de jos.
 
 ## Structură
 
 - `scenes/main.tscn`: punctul de intrare.
 - `scripts/ui/`: meniu și temă comună.
-- `scripts/data/module_catalog.gd`: metadatele modulelor viitoare.
-- `modules/molecule_builder/`: editor, canvas, model de graf și verificator structural; celelalte module sunt planificate.
+- `scripts/data/module_catalog.gd`: metadatele modulelor.
+- `modules/molecule_builder/`: editor, canvas, model de graf și verificator structural.
+- `modules/chemistry_lab/`: echilibrarea reacției, modelul chimic și desenul interactiv.
 - `assets/`: resurse originale; pictograma SVG este creată pentru proiect.
 - `tests/`: verificări de pornire, navigare și încadrare; captură vizuală.
 - `docs/`: progres, plan și decizii pentru reluarea lucrului.
@@ -32,7 +33,7 @@ $env:APPDATA = Join-Path $PWD '.tools\appdata'
 powershell -ExecutionPolicy Bypass -File tests/run_tests.ps1
 ```
 
-Runnerul verifică cinci suite și cere mesajul `PASS`, fără erori, de la fiecare. Testul de interacțiune deschide pentru scurt timp o fereastră reală: emularea atingere → mouse nu funcționează în serverul headless. Rezultatul final așteptat este `ALL TESTS PASSED`. Redirecționarea APPDATA este doar pentru mediul de verificare cu acces restrâns. În utilizarea normală, Godot folosește directoarele obișnuite ale utilizatorului.
+Runnerul verifică șase suite și cere mesajul `PASS` de la fiecare. Testul de interacțiune deschide pentru scurt timp o fereastră reală pentru clicuri și emularea atingerilor. Rezultatul final așteptat este `ALL TESTS PASSED`. În utilizarea normală, Godot folosește directoarele obișnuite ale utilizatorului.
 
 ## Constructor și provocări
 
@@ -45,9 +46,13 @@ Runnerul verifică cinci suite și cere mesajul `PASS`, fără erori, de la fiec
 
 Atelierul acceptă până la 120 de atomi și 50 de acțiuni de anulare pentru fiecare planșă. Verificarea folosește valențele tipice ale unui model neutru simplificat. Clasificarea alcan, alchenă sau alchină se aplică doar hidrocarburilor aciclice din domeniul descris în documentația chimică. Planșele și reușitele se păstrează până la închiderea jocului.
 
+## Laborator interactiv
+
+Folosește **−** și **+** pentru a regla coeficienții. Compară bilanțul pentru C, H și O, apoi apasă **Verifică și simulează**. Când ecuația este echilibrată cu cei mai mici coeficienți întregi, poți compara moleculele reactanților și ale produșilor. **Resetează** pornește din nou exercițiul.
+
 ## Aspect și limbă
 
-Din **Setări → Aspect**, alegi tema **Ametist**, **Ocean** sau **Chihlimbar** și limba **Română**, **English** sau **Русский**. Preferințele se aplică pe loc și se păstrează local. **Animații reduse** oprește mișcarea moleculei din meniu, animația atomilor, tranzițiile și apariția animată a rezultatului.
+Din **Setări → Aspect**, alegi tema **Ametist**, **Ocean** sau **Chihlimbar** și limba **Română**, **English** sau **Русский**. Preferințele se aplică pe loc și se păstrează local. **Animații reduse** afișează direct stările din simulare și oprește celelalte efecte de mișcare.
 
 ## Export Android — pregătire pentru etapa 10
 
@@ -62,4 +67,4 @@ Rendererul Compatibility, orientarea portret și calculul ariei sigure sunt conf
 
 ## Resurse și conținut
 
-Nu sunt incluse imagini, sunete sau fonturi externe. Fontul implicit este furnizat de Godot. Pictograma și interfața sunt originale. Formulele și regulile implementate sunt documentate în `docs/CHEMISTRY.md`; nu sunt încă implementate reacții. Consultați [licența Godot](https://godotengine.org/license/) la redistribuirea motorului.
+Pictograma, diagramele și interfața sunt originale. Fontul implicit este furnizat de Godot. Formulele, regulile și reacția implementată sunt documentate în `docs/CHEMISTRY.md`. Consultați [licența Godot](https://godotengine.org/license/) la redistribuirea motorului.

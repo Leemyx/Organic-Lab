@@ -5,6 +5,7 @@ const LabTheme = preload("res://scripts/ui/lab_theme.gd")
 const Catalog = preload("res://scripts/data/module_catalog.gd")
 const Preferences = preload("res://scripts/data/preferences.gd")
 const Builder = preload("res://modules/molecule_builder/builder.gd")
+const ChemistryLab = preload("res://modules/chemistry_lab/chemistry_lab.gd")
 const MoleculeArt = preload("res://scripts/ui/molecule_art.gd")
 const Words = preload("res://scripts/data/words.gd")
 var background: ColorRect
@@ -12,6 +13,7 @@ var hero_art: Control
 var language_picker: OptionButton
 var palette_picker: OptionButton
 var builder: VBoxContainer
+var chemistry_lab: ChemistryLab
 var preferences = Preferences.new()
 var settings_page: VBoxContainer
 var settings_button: Button
@@ -79,6 +81,10 @@ func _ready() -> void:
 	builder.hide()
 	builder.back_requested.connect(show_home)
 	content.add_child(builder)
+	chemistry_lab = ChemistryLab.new()
+	chemistry_lab.hide()
+	chemistry_lab.back_requested.connect(show_home)
+	content.add_child(chemistry_lab)
 	current_page = home
 	_apply_text_size()
 	_apply_palette()
@@ -138,12 +144,17 @@ func _build_home() -> void:
 	missions.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	missions.pressed.connect(_open_workbench.bind(true))
 	entry_points.add_child(missions)
+	var lab_entry := _button(Catalog.MODULES[Catalog.LAB_INDEX].title)
+	lab_entry.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	lab_entry.pressed.connect(show_module.bind(Catalog.LAB_INDEX))
+	home.add_child(lab_entry)
+	module_buttons.append(lab_entry)
 	home.add_child(HSeparator.new())
 	home.add_child(_label("În dezvoltare", 15, LabTheme.MUTED))
 	var upcoming := VBoxContainer.new()
 	upcoming.add_theme_constant_override("separation", 7)
 	home.add_child(upcoming)
-	for index in range(1, Catalog.MODULES.size()):
+	for index in range(Catalog.LAB_INDEX + 1, Catalog.MODULES.size()):
 		var button := _button(Words.say(Catalog.MODULES[index].title) + "   ↗")
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		button.custom_minimum_size.y = 48
@@ -246,12 +257,14 @@ func _apply_palette() -> void:
 		hero_art.apply_palette(palette)
 	if is_instance_valid(builder):
 		builder.apply_palette(palette)
+	if is_instance_valid(chemistry_lab):
+		chemistry_lab.apply_palette(palette)
 
 func _set_language(index: int) -> void:
 	preferences.locale = Preferences.LOCALES[index]
 	TranslationServer.set_locale(preferences.locale)
 	_refresh_palette_choices()
-	for module in range(1, Catalog.MODULES.size()):
+	for module in range(Catalog.LAB_INDEX + 1, Catalog.MODULES.size()):
 		module_buttons[module].text = Words.say(Catalog.MODULES[module].title) + "   ↗"
 	builder.refresh_language()
 	_save_preferences()
@@ -259,6 +272,7 @@ func _set_language(index: int) -> void:
 func _apply_motion() -> void:
 	hero_art.set_motion(not preferences.reduced_motion)
 	builder.set_motion(not preferences.reduced_motion)
+	chemistry_lab.set_motion(not preferences.reduced_motion)
 
 func _set_motion(enabled: bool) -> void:
 	preferences.reduced_motion = enabled
@@ -278,6 +292,8 @@ func _apply_text_size() -> void:
 		control.add_theme_font_size_override("font_size", int(font_sizes[control]) + (3 if preferences.large_text else 0))
 	if is_instance_valid(builder):
 		builder.apply_text_size(preferences.large_text)
+	if is_instance_valid(chemistry_lab):
+		chemistry_lab.apply_text_size(preferences.large_text)
 
 func _save_preferences() -> void:
 	var result: Error = preferences.save_preferences()
@@ -286,7 +302,7 @@ func _save_preferences() -> void:
 func _navigate(page: Control) -> void:
 	if transition and transition.is_running():
 		transition.kill()
-	for screen in [home, details, settings_page, builder]:
+	for screen in [home, details, settings_page, builder, chemistry_lab]:
 		screen.hide()
 		screen.modulate.a = 1.0
 	current_page = page
@@ -309,6 +325,9 @@ func show_module(index: int) -> void:
 	selected_module = index
 	if index == 0:
 		_navigate(builder)
+		return
+	if index == Catalog.LAB_INDEX:
+		_navigate(chemistry_lab)
 		return
 	detail_title.text = Catalog.MODULES[index].title
 	detail_body.text = Catalog.MODULES[index].description

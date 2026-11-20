@@ -16,6 +16,9 @@ func _run() -> void:
 		if index == 0:
 			assert(scene.builder.visible and not scene.home.visible)
 			scene.builder.back_requested.emit()
+		elif index == scene.Catalog.LAB_INDEX:
+			assert(scene.chemistry_lab.visible and not scene.home.visible and not scene.details.visible)
+			scene.chemistry_lab.back_requested.emit()
 		else:
 			assert(scene.details.visible and not scene.home.visible)
 			assert(scene.detail_title.text == scene.Catalog.MODULES[index].title)
@@ -31,5 +34,5 @@ func _run() -> void:
 		await process_frame
 		await process_frame
 		assert(scene.content.size.x <= dimensions.x)
-	print("PASS: startup, 4 module previews, return buttons, Android back, responsive widths")
+	print("PASS: startup, module navigation, return buttons, Android back, responsive widths")
 	quit()

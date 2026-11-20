@@ -1,5 +1,10 @@
 # Decizii arhitecturale
 
+## Etapa 5 — 2026-11-20
+
+- Laboratorul folosește un model separat pentru compoziția moleculelor, bilanțul atomilor și ecuația arderii complete. Planșa reacției urmărește aceiași atomi între două structuri schematice.
+- Reglajele și rezultatul se păstrează la navigare în sesiunea curentă. Resetarea revine la coeficienții inițiali. Animațiile reduse permit compararea directă a celor două stări.
+
 ## Teme și limbi
 
 - Temele sunt resurse Godot construite din trei palete și aplicate la arborele existent. Accentele planșei și ilustrației se actualizează separat, fără reconstruirea grafului.

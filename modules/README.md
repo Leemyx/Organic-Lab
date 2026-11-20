@@ -1,11 +1,11 @@
 # Module
 
-Constructorul este implementat ca un control autonom care emite `back_requested`; graful și verificatorul sunt independente de UI. Celelalte directoare se creează când începe etapa respectivă:
+Constructorul și laboratorul sunt controale autonome care emit `back_requested`. Graful, verificatorul structural și bilanțul reacției sunt independente de interfață.
 
 | Director | Responsabilitate | Etapă |
 |---|---|---|
 | `molecule_builder/` | Atomi, legături, validare și provocări | 3–4 |
-| `chemistry_lab/` | Simulări educaționale | 5 |
+| `chemistry_lab/` | Echilibrarea și simularea arderii complete a metanului | 5 |
 | `detective/` | Misiuni bazate pe indicii | 6 |
 | `challenge/` | Provocări cu cronometru | 7 |
 

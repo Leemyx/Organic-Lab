@@ -1,5 +1,13 @@
 # Progres — Organic Lab
 
+## Etapa 5 — prima simulare de laborator — 2026-11-20
+
+- **Laborator interactiv** deschide din meniu arderea completă a metanului. Jucătorul reglează coeficienții pentru CH₄, O₂, CO₂ și H₂O, compară bilanțul atomilor C, H și O și primește feedback pentru o ecuație neechilibrată sau pentru coeficienți care se pot reduce.
+- Raportul minim 1:2:1:2 pornește o diagramă care urmărește aceiași nouă atomi. Jucătorul poate alterna între reactanți și produși. Resetarea reia exercițiul, iar navigarea păstrează reglajele în sesiune.
+- Interfața folosește cele trei limbi și teme existente, textul mărit și opțiunea de mișcare redusă. Modelul chimic și sursele sunt în [CHEMISTRY.md](CHEMISTRY.md).
+- **Șase suite Godot trecute pe Windows.** Verificate bilanțul și legăturile, feedbackul, resetarea, animația și clicurile prin fereastra OpenGL la 360×640. Capturile la 480×900 în română și la 360×640 cu text mărit în rusă au fost inspectate. Testarea pe un telefon Android și exportul APK rămân planificate.
+- Urmează etapa 6, prima misiune de detectiv.
+
 ## Teme, localizare și misiuni suplimentare — 2026-11-20
 
 - Ametist, Ocean și Chihlimbar schimbă fundalul, accentele, panourile, ilustrația și planșa. Româna, engleza și rusa sunt disponibile în meniu, setări, atelier și misiuni, cu instrucțiuni, indicii și mesaje traduse. Alegerea temei și a limbii se salvează local.
