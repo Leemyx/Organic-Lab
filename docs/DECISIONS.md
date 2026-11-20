@@ -1,0 +1,22 @@
+# Decizii arhitecturale
+
+## Etapa 2 — 2026-11-20
+
+- Preferințe de accesibilitate într-un ConfigFile separat, fără autoload; aplicația este unicul proprietar. Valorile sunt validate după tip; erorile sunt afișate.
+- Navigarea centralizată oprește tranziția precedentă și restabilește opacitatea. Modul cu animații reduse aplică schimbarea imediat.
+- Aria sigură mobilă se transformă din pixeli fizici în coordonate logice. Referință: https://docs.godotengine.org/en/4.5/classes/class_displayserver.html#class-displayserver-method-get-display-safe-area . Testele desktop nu validează decupajele reale Android.
+- Git inițializat la cererea utilizatorului; fără remote sau publicare. Limita unei etape pe zi este revocată.
+
+## 2026-11-20 — Sesiunea 1
+
+- Godot 4.5 stable standard + GDScript; versiune fixată pentru reproducerea testelor.
+- Compatibility/OpenGL pentru o bază 2D potrivită și dispozitivelor mai modeste; performanța pe telefon rămâne de măsurat.
+- Portret, referință 480 × 900, stretch `canvas_items`. Containere, text cu încadrare automată, conținut cu lățime limitată și derulare verticală. Butoane de minimum 56 unități logice.
+- Scenă principală mică; UI construit în GDScript. Tema și catalogul sunt separate pentru a evita duplicarea stilului și amestecarea datelor cu navigarea.
+- Nu introducem un router global sau autoload-uri fără consumatori. Sesiunea 2 poate extinde navigarea cu scene independente.
+- Numele fișierelor și funcțiilor sunt `snake_case`, constantele `UPPER_SNAKE_CASE`; tipuri explicite când este util. UI și explicații în română.
+- Modulele viitoare sunt descrise explicit ca indisponibile. Nu afișăm XP, recompense sau progres fictiv.
+- Nu există reacții/formule în sesiunea 1. Validarea științifică și citarea surselor sunt obligatorii la implementarea conținutului educațional.
+- Resurse originale, fără dependențe de rețea în joc, conturi sau telemetrie.
+- Nu se generează acum un preset Android incomplet; configurația dispozitivului și pașii de export sunt documentați, iar presetul verificat se va crea în etapa de build.
+- `.tools/` conține motorul portabil și rezultate locale de test și este exclus din Git. Nu a existat repository Git configurat la început.

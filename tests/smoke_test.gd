@@ -1,0 +1,31 @@
+extends SceneTree
+## Run with Godot --headless --path . --script tests/smoke_test.gd
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+func _run() -> void:
+	var scene = load("res://scenes/main.tscn").instantiate()
+	root.add_child(scene)
+	await process_frame
+	assert(scene.home.visible)
+	assert(not scene.details.visible)
+	assert(scene.module_buttons.size() == 4)
+	for index in 4:
+		scene.module_buttons[index].pressed.emit()
+		assert(scene.details.visible and not scene.home.visible)
+		assert(scene.detail_title.text == scene.Catalog.MODULES[index].title)
+		assert(not scene.detail_body.text.is_empty())
+		scene.back_button.pressed.emit()
+		assert(scene.home.visible and not scene.details.visible)
+	scene.show_module(0)
+	scene._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	assert(scene.home.visible)
+	for dimensions in [Vector2i(360, 640), Vector2i(480, 900), Vector2i(800, 1280), Vector2i(900, 480)]:
+		root.content_scale_size = dimensions
+		root.size = dimensions
+		await process_frame
+		await process_frame
+		assert(scene.content.size.x <= dimensions.x)
+	print("PASS: startup, 4 module previews, return buttons, Android back, responsive widths")
+	quit()

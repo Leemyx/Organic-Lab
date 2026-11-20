@@ -1,0 +1,16 @@
+# Plan de dezvoltare
+
+| Sesiune | Obiectiv | Prioritate | Status |
+|---|---|---|---|
+| 1 | Arhitectură, Godot, meniu funcțional | P0 | Implementată; vezi PROGRESS.md pentru verificări |
+| 2 | UI/UX, navigare extinsă, tranziții, setări | P1 | Implementată și testată desktop |
+| 3 | Constructor: atomi și legături | P1 | Planificată |
+| 4 | Validare chimică și primele provocări | P1 | Planificată |
+| 5 | Prima simulare de laborator | P1 | Planificată |
+| 6 | Prima misiune de detectiv | P1 | Planificată |
+| 7 | Provocări, cronometru, punctaj | P1 | Planificată |
+| 8 | XP, niveluri, stele, realizări, salvare locală | P1 | Planificată |
+| 9 | Animații, sunete cu licență, finisare vizuală | P2 | Planificată |
+| 10 | Optimizare, dispozitive Android, APK și pregătire AAB | P1 | Planificată |
+
+Etapele se pot împărți. Conținutul chimic se verifică din surse înainte de implementare. După fiecare etapă: teste, documentare și commit. Din 2026-11-20, utilizatorul autorizează mai multe etape în aceeași sesiune, cu oprire la puncte stabile; procentul limitei zilnice nu este accesibil agentului.
