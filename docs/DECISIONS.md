@@ -1,5 +1,12 @@
 # Decizii arhitecturale
 
+## Etapa 3 — 2026-11-20
+
+- Graful molecular este independent de canvas și UI. Identificatori stabili; o singură muchie per pereche de atomi. Validarea locală a valenței precedă orice modificare.
+- Snapshot-uri profunde pentru undo (maximum 50); mutarea se confirmă o singură dată la eliberare. Golirea este reversibilă, deci nu necesită dialog suplimentar.
+- Coordonate normalizate și desen vectorial fără texturi externe; redraw doar la schimbări, nu în fiecare cadru. Maximum 24 atomi pentru acest prototip mobil.
+- Atingerea folosește emularea mouse Godot; gesturile fizice Android necesită test separat. Construcția se păstrează în memorie; salvarea persistentă a progresului rămâne etapa 8.
+
 ## Etapa 2 — 2026-11-20
 
 - Preferințe de accesibilitate într-un ConfigFile separat, fără autoload; aplicația este unicul proprietar. Valorile sunt validate după tip; erorile sunt afișate.

@@ -4,7 +4,7 @@ Joc educațional offline de chimie organică pentru Android, în limba română,
 
 ## Starea actuală
 
-Etapele 1–2: proiect Godot, meniu, prezentările modulelor, tranziții și setări persistente de accesibilitate. Nu există încă punctaj sau salvarea progresului de joc. Dezvoltarea continuă în pași independenți, testați și salvați în Git.
+Etapele 1–3: meniu, tranziții, setări persistente și constructor interactiv C/H. Adaugă atomi, mută-i prin tragere, creează legături simple/duble/triple, șterge și anulează. Nu există încă punctaj sau salvarea progresului de joc. Dezvoltarea continuă în pași independenți, testați și salvați în Git.
 
 ## Pornire
 
@@ -12,7 +12,7 @@ Etapele 1–2: proiect Godot, meniu, prezentările modulelor, tranziții și set
 - Importați `project.godot` în Godot și apăsați **F6** pentru scena principală sau **F5** pentru proiect.
 - Copia portabilă descărcată pentru această sesiune se află în `.tools/godot/`. Nu face parte din sursele distribuite.
 - Din PowerShell, din dosarul proiectului: `& .\.tools\godot\Godot_v4.5-stable_win64.exe --path .`
-- Apăsați un modul pentru descriere și „Înapoi la meniu” pentru revenire. Escape și butonul Android Înapoi revin din descriere. Meniul poate fi derulat vertical.
+- Apăsați Constructor de molecule pentru editor; celelalte module deschid descrieri. „Înapoi la meniu”, Escape și butonul Android Înapoi revin la meniu. Ecranele pot fi derulate vertical.
 
 ## Structură
 

@@ -1,5 +1,19 @@
 # Progres — Organic Lab
 
+## Etapa 3 — 2026-11-20
+
+**Status: constructor interactiv funcțional pe desktop.** Etapa 2 a fost salvată în commit `e4f4db7`.
+
+- Model de graf separat de UI: atomi C/H, legături de ordin 1–3, fără auto-legături sau duplicate, refuzul depășirii valenței.
+- Planșă 2D: plasare prin apăsare, mutare prin tragere, selectarea a doi atomi pentru legătură, ștergere de atom/legătură, anulare pentru ultimele 50 acțiuni și golire reversibilă.
+- Coordonate normalizate, limită 24 atomi, prevenirea suprapunerii la plasare/mutare. Planșa se păstrează în memorie la navigare, nu după închiderea aplicației.
+- Catalogul deschide acum constructorul real; celelalte module rămân marcate în dezvoltare.
+- `builder_test.gd` PASS: valențe, ordine, ștergere, undo, evenimente pointer de plasare/legare/tragere, păstrare la navigare și patru rezoluții cu text mărit. `settings_test.gd` PASS după integrare. Randare OpenGL a unei structuri de metan inspectată vizual.
+- Surse și limite științifice în CHEMISTRY.md. Nu există încă verificare de moleculă completă sau recompense.
+- Limitare: evenimentele pointer sunt injectate în control în test; atingerea/derularea Android reală rămâne de verificat. Desenul este 2D, fără geometrie moleculară fizică.
+
+**Următorul pas autorizat:** etapa 4, validare structurală și primele provocări scurte. Oprire după un punct stabil, fără a presupune acces la limita zilnică.
+
 ## Etapa 2 — 2026-11-20
 
 **Status: implementată și verificată pe desktop.** Utilizatorul a autorizat continuarea pe etape independente în aceeași sesiune, inclusiv etapa 3 când etapa 2 este stabilă. Regula veche de oprire după o singură etapă este înlocuită de această instrucțiune.

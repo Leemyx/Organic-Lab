@@ -1,0 +1,20 @@
+extends SceneTree
+
+func _initialize() -> void:
+	call_deferred("_capture")
+
+func _capture() -> void:
+	var scene = load("res://scenes/main.tscn").instantiate()
+	root.add_child(scene)
+	scene.preferences.reduced_motion = true
+	scene.show_module(0)
+	var graph = scene.builder.graph
+	graph.add_atom("C", Vector2(0.5, 0.5))
+	for position in [Vector2(0.5, 0.1), Vector2(0.15, 0.5), Vector2(0.85, 0.5), Vector2(0.5, 0.9)]:
+		var id: int = graph.add_atom("H", position)
+		graph.set_bond(0, id, 1)
+	await process_frame
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var error := root.get_texture().get_image().save_png("res://.tools/builder-preview.png")
+	quit(0 if error == OK else 1)

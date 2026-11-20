@@ -4,6 +4,8 @@ extends Control
 const LabTheme = preload("res://scripts/ui/lab_theme.gd")
 const Catalog = preload("res://scripts/data/module_catalog.gd")
 const Preferences = preload("res://scripts/data/preferences.gd")
+const Builder = preload("res://modules/molecule_builder/builder.gd")
+var builder: VBoxContainer
 var preferences = Preferences.new()
 var settings_page: VBoxContainer
 var settings_button: Button
@@ -63,7 +65,7 @@ func _ready() -> void:
 	home.add_child(_label("ALEGE O DIRECȚIE", 13, LabTheme.CYAN))
 	for index in Catalog.MODULES.size():
 		_add_module_card(index)
-	home.add_child(_label("PROTOTIP 0.1  /  Modulele sunt în dezvoltare.\nOffline • Fără cont • În limba română", 12, LabTheme.MUTED))
+	home.add_child(_label("PROTOTIP 0.3  /  Constructor disponibil. Alte module în dezvoltare.\nOffline • Fără cont • În limba română", 12, LabTheme.MUTED))
 	details = VBoxContainer.new()
 	details.add_theme_constant_override("separation", 20)
 	details.hide()
@@ -78,6 +80,10 @@ func _ready() -> void:
 	back_button.pressed.connect(show_home)
 	details.add_child(back_button)
 	_build_settings()
+	builder = Builder.new()
+	builder.hide()
+	builder.back_requested.connect(show_home)
+	content.add_child(builder)
 	current_page = home
 	_apply_text_size()
 	resized.connect(_update_width)
@@ -175,6 +181,8 @@ func _set_large_text(enabled: bool) -> void:
 func _apply_text_size() -> void:
 	for control: Control in font_sizes:
 		control.add_theme_font_size_override("font_size", int(font_sizes[control]) + (3 if preferences.large_text else 0))
+	if is_instance_valid(builder):
+		builder.apply_text_size(preferences.large_text)
 
 func _save_preferences() -> void:
 	var result: Error = preferences.save_preferences()
@@ -183,7 +191,7 @@ func _save_preferences() -> void:
 func _navigate(page: Control) -> void:
 	if transition and transition.is_running():
 		transition.kill()
-	for screen in [home, details, settings_page]:
+	for screen in [home, details, settings_page, builder]:
 		screen.hide()
 		screen.modulate.a = 1.0
 	current_page = page
@@ -204,6 +212,12 @@ func show_module(index: int) -> void:
 		push_warning("Modul necunoscut: %d" % index)
 		return
 	selected_module = index
+	if index == 0:
+		builder.canvas.set_tool("C")
+		builder.tools.C.button_pressed = true
+		_navigate(builder)
+		builder.tools.C.grab_focus()
+		return
 	detail_title.text = Catalog.MODULES[index].title
 	detail_body.text = Catalog.MODULES[index].description
 	_navigate(details)

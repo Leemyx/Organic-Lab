@@ -13,10 +13,14 @@ func _run() -> void:
 	assert(scene.module_buttons.size() == 4)
 	for index in 4:
 		scene.module_buttons[index].pressed.emit()
-		assert(scene.details.visible and not scene.home.visible)
-		assert(scene.detail_title.text == scene.Catalog.MODULES[index].title)
-		assert(not scene.detail_body.text.is_empty())
-		scene.back_button.pressed.emit()
+		if index == 0:
+			assert(scene.builder.visible and not scene.home.visible)
+			scene.builder.back_requested.emit()
+		else:
+			assert(scene.details.visible and not scene.home.visible)
+			assert(scene.detail_title.text == scene.Catalog.MODULES[index].title)
+			assert(not scene.detail_body.text.is_empty())
+			scene.back_button.pressed.emit()
 		assert(scene.home.visible and not scene.details.visible)
 	scene.show_module(0)
 	scene._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)

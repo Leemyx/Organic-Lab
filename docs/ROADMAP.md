@@ -4,7 +4,7 @@
 |---|---|---|---|
 | 1 | Arhitectură, Godot, meniu funcțional | P0 | Implementată; vezi PROGRESS.md pentru verificări |
 | 2 | UI/UX, navigare extinsă, tranziții, setări | P1 | Implementată și testată desktop |
-| 3 | Constructor: atomi și legături | P1 | Planificată |
+| 3 | Constructor: atomi și legături | P1 | Implementată și testată desktop |
 | 4 | Validare chimică și primele provocări | P1 | Planificată |
 | 5 | Prima simulare de laborator | P1 | Planificată |
 | 6 | Prima misiune de detectiv | P1 | Planificată |
