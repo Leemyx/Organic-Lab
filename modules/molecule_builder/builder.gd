@@ -39,7 +39,6 @@ var large_text := false
 var labels: Dictionary = {}
 var motion := true
 var result_tween: Tween
-var success_color := LabTheme.CYAN
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 10)
@@ -209,8 +208,13 @@ func _button(value: String, font_size: int = 14) -> Button:
 	return button
 
 func apply_palette(palette: Dictionary) -> void:
-	success_color = palette.primary
 	canvas.apply_palette(palette)
+	for element in Graph.VALENCE:
+		var color: Color = Canvas.ELEMENT_COLORS[element]
+		if palette.get("light", false):
+			color = color.darkened(0.6)
+		tools[element].add_theme_color_override("font_color", color)
+		tools[element].add_theme_color_override("font_pressed_color", color)
 
 func set_motion(enabled: bool) -> void:
 	motion = enabled
@@ -359,7 +363,7 @@ func verify() -> void:
 			mission_completed.emit(Validator.TARGETS[index].id)
 		else:
 			result_label.text = result.message + "\n" + Words.say("Provocarea cere %s (%s).") % [Words.say(Validator.TARGETS[index].name), Validator.TARGETS[index].formula]
-	result_label.add_theme_color_override("font_color", success_color if success else Color("ffcf91"))
+	result_label.theme_type_variation = &"AccentLabel" if success else &"WarningLabel"
 	result_label.show()
 	_stop_result_animation()
 	if motion:

@@ -1,6 +1,13 @@
 extends RefCounted
 ## Romanian source text is also the default and fallback.
 const MESSAGES := {
+	"Chimia în acțiune": ["Chemistry in action", "Химия в действии"],
+	"Construiește molecule și explorează reacții.": ["Build molecules and explore reactions.", "Собирай молекулы и изучай реакции."],
+	"Compune structuri proprii.": ["Design molecules.", "Создавай молекулы."],
+	"Construcții ghidate.": ["Guided builds.", "Сборка с подсказками."],
+	"Echilibrează arderea metanului.": ["Balance methane combustion.", "Уравняй реакцию горения метана."],
+	"Identifică o probă din indicii.": ["Identify a sample from clues.", "Определи образец по подсказкам."],
+	"Șase întrebări în 45 de secunde.": ["Six questions in 45 seconds.", "Шесть вопросов за 45 секунд."],
 	"Setări": ["Settings", "Настройки"],
 	"Aspect": ["Appearance", "Оформление"],
 	"Temă": ["Theme", "Тема"],

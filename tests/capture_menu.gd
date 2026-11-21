@@ -23,6 +23,11 @@ func _capture() -> void:
 	if "--amber" in args:
 		scene._set_palette(2)
 		suffix += "-amber"
+	for index in range(3, scene.Preferences.PALETTES.size()):
+		var name: String = scene.Preferences.PALETTES[index]
+		if "--" + name in args:
+			scene._set_palette(index)
+			suffix += "-" + name
 	if "--english" in args:
 		scene.language_picker.select(1)
 		scene._set_language(1)

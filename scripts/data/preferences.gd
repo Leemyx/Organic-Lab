@@ -1,11 +1,12 @@
 extends RefCounted
 ## Appearance, language and accessibility. Game progress is separate.
 const LOCALES := ["ro", "en", "ru"]
-const PALETTES := ["amethyst", "ocean", "amber"]
+const PALETTES := ["amethyst", "ocean", "amber", "science_lab", "neon_chemistry", "dark_mode", "light_academic"]
+const DEFAULT_PALETTE := "science_lab"
 var reduced_motion := false
 var large_text := false
 var locale := "ro"
-var palette := "amethyst"
+var palette := DEFAULT_PALETTE
 var sound_enabled := true
 var path := "user://preferences.cfg"
 var last_error := OK
@@ -23,9 +24,9 @@ func load_preferences() -> Error:
 	reduced_motion = motion if motion is bool else false
 	large_text = text_size if text_size is bool else false
 	var language: Variant = config.get_value("appearance", "locale", "ro")
-	var saved_palette: Variant = config.get_value("appearance", "palette", "amethyst")
+	var saved_palette: Variant = config.get_value("appearance", "palette", DEFAULT_PALETTE)
 	locale = language if language in LOCALES else "ro"
-	palette = saved_palette if saved_palette in PALETTES else "amethyst"
+	palette = saved_palette if saved_palette in PALETTES else DEFAULT_PALETTE
 	var saved_sound: Variant = config.get_value("audio", "effects", true)
 	sound_enabled = saved_sound if saved_sound is bool else true
 	return OK

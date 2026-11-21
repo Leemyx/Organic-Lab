@@ -17,6 +17,7 @@ var large_text := false
 var board_style := LabTheme.panel(Color("18142a"), Color("453861"), 24)
 var grid_color := Color("453b60")
 var bond_color := LabTheme.VIOLET
+var board_caption := LabTheme.MUTED
 var motion := true
 var atom_tween: Tween
 var known_atoms: Array = []
@@ -81,6 +82,7 @@ func apply_palette(palette: Dictionary) -> void:
 	board_style = LabTheme.panel(palette.board, palette.border, 24)
 	grid_color = palette.border
 	bond_color = palette.highlight
+	board_caption = palette.get("muted", LabTheme.MUTED)
 	queue_redraw()
 
 func set_motion(enabled: bool) -> void:
@@ -318,7 +320,7 @@ func _draw_contents() -> void:
 		var caption := Words.say("Atinge pentru primul atom" if graph.VALENCE.has(tool) else "Alege un element pentru a începe")
 		var font_size := 17 if large_text else 14
 		var caption_width := font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-		ink.draw_string(font, center + Vector2(-caption_width * 0.5, 58), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, LabTheme.MUTED)
+		ink.draw_string(font, center + Vector2(-caption_width * 0.5, 58), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, board_caption)
 	for bond in graph.bonds:
 		var start := atom_position(bond.a)
 		var end := atom_position(bond.b)

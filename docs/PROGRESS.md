@@ -1,5 +1,21 @@
 # Progres — Organic Lab
 
+## Redesign vizual — 2026-11-21
+
+- Meniul anterior era dominat de o singură moleculă, iar butoanele diferențiau puțin activitățile. Noul meniu folosește sticlărie de laborator, carduri ilustrate pentru cele cinci intrări de joc și un card care afișează nivelul și XP-ul.
+- **Science Lab**, **Neon Chemistry**, **Dark Mode** și **Light Academic** au fundaluri, carduri și accente proprii. Science Lab este tema implicită pentru instalări noi. Ametist, Ocean și Chihlimbar rămân în selector, iar preferințele și progresul existente se încarcă.
+- Mișcarea din meniu are maximum 24 de redesenări pe secundă și se oprește pe ecranele modulelor. Butoanele au feedback vizual la apăsare și animații scurte. Opțiunea de mișcare redusă oprește efectele, iar pe Android conținutul folosește întreaga lățime disponibilă.
+- **Zece suite Godot trecute pe Windows.** Cele patru teme au fost inspectate la 480×900 și la 360×640 cu text mărit. În emulatorul Android 16 au trecut selecția și salvarea temei, intrarea în laborator, sistemul Înapoi și păstrarea celor trei stele existente după actualizare. APK-ul ARM64 din `builds/organic-lab-redesign.apk` are semnătura și alinierea la 16 KB verificate. Testarea pe telefon fizic rămâne de făcut.
+
+<details>
+<summary>Promptul ilustrației de laborator</summary>
+
+[lab-hero.webp](../assets/lab-hero.webp) a fost generată cu instrumentul ImageGen integrat, apoi redimensionată la 512 px lățime și comprimată în WebP cu transparență.
+
+> Use case: stylized-concept. Asset type: transparent right-hand hero illustration for Organic Lab, a polished mobile chemistry learning game. A tightly grouped arrangement of a large glass Erlenmeyer flask with a small amount of rich aqua liquid in front, a tall slender cylinder behind it, two compact test tubes in a low brushed metal rack, and a small ball-and-stick molecular model nestled in front. Distinct convincing clear glass, cool silver edges and some subtle mint, cyan and indigo refraction. Premium realistic 3D product visualization with smooth studio lighting and strong compact silhouette that reads at 190 pixels wide. Keep the few tall objects upright, in an original professional arrangement, close framing with a little padding, all objects fully visible. Pure transparent background, no backdrop, no furniture, no floor plane, no person, no typography, no labels, no letters, no numbers, no watermark. The cutout will be placed on both dark navy and pale academic app themes; ensure attractive contrast when composited onto either.
+
+</details>
+
 ## Etapa 10 — optimizare și export Android — 2026-11-21
 
 - Orbitele ilustrației se recalculează la redimensionare. Ilustrația și planșa reutilizează geometria sferelor. APK-ul de test include doar ARM64, iar AAB-ul include ARM64 și x86_64.

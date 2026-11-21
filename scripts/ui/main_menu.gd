@@ -11,16 +11,22 @@ const Challenge = preload("res://modules/challenge/challenge.gd")
 const Progress = preload("res://scripts/data/player_progress.gd")
 const ProgressPage = preload("res://scripts/ui/progress_page.gd")
 const RewardNotice = preload("res://scripts/ui/reward_notice.gd")
-const MoleculeArt = preload("res://scripts/ui/molecule_art.gd")
+const LabBackdrop = preload("res://scripts/ui/lab_backdrop.gd")
+const HomeCard = preload("res://scripts/ui/home_card.gd")
+const LabGlyph = preload("res://scripts/ui/lab_glyph.gd")
 const Words = preload("res://scripts/data/words.gd")
 const NAVIGATE_SOUND = preload("res://assets/audio/navigate.wav")
 const CORRECT_SOUND = preload("res://assets/audio/correct.wav")
 const RETRY_SOUND = preload("res://assets/audio/retry.wav")
 const BACK_REPEAT_MS := 200
 var background: ColorRect
-var hero_art: Control
+var backdrop: LabBackdrop
+var hero_art: LabBackdrop
+var hero_title: Label
+var hero_copy: VBoxContainer
 var language_picker: OptionButton
 var palette_picker: OptionButton
+var palette_preview: Array[ColorRect] = []
 var builder: VBoxContainer
 var chemistry_lab: ChemistryLab
 var detective: Detective
@@ -28,7 +34,7 @@ var challenge: Challenge
 var preferences = Preferences.new()
 var progress := Progress.new()
 var progress_page: ProgressPage
-var progress_button: Button
+var progress_button: HomeCard
 var reward_notice: RewardNotice
 var sound_player: AudioStreamPlayer
 var settings_page: VBoxContainer
@@ -44,6 +50,7 @@ var font_sizes: Dictionary = {}
 var content: VBoxContainer
 var home: VBoxContainer
 var module_buttons: Array[Button] = []
+var home_cards: Array[HomeCard] = []
 var selected_module := -1
 var last_back_to_home := -BACK_REPEAT_MS
 var scroller: ScrollContainer
@@ -57,7 +64,9 @@ func _ready() -> void:
 	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(background)
-	_apply_palette()
+	backdrop = LabBackdrop.new()
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(backdrop)
 	get_tree().auto_accept_quit = false
 	get_tree().quit_on_go_back = false
 	margin = MarginContainer.new()
@@ -82,7 +91,7 @@ func _ready() -> void:
 	content.add_theme_constant_override("separation", 18)
 	center.add_child(content)
 	home = VBoxContainer.new()
-	home.add_theme_constant_override("separation", 16)
+	home.add_theme_constant_override("separation", 10)
 	content.add_child(home)
 	_build_home()
 	_build_settings()
@@ -138,53 +147,84 @@ func _update_width() -> void:
 		for pair in [["left", insets.x], ["top", insets.y], ["right", insets.z], ["bottom", insets.w]]:
 			margin.add_theme_constant_override("margin_" + pair[0], int(pair[1]))
 		content.custom_minimum_size.x = minf(520.0, maxf(100.0, size.x - insets.x - insets.z - 12))
+		var compact := content.custom_minimum_size.x < 350.0
+		hero_copy.size_flags_stretch_ratio = 1.5 if compact else 1.25
+		font_sizes[hero_title] = 28 if compact else 33
+		hero_title.add_theme_font_size_override("font_size", int(font_sizes[hero_title]) + (3 if preferences.large_text else 0))
 		builder.fit_board(size.y - insets.y - insets.w)
 
 func _build_home() -> void:
 	var bar := HBoxContainer.new()
+	bar.add_theme_constant_override("separation", 10)
 	home.add_child(bar)
-	var brand := _label("ORGANIC LAB", 15, LabTheme.VIOLET)
+	var mark := LabGlyph.new()
+	mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bar.add_child(mark)
+	var brand := _label("Organic Lab", 20)
 	brand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	brand.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	bar.add_child(brand)
 	settings_button = _button("Setări")
+	settings_button.theme_type_variation = &"HeaderButton"
 	settings_button.autowrap_mode = TextServer.AUTOWRAP_OFF
 	settings_button.custom_minimum_size.y = 48
 	settings_button.pressed.connect(show_settings)
 	bar.add_child(settings_button)
 
-	var title := _label("Atelier molecular", 44)
-	title.add_theme_constant_override("line_spacing", -8)
-	home.add_child(title)
-	home.add_child(_label("Explorează o planșă liberă sau completează molecule pas cu pas.", 16, LabTheme.MUTED))
-	hero_art = MoleculeArt.new()
-	home.add_child(hero_art)
-	var caption := _label("ETENĂ   /   H₂C=CH₂", 12, LabTheme.VIOLET)
-	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	home.add_child(caption)
+	var hero := PanelContainer.new()
+	hero.theme_type_variation = &"HomeHero"
+	hero.custom_minimum_size.y = 200
+	home.add_child(hero)
+	var hero_row := HBoxContainer.new()
+	hero_row.add_theme_constant_override("separation", 3)
+	hero.add_child(hero_row)
+	hero_copy = VBoxContainer.new()
+	hero_copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hero_copy.size_flags_stretch_ratio = 1.25
+	hero_copy.alignment = BoxContainer.ALIGNMENT_CENTER
+	hero_copy.add_theme_constant_override("separation", 8)
+	hero_row.add_child(hero_copy)
+	hero_title = _label("Chimia în acțiune", 33)
+	hero_title.add_theme_constant_override("line_spacing", -5)
+	hero_copy.add_child(hero_title)
+	hero_copy.add_child(_label("Construiește molecule și explorează reacții.", 15, LabTheme.MUTED))
+	hero_art = LabBackdrop.new()
+	hero_art.hero = true
+	hero_art.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hero_row.add_child(hero_art)
+
 	var entry_points := HBoxContainer.new()
-	entry_points.add_theme_constant_override("separation", 8)
+	entry_points.add_theme_constant_override("separation", 10)
 	home.add_child(entry_points)
-	var start := _button("Atelier liber  →")
+	var start := _home_card("Atelier liber", "Compune structuri proprii.", LabGlyph.Glyph.MOLECULE, true, true)
 	start.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	LabTheme.accent(start)
 	start.pressed.connect(_open_workbench.bind(false))
 	entry_points.add_child(start)
 	module_buttons.append(start)
-	var missions := _button("Misiuni  →")
+	var missions := _home_card("Misiuni", "Construcții ghidate.", LabGlyph.Glyph.MISSIONS, true)
 	missions.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	missions.pressed.connect(_open_workbench.bind(true))
 	entry_points.add_child(missions)
+	var glyphs := [LabGlyph.Glyph.FLASK, LabGlyph.Glyph.SEARCH, LabGlyph.Glyph.TIMER]
 	for index in range(Catalog.LAB_INDEX, Catalog.MODULES.size()):
-		var entry := _button(Catalog.MODULES[index].title)
-		entry.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		var module := Catalog.MODULES[index]
+		var entry := _home_card(module.title, module.short, glyphs[index - Catalog.LAB_INDEX])
 		entry.pressed.connect(show_module.bind(index))
 		home.add_child(entry)
 		module_buttons.append(entry)
-	progress_button = _button("")
-	progress_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	progress_button = _home_card("Progres", "", LabGlyph.Glyph.PROGRESS)
 	progress_button.pressed.connect(show_progress)
 	home.add_child(progress_button)
+
+func _home_card(heading: String, detail: String, glyph: int, tall := false, featured := false) -> HomeCard:
+	var card := HomeCard.new()
+	card.heading = heading
+	card.detail = detail
+	card.glyph = glyph
+	card.tall = tall
+	card.featured = featured
+	home_cards.append(card)
+	return card
 
 func _label(value: String, font_size: int, color: Color = LabTheme.INK) -> Label:
 	var label := Label.new()
@@ -221,7 +261,17 @@ func _build_settings() -> void:
 	options.add_child(_label("Temă", 14, LabTheme.MUTED))
 	palette_picker = _settings_picker(options)
 	_refresh_palette_choices()
-	palette_picker.item_selected.connect(_set_palette)
+	palette_picker.item_selected.connect(func(index: int): _set_palette(palette_picker.get_item_id(index)))
+	var swatches := HBoxContainer.new()
+	swatches.add_theme_constant_override("separation", 4)
+	options.add_child(swatches)
+	for _index in 5:
+		var swatch := ColorRect.new()
+		swatch.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		swatch.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		swatch.custom_minimum_size.y = 19
+		swatches.add_child(swatch)
+		palette_preview.append(swatch)
 	options.add_child(_label("Limbă", 14, LabTheme.MUTED))
 	language_picker = _settings_picker(options)
 	for name in ["Română", "English", "Русский"]:
@@ -268,13 +318,13 @@ func _settings_picker(parent: Control) -> OptionButton:
 
 func _refresh_palette_choices() -> void:
 	palette_picker.clear()
-	var names := ["Ametist", "Ocean", "Chihlimbar"]
-	for index in Preferences.PALETTES.size():
+	for index in [3, 4, 5, 6, 0, 1, 2]:
 		var colors: Dictionary = LabTheme.PALETTES[Preferences.PALETTES[index]]
-		var swatch := Image.create_empty(16, 16, false, Image.FORMAT_RGBA8)
+		var swatch := Image.create_empty(18, 18, false, Image.FORMAT_RGBA8)
 		swatch.fill(colors.primary)
-		palette_picker.add_icon_item(ImageTexture.create_from_image(swatch), Words.say(names[index]))
-	palette_picker.select(Preferences.PALETTES.find(preferences.palette))
+		swatch.fill_rect(Rect2i(9, 0, 9, 18), colors.highlight)
+		palette_picker.add_icon_item(ImageTexture.create_from_image(swatch), Words.say(colors.name), index)
+	palette_picker.select(palette_picker.get_item_index(Preferences.PALETTES.find(preferences.palette)))
 
 func _set_palette(index: int) -> void:
 	preferences.palette = Preferences.PALETTES[index]
@@ -285,8 +335,11 @@ func _apply_palette() -> void:
 	var palette: Dictionary = LabTheme.PALETTES[preferences.palette]
 	background.color = palette.background
 	theme = LabTheme.create(palette)
-	if is_instance_valid(hero_art):
-		hero_art.apply_palette(palette)
+	backdrop.apply_palette(palette)
+	hero_art.apply_palette(palette)
+	var preview_colors := [palette.background, palette.surface, palette.board, palette.primary, palette.highlight]
+	for index in palette_preview.size():
+		palette_preview[index].color = preview_colors[index]
 	if is_instance_valid(builder):
 		builder.apply_palette(palette)
 	if is_instance_valid(chemistry_lab):
@@ -299,11 +352,16 @@ func _set_language(index: int) -> void:
 	builder.refresh_language()
 	detective.refresh_language()
 	challenge.refresh_language()
+	for card in home_cards:
+		card.refresh_copy()
 	_refresh_progress()
 	_save_preferences()
 
 func _apply_motion() -> void:
+	backdrop.set_motion(not preferences.reduced_motion)
 	hero_art.set_motion(not preferences.reduced_motion)
+	for card in home_cards:
+		card.set_motion(not preferences.reduced_motion)
 	builder.set_motion(not preferences.reduced_motion)
 	chemistry_lab.set_motion(not preferences.reduced_motion)
 	reward_notice.motion = not preferences.reduced_motion
@@ -339,6 +397,8 @@ func _play_sound(sound: AudioStream) -> void:
 func _apply_text_size() -> void:
 	for control: Control in font_sizes:
 		control.add_theme_font_size_override("font_size", int(font_sizes[control]) + (3 if preferences.large_text else 0))
+	for card in home_cards:
+		card.apply_text_size(preferences.large_text)
 	if is_instance_valid(builder):
 		builder.apply_text_size(preferences.large_text)
 	if is_instance_valid(chemistry_lab):
@@ -363,7 +423,8 @@ func _record_timed(score: int) -> void:
 	_record_activity(Progress.TIMED, floori(score / 20.0))
 
 func _refresh_progress() -> void:
-	progress_button.text = Words.say("Progres · Nivel %d") % progress.level()
+	progress_button.detail = Words.say("Nivel %d · %d XP") % [progress.level(), progress.xp()]
+	progress_button.refresh_copy()
 	progress_page.refresh(progress)
 
 func _save_preferences() -> void:
@@ -379,13 +440,14 @@ func _navigate(page: Control) -> void:
 		screen.hide()
 		screen.modulate.a = 1.0
 	current_page = page
+	backdrop.set_active(page == home)
 	scroller.follow_focus = page == detective or page == challenge or page == progress_page
 	page.show()
 	scroller.scroll_vertical = 0
 	if not preferences.reduced_motion:
-		page.modulate.a = 0.0
+		page.modulate.a = 0.20
 		transition = create_tween()
-		transition.tween_property(page, "modulate:a", 1.0, 0.18).set_trans(Tween.TRANS_SINE)
+		transition.tween_property(page, "modulate:a", 1.0, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 func show_settings() -> void:
 	selected_module = -1

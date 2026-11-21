@@ -34,7 +34,7 @@ func _run() -> void:
 	malformed.set_value("appearance", "palette", 23)
 	malformed.save(file)
 	check(restored.load_preferences() == OK and not restored.large_text, "Invalid value fallback")
-	check(restored.locale == "ro" and restored.palette == "amethyst", "Invalid appearance fallback")
+	check(restored.locale == "ro" and restored.palette == Preferences.DEFAULT_PALETTE, "Invalid appearance fallback")
 	var scene = load("res://scenes/main.tscn").instantiate()
 	root.add_child(scene)
 	await process_frame
@@ -53,8 +53,9 @@ func _run() -> void:
 	scene.text_toggle.button_pressed = true
 	check(scene.preferences.large_text, "Text toggle applies")
 	check(scene.challenge.round_length.get_theme_font_size("font_size") == 24, "Text size changes")
-	scene.palette_picker.select(1)
-	scene.palette_picker.item_selected.emit(1)
+	var ocean_row: int = scene.palette_picker.get_item_index(Preferences.PALETTES.find("ocean"))
+	scene.palette_picker.select(ocean_row)
+	scene.palette_picker.item_selected.emit(ocean_row)
 	check(scene.background.color == LabTheme.PALETTES.ocean.background and board.canvas.board_style.bg_color == LabTheme.PALETTES.ocean.board, "Theme updates both app and canvas")
 	scene.language_picker.select(2)
 	scene.language_picker.item_selected.emit(2)
@@ -90,6 +91,17 @@ func _run() -> void:
 	check(board.canvas.animated_atom == atom and board.canvas.atom_scale < 1.0, "Adding an atom starts its entrance animation")
 	scene._set_motion(true)
 	check(board.canvas.animated_atom == -1 and is_equal_approx(board.canvas.atom_scale, 1.0), "Reduced motion cancels the active atom animation")
+	for id in ["science_lab", "neon_chemistry", "dark_mode", "light_academic"]:
+		var palette_id: int = Preferences.PALETTES.find(id)
+		var row: int = scene.palette_picker.get_item_index(palette_id)
+		scene.palette_picker.select(row)
+		scene.palette_picker.item_selected.emit(row)
+		var palette: Dictionary = LabTheme.PALETTES[id]
+		check(scene.background.color == palette.background and scene.hero_art.palette.motif == palette.motif, "Theme changes the atmosphere")
+		check(scene.module_buttons[1].get_theme_stylebox("normal").bg_color == palette.surface, "Theme changes the cards")
+		check(board.canvas.board_style.bg_color == palette.board and board.graph.atoms.size() == 1, "Theme preserves the current molecule")
+		check(restored.load_preferences() == OK and restored.palette == id, "New theme persists from the picker")
+	check(not scene.backdrop.is_processing(), "Background animation stays idle in modules")
 	DirAccess.remove_absolute(file)
 	print("PASS: preferences, live theme and language, reduced motion, responsive UI and preserved mission draft" if failures == 0 else "FAIL: %d" % failures)
 	quit(1 if failures else 0)

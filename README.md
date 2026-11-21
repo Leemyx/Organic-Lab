@@ -66,7 +66,7 @@ Din **Progres** vezi nivelul, XP-ul, stelele pe activități și cele patru real
 
 ## Aspect și limbă
 
-Din **Setări → Aspect**, alegi tema **Ametist**, **Ocean** sau **Chihlimbar** și limba **Română**, **English** sau **Русский**. Preferințele se aplică pe loc și se păstrează local. **Animații reduse** afișează direct stările din simulare și notificările de XP. **Sunete de joc** controlează efectele de navigare și răspuns.
+Meniul folosește o ilustrație de laborator, carduri dedicate fiecărei activități și un rezumat al progresului. Din **Setări → Aspect**, alegi **Science Lab**, **Neon Chemistry**, **Dark Mode** sau **Light Academic**. Temele **Ametist**, **Ocean** și **Chihlimbar** sunt disponibile în același selector. Tema schimbă fundalul, cardurile și culorile din module. Preferințele de aspect și limbă se aplică pe loc și se păstrează local. **Animații reduse** oprește mișcarea din meniu și afișează direct stările din simulare și notificările de XP. **Sunete de joc** controlează efectele de navigare și răspuns.
 
 ## Export Android
 
