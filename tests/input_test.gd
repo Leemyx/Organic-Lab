@@ -111,7 +111,8 @@ func _run() -> void:
 	canvas.frame_atoms()
 	check(Rect2(Vector2.ZERO, canvas.size).has_point(canvas.atom_position(4)), "Center brings expanded structure back into view")
 	await _test_lab(scene)
-	print("PASS: viewport input for the builder and methane lab" if failures == 0 else "FAIL: %d" % failures)
+	await _test_detective(scene)
+	print("PASS: viewport input for the builder, methane lab and detective case" if failures == 0 else "FAIL: %d" % failures)
 	quit(1 if failures else 0)
 
 func _test_lab(scene: Control) -> void:
@@ -138,3 +139,32 @@ func _test_lab(scene: Control) -> void:
 	await process_frame
 	await click_at(lab.phase_button.get_global_rect().get_center())
 	check(lab.diagram.progress == 0.0, "The result scrolls into view and its compare button works")
+
+func _test_detective(scene: Control) -> void:
+	scene.preferences.large_text = true
+	scene._apply_text_size()
+	scene.show_home()
+	var scroller: ScrollContainer = scene.scroller
+	var entry: Button = scene.module_buttons[scene.Catalog.DETECTIVE_INDEX]
+	await _click_scrolled(scroller, entry)
+	var detective = scene.detective
+	check(detective.visible, "Detective is openable through the menu in a small viewport")
+	await _click_scrolled(scroller, detective.clue_button)
+	check(detective.clue_labels[0].is_visible_in_tree(), "Clicking the clue reveals evidence")
+	await _click_scrolled(scroller, detective.choices[0])
+	await _click_scrolled(scroller, detective.verify_button)
+	check(detective.feedback.is_visible_in_tree() and not detective.solved, "The straight chain gets retry feedback")
+	await _click_scrolled(scroller, detective.choices[1])
+	await _click_scrolled(scroller, detective.verify_button)
+	check(detective.solved, "Clicking the branched candidate solves the case")
+	await process_frame
+	check(detective.feedback.get_global_rect().end.y <= scroller.get_global_rect().end.y + 1, "The solution scrolls into view")
+	await _click_scrolled(scroller, detective.restart_button)
+	check(not detective.solved and detective.clue_button.is_visible_in_tree(), "Restart reopens the case")
+
+func _click_scrolled(scroller: ScrollContainer, control: Control) -> void:
+	await process_frame
+	await process_frame
+	scroller.ensure_control_visible(control)
+	await process_frame
+	await click_at(control.get_global_rect().get_center())

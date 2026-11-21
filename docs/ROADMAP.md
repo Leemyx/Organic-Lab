@@ -7,7 +7,7 @@
 | 3 | Constructor: atomi și legături | P1 | Implementată și testată desktop |
 | 4 | Validare chimică și primele provocări | P1 | Implementată: trei provocări, verificare structurală, reușite în memorie |
 | 5 | Prima simulare de laborator | P1 | Arderea completă a metanului, implementată și testată pe desktop |
-| 6 | Prima misiune de detectiv | P1 | Planificată |
+| 6 | Prima misiune de detectiv | P1 | Cazul „Proba necunoscută”, implementat și testat pe desktop |
 | 7 | Provocări, cronometru, punctaj | P1 | Planificată |
 | 8 | XP, niveluri, stele, realizări, salvare locală | P1 | Planificată |
 | 9 | Animații, sunete cu licență, finisare vizuală | P2 | Planificată |
@@ -19,6 +19,6 @@ Rafinare după feedback: meniul și constructorul au fost redesenate înaintea e
 
 Rafinarea de aspect include trei teme, română/engleză/rusă, animații configurabile și încă trei misiuni în constructor.
 
-Următoarea etapă planificată este etapa 6, prima misiune de detectiv.
+Următoarea etapă planificată este etapa 7, provocările contra timp.
 
 Etapele se pot împărți în funcție de cererea curentă. Conținutul chimic se verifică din surse înainte de implementare. Fiecare etapă se încheie cu teste, documentare și un commit.

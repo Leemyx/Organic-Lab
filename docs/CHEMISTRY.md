@@ -1,5 +1,11 @@
 # Verificarea conținutului științific
 
+## Izomerii cu formula C₄H₁₀ — etapa 6
+
+- **Butanul**, CH₃–CH₂–CH₂–CH₃, are un lanț de patru atomi de carbon. [NIST Chemistry WebBook — butan](https://webbook.nist.gov/cgi/cbook.cgi?ID=106-97-8)
+- **2-Metilpropanul (izobutanul)**, CH₃–CH(CH₃)–CH₃, are un lanț continuu maxim de trei atomi de carbon. Atomul central este legat direct de trei atomi de carbon. Aceste două observații sunt indiciile cazului. [NIST Chemistry WebBook — izobutan](https://webbook.nist.gov/cgi/cbook.cgi?ID=75-28-5)
+- Ambii alcani au formula moleculară C₄H₁₀ și conectivități diferite ale scheletului de carbon. Sunt izomeri de catenă, un tip de izomeri de constituție. [OpenStax — Alkanes and Alkane Isomers](https://openstax.org/books/organic-chemistry/pages/3-2-alkanes-and-alkane-isomers)
+
 ## Arderea completă a metanului — etapa 5
 
 - **CH₄ + 2O₂ → CO₂ + 2H₂O**. La ardere completă, metanul reacționează cu oxigenul și formează dioxid de carbon și apă. Reacția este exotermă.

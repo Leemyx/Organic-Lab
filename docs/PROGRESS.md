@@ -1,5 +1,13 @@
 # Progres — Organic Lab
 
+## Etapa 6 — prima misiune de detectiv — 2026-11-21
+
+- **Detectiv în chimie** deschide din meniu cazul „Proba necunoscută”. Jucătorul dezvăluie pe rând două indicii despre scheletul de carbon și compară formulele structurale condensate ale butanului și 2-metilpropanului.
+- Verificarea devine disponibilă după primul indiciu și alegerea unei structuri. Mesajul pentru răspunsul greșit explică lungimea lanțului din butan, iar soluția explică izomeria de catenă. Cazul se poate relua și își păstrează starea când jucătorul revine din meniu în aceeași sesiune.
+- Misiunea folosește cele trei limbi și teme, textul mărit și navigarea standard a aplicației. Sursele despre cei doi izomeri sunt în [CHEMISTRY.md](CHEMISTRY.md).
+- **Șapte suite Godot trecute pe Windows**, inclusiv cazul complet prin clicuri într-o fereastră OpenGL la 360×640. Au fost verificate resetarea, păstrarea stării și schimbarea limbii. Capturile au fost inspectate în română la 480×900 și în engleză și rusă la 360×640 cu text mărit. Testarea pe Android fizic și exportul APK rămân planificate pentru etapa 10.
+- Urmează etapa 7, provocările contra timp.
+
 ## Etapa 5 — prima simulare de laborator — 2026-11-20
 
 - **Laborator interactiv** deschide din meniu arderea completă a metanului. Jucătorul reglează coeficienții pentru CH₄, O₂, CO₂ și H₂O, compară bilanțul atomilor C, H și O și primește feedback pentru o ecuație neechilibrată sau pentru coeficienți care se pot reduce.

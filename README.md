@@ -4,7 +4,7 @@ Joc educațional offline de chimie organică pentru Android, în limba română,
 
 ## Starea actuală
 
-Etapele 1–5 includ un atelier molecular, șase misiuni ghidate și prima simulare de laborator, arderea completă a metanului. Atelierul permite construcții cu C, H, O, N și Cl. Planșele, reușitele și reglajele simulării se păstrează în sesiunea curentă.
+Etapele 1–6 includ un atelier molecular, șase misiuni ghidate, simularea arderii complete a metanului și un caz de detectiv despre izomeria de catenă. Atelierul permite construcții cu C, H, O, N și Cl. Planșele, reușitele, reglajele simulării și starea cazului se păstrează în sesiunea curentă.
 
 ## Pornire
 
@@ -12,7 +12,7 @@ Etapele 1–5 includ un atelier molecular, șase misiuni ghidate și prima simul
 - Importați `project.godot` în Godot și apăsați **F6** pentru scena principală sau **F5** pentru proiect.
 - Copia portabilă descărcată pentru această sesiune se află în `.tools/godot/`. Nu face parte din sursele distribuite.
 - Din PowerShell, din dosarul proiectului: `& .\.tools\godot\Godot_v4.5-stable_win64.exe --path .`
-- Deschideți **Atelier liber**, **Misiuni** sau **Laborator interactiv** din meniu. Butonul de revenire, Escape și butonul Android Înapoi revin la meniu. Derulați în afara planșei pentru a accesa comenzile de jos.
+- Deschideți **Atelier liber**, **Misiuni**, **Laborator interactiv** sau **Detectiv în chimie** din meniu. Butonul de revenire, Escape și butonul Android Înapoi revin la meniu. Derulați în afara planșei pentru a accesa comenzile de jos.
 
 ## Structură
 
@@ -21,6 +21,7 @@ Etapele 1–5 includ un atelier molecular, șase misiuni ghidate și prima simul
 - `scripts/data/module_catalog.gd`: metadatele modulelor.
 - `modules/molecule_builder/`: editor, canvas, model de graf și verificator structural.
 - `modules/chemistry_lab/`: echilibrarea reacției, modelul chimic și desenul interactiv.
+- `modules/detective/`: indiciile, verificarea răspunsului și interfața cazului.
 - `assets/`: resurse originale; pictograma SVG este creată pentru proiect.
 - `tests/`: verificări de pornire, navigare și încadrare; captură vizuală.
 - `docs/`: progres, plan și decizii pentru reluarea lucrului.
@@ -33,7 +34,7 @@ $env:APPDATA = Join-Path $PWD '.tools\appdata'
 powershell -ExecutionPolicy Bypass -File tests/run_tests.ps1
 ```
 
-Runnerul verifică șase suite și cere mesajul `PASS` de la fiecare. Testul de interacțiune deschide pentru scurt timp o fereastră reală pentru clicuri și emularea atingerilor. Rezultatul final așteptat este `ALL TESTS PASSED`. În utilizarea normală, Godot folosește directoarele obișnuite ale utilizatorului.
+Runnerul verifică șapte suite și cere mesajul `PASS` de la fiecare. Testul de interacțiune deschide pentru scurt timp o fereastră reală pentru clicuri și emularea atingerilor. Rezultatul final așteptat este `ALL TESTS PASSED`. În utilizarea normală, Godot folosește directoarele obișnuite ale utilizatorului.
 
 ## Constructor și provocări
 
@@ -49,6 +50,10 @@ Atelierul acceptă până la 120 de atomi și 50 de acțiuni de anulare pentru f
 ## Laborator interactiv
 
 Folosește **−** și **+** pentru a regla coeficienții. Compară bilanțul pentru C, H și O, apoi apasă **Verifică și simulează**. Când ecuația este echilibrată cu cei mai mici coeficienți întregi, poți compara moleculele reactanților și ale produșilor. **Resetează** pornește din nou exercițiul.
+
+## Detectiv în chimie
+
+În „Proba necunoscută”, deschide un indiciu despre lanțul de carbon și compară cele două structuri. Alege substanța și apasă **Verifică răspunsul**. Poți deschide al doilea indiciu înainte de rezolvare sau alege **Reîncepe** pentru a relua cazul.
 
 ## Aspect și limbă
 

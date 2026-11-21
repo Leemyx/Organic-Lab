@@ -19,6 +19,9 @@ func _run() -> void:
 		elif index == scene.Catalog.LAB_INDEX:
 			assert(scene.chemistry_lab.visible and not scene.home.visible and not scene.details.visible)
 			scene.chemistry_lab.back_requested.emit()
+		elif index == scene.Catalog.DETECTIVE_INDEX:
+			assert(scene.detective.visible and not scene.home.visible and not scene.details.visible)
+			scene.detective.back_button.pressed.emit()
 		else:
 			assert(scene.details.visible and not scene.home.visible)
 			assert(scene.detail_title.text == scene.Catalog.MODULES[index].title)

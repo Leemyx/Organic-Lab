@@ -46,6 +46,20 @@ func _capture() -> void:
 			lab.increase_buttons[3].pressed.emit()
 			lab.verify_button.pressed.emit()
 			suffix += "-solved"
+	if "--detective" in args:
+		scene.show_module(scene.Catalog.DETECTIVE_INDEX)
+		suffix += "-detective"
+		var detective = scene.detective
+		if "--clues" in args:
+			detective.clue_button.pressed.emit()
+			detective.clue_button.pressed.emit()
+			suffix += "-clues"
+		if "--solved" in args:
+			if detective.clues_opened == 0:
+				detective.clue_button.pressed.emit()
+			detective.choices[1].button_pressed = true
+			detective.verify_button.pressed.emit()
+			suffix += "-solved"
 	await process_frame
 	await process_frame
 	await RenderingServer.frame_post_draw
