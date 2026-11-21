@@ -80,13 +80,13 @@ Presetul **Android APK** exportă pentru telefoane ARM64, de la Android 7.0, cu 
 
    ```powershell
    New-Item -ItemType Directory -Force builds | Out-Null
-   & .\.tools\godot\Godot_v4.5-stable_win64_console.exe --headless --path . --export-debug 'Android APK' 'builds/organic-lab-debug.apk'
+   & .\.tools\godot\Godot_v4.5-stable_win64_console.exe --headless --path . --export-debug 'Android APK' 'builds/organic-lab-scena.apk'
    & .\.tools\godot\Godot_v4.5-stable_win64_console.exe --headless --path . --export-debug 'Android AAB' 'builds/organic-lab-test.aab'
    ```
 
 4. Pentru publicare, configurați cheia de încărcare release prin `GODOT_ANDROID_KEYSTORE_RELEASE_PATH`, `GODOT_ANDROID_KEYSTORE_RELEASE_USER` și `GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD`. Rulați același export AAB cu `--export-release` și păstrați cheia în afara repository-ului.
 
-APK-ul de test este în `builds/organic-lab-debug.apk`, iar AAB-ul de test în `builds/organic-lab-test.aab`. APK-ul derivat din AAB a rulat în emulatorul Android 16 cu grafică gazdă. Înainte de distribuire, verificați pe un telefon fizic atingerile, derularea, butonul Înapoi, marginile sigure, reluarea din fundal și performanța.
+Versiunea Android curentă este `builds/organic-lab-scena.apk`. Pentru un AAB de test, folosiți a doua comandă de mai sus. Înainte de distribuire, verificați pe un telefon fizic atingerile, derularea, butonul Înapoi, marginile sigure, reluarea din fundal și performanța.
 
 ## Resurse și conținut
 
