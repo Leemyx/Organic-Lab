@@ -1,5 +1,13 @@
 # Progres — Organic Lab
 
+## Etapa 10 — optimizare și export Android — 2026-11-21
+
+- Orbitele ilustrației se recalculează la redimensionare. Ilustrația și planșa reutilizează geometria sferelor. APK-ul de test include doar ARM64, iar AAB-ul include ARM64 și x86_64.
+- **APK și AAB generate local.** Semnătura de debug și alinierea la 16 KB au trecut verificarea APK-ului. `bundletool` a validat AAB-ul și a confirmat ținta API 36 și alinierea la 16 KB.
+- **Zece suite Godot trecute pe Windows.** În emulatorul Android 16 la 720×1280 au fost verificate pornirea APK-ului derivat din AAB, derularea, rezolvarea cazului, apăsarea butonului Android Înapoi, reluarea din fundal și steaua păstrată după repornire și actualizare. Emulatorul a folosit grafica gazdei după ce SwiftShader a respins shaderele Compatibility.
+- Butonul Înapoi din AAB folosește callbackul Android 16 instalat de `scripts/prepare_android.ps1`. [Corecția upstream Godot](https://github.com/godotengine/godot/pull/117653)
+- Testarea pe telefon fizic și semnarea pentru publicare rămân de făcut. ADB a detectat doar emulatorul.
+
 ## Etapa 9 — finisare vizuală și sonoră — 2026-11-21
 
 - Jocul are trei sunete originale pentru navigare, răspuns corect și încercare nereușită. Comutatorul **Sunete de joc** se salvează cu preferințele. [Licența sunetelor CC0](../assets/audio/LICENSE.md)

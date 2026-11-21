@@ -115,6 +115,8 @@ func _run() -> void:
 	await _test_lab(scene)
 	await _test_detective(scene)
 	await _test_challenge(scene)
+	scene.sound_player.stop()
+	await create_timer(0.1).timeout
 	print("PASS: viewport input for the builder, methane lab, detective and timed challenges" if failures == 0 else "FAIL: %d" % failures)
 	quit(1 if failures else 0)
 
@@ -170,7 +172,7 @@ func _click_scrolled(scroller: ScrollContainer, control: Control) -> void:
 	await process_frame
 	await process_frame
 	scroller.ensure_control_visible(control)
-	await process_frame
+	await RenderingServer.frame_post_draw
 	await click_at(control.get_global_rect().get_center())
 
 func _test_challenge(scene: Control) -> void:
@@ -179,6 +181,7 @@ func _test_challenge(scene: Control) -> void:
 	await _click_scrolled(scroller, scene.module_buttons[scene.Catalog.CHALLENGE_INDEX])
 	var challenge = scene.challenge
 	check(challenge.intro.is_visible_in_tree(), "Timed challenges open through the menu")
+	seed(36)
 	await _click_scrolled(scroller, challenge.start_button)
 	for index in range(challenge.TimedRound.QUESTION_COUNT):
 		var correct: int = challenge.round_state.current_question().correct

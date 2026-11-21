@@ -7,6 +7,9 @@ var orbit_color := Color("c6b4ff")
 var motion := true
 var phase := 0.0
 var redraw_elapsed := 0.0
+var orbit_paths: Array[PackedVector2Array] = []
+static var sphere_outline := PackedVector2Array()
+static var sphere_uv := PackedVector2Array()
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -44,6 +47,16 @@ func _process(delta: float) -> void:
 
 func _fit_art() -> void:
 	custom_minimum_size.y = clampf(size.x * 0.53, 140, 228)
+	orbit_paths.clear()
+	var center := size * 0.5
+	var scale_factor := minf(size.x / 400, 1.25)
+	for orbit in 3:
+		var points := PackedVector2Array()
+		for step in 81:
+			var angle := TAU * step / 80.0
+			var point := Vector2(cos(angle) * (158 + orbit * 13), sin(angle) * (42 + orbit * 13))
+			points.append(center + point.rotated(-0.36) * scale_factor)
+		orbit_paths.append(points)
 	queue_redraw()
 
 static func radial(colors: Array[Color], highlight: Vector2) -> GradientTexture2D:
@@ -66,13 +79,8 @@ func _draw() -> void:
 	var scale_factor := minf(size.x / 400, 1.25)
 	var bloom_size := Vector2(380, 225) * scale_factor
 	draw_texture_rect(glow, Rect2(center - bloom_size * 0.5, bloom_size), false)
-	for orbit in 3:
-		var points := PackedVector2Array()
-		for step in 81:
-			var angle := TAU * step / 80.0
-			var point := Vector2(cos(angle) * (158 + orbit * 13), sin(angle) * (42 + orbit * 13))
-			points.append(center + point.rotated(-0.36) * scale_factor)
-		draw_polyline(points, Color(orbit_color, 0.20 - orbit * 0.04), 1.0, true)
+	for index in orbit_paths.size():
+		draw_polyline(orbit_paths[index], Color(orbit_color, 0.20 - index * 0.04), 1.0, true)
 	var float_offset := Vector2(0, sin(phase) * 6.0)
 	var angle := sin(phase) * 0.065
 	var offsets := [Vector2(-36, 8), Vector2(36, -8), Vector2(-96, -55), Vector2(-106, 65), Vector2(95, -67), Vector2(108, 54)]
@@ -99,10 +107,13 @@ func _rod(a: Vector2, b: Vector2, scale_factor: float) -> void:
 	draw_line(a - Vector2(0, 2), b - Vector2(0, 2), orbit_color.darkened(0.12), 4 * scale_factor, true)
 
 static func sphere(item: CanvasItem, texture: Texture2D, center: Vector2, radius: float) -> void:
+	if sphere_outline.is_empty():
+		for index in 40:
+			var point := Vector2.from_angle(TAU * index / 40.0)
+			sphere_outline.append(point)
+			sphere_uv.append(Vector2(0.5, 0.5) + point * 0.5)
 	var vertices := PackedVector2Array()
-	var uv := PackedVector2Array()
-	for index in 40:
-		var p := Vector2.from_angle(TAU * index / 40.0)
-		vertices.append(center + p * radius)
-		uv.append(Vector2(0.5, 0.5) + p * 0.5)
-	item.draw_polygon(vertices, PackedColorArray([Color.WHITE]), uv, texture)
+	vertices.resize(sphere_outline.size())
+	for index in sphere_outline.size():
+		vertices[index] = center + sphere_outline[index] * radius
+	item.draw_polygon(vertices, PackedColorArray([Color.WHITE]), sphere_uv, texture)

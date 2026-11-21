@@ -68,16 +68,23 @@ Din **Progres** vezi nivelul, XP-ul, stelele pe activități și cele patru real
 
 Din **Setări → Aspect**, alegi tema **Ametist**, **Ocean** sau **Chihlimbar** și limba **Română**, **English** sau **Русский**. Preferințele se aplică pe loc și se păstrează local. **Animații reduse** afișează direct stările din simulare și notificările de XP. **Sunete de joc** controlează efectele de navigare și răspuns.
 
-## Export Android — pregătire pentru etapa 10
+## Export Android
 
-1. Instalați șabloanele de export pentru **aceeași versiune Godot**.
-2. Instalați OpenJDK 17 și Android SDK. Configurați `Java SDK Path` și `Android SDK Path` în Editor Settings.
-3. Consultați [documentația oficială Godot 4.5](https://docs.godotengine.org/en/4.5/tutorials/export/exporting_for_android.html) pentru versiunile componentelor SDK necesare.
-4. În Project → Export adăugați Android. Alegeți un identificator unic de pachet înaintea distribuirii; nu există încă unul rezervat pentru acest proiect.
-5. Exportați un APK debug și testați pe telefon: atingere, derulare, Înapoi, margini de ecran, reluare și performanță.
-6. Pentru AAB, configurați build-ul Gradle și semnarea release. Păstrați cheile în afara repository-ului.
+Presetul **Android APK** exportă pentru telefoane ARM64, de la Android 7.0, cu ținta implicită API 35 a șablonului Godot 4.5. Presetul **Android AAB** folosește Gradle, vizează API 36 și include ARM64 și x86_64. Ambele folosesc identificatorul `org.organiclab.education`. Verificați disponibilitatea lui înainte de publicare. [Cerințele de API Google Play](https://support.google.com/googleplay/android-developer/answer/11926878)
 
-Rendererul Compatibility, orientarea portret și calculul ariei sigure sunt configurate. Exportul, șabloanele, semnarea și APK/AAB nu sunt încă validate. Nu se publică automat și nu se folosesc conturi externe.
+1. Instalați șabloanele standard Godot 4.5, OpenJDK și pachetele Android SDK. Configurați `Java SDK Path` și `Android SDK Path` în Editor Settings. Pentru AAB, instalați și API 36. Exporturile locale au folosit OpenJDK 21, Build Tools 35 și NDK r28b. [Documentația Godot 4.5](https://docs.godotengine.org/en/4.5/tutorials/export/exporting_for_android.html)
+2. Pentru **Android AAB**, alegeți **Project → Install Android Build Template**, apoi rulați `powershell -ExecutionPolicy Bypass -File scripts/prepare_android.ps1`. Scriptul adaugă callbackul Android 16 pentru butonul Înapoi în șablonul Godot 4.5. Directorul Gradle rămâne local. [Corecția upstream Godot](https://github.com/godotengine/godot/pull/117653)
+3. Generați artefactele de test din PowerShell cu motorul portabil.
+
+   ```powershell
+   New-Item -ItemType Directory -Force builds | Out-Null
+   & .\.tools\godot\Godot_v4.5-stable_win64_console.exe --headless --path . --export-debug 'Android APK' 'builds/organic-lab-debug.apk'
+   & .\.tools\godot\Godot_v4.5-stable_win64_console.exe --headless --path . --export-debug 'Android AAB' 'builds/organic-lab-test.aab'
+   ```
+
+4. Pentru publicare, configurați cheia de încărcare release prin `GODOT_ANDROID_KEYSTORE_RELEASE_PATH`, `GODOT_ANDROID_KEYSTORE_RELEASE_USER` și `GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD`. Rulați același export AAB cu `--export-release` și păstrați cheia în afara repository-ului.
+
+APK-ul de test este în `builds/organic-lab-debug.apk`, iar AAB-ul de test în `builds/organic-lab-test.aab`. APK-ul derivat din AAB a rulat în emulatorul Android 16 cu grafică gazdă. Înainte de distribuire, verificați pe un telefon fizic atingerile, derularea, butonul Înapoi, marginile sigure, reluarea din fundal și performanța.
 
 ## Resurse și conținut
 

@@ -1,5 +1,11 @@
 # Decizii arhitecturale
 
+## Etapa 10 — 2026-11-21
+
+- Desenul moleculei din meniu recalculează orbitele la redimensionare. Meniul și planșa reutilizează geometria de bază a sferelor și coordonatele lor UV.
+- Presetul APK include doar ARM64. Presetul AAB include și x86_64 pentru dispozitive și emulatoare compatibile. Preseturile folosesc același identificator de pachet, iar artefactele de test folosesc semnarea Android de debug.
+- Aplicația gestionează evenimentul Android Înapoi prin navigarea centralizată. Pregătirea șablonului Gradle adaugă callbackul predictiv pentru Android 16, iar aplicația ignoră notificările duplicate după revenirea la meniu. Meniul lasă gesturile verticale să treacă de la butoane la containerul de derulare.
+
 ## Etapa 8 — 2026-11-21
 
 - Modulele semnalează finalizarea activităților. `PlayerProgress` salvează cel mai bun număr de stele prin identificatori stabili. XP-ul, nivelurile și realizările se recalculează din stele la încărcare.

@@ -11,7 +11,7 @@
 | 7 | Provocări, cronometru, punctaj | P1 | Rundă de șase întrebări cu cronometru și punctaj, testată pe desktop |
 | 8 | XP, niveluri, stele, realizări, salvare locală | P1 | Implementată și testată pe desktop |
 | 9 | Animații, sunete cu licență, finisare vizuală | P2 | Efecte sonore CC0 și notificări de progres, testate pe desktop |
-| 10 | Optimizare, dispozitive Android, APK și pregătire AAB | P1 | Planificată |
+| 10 | Optimizare, dispozitive Android, APK și pregătire AAB | P1 | APK și AAB validate, flux testat în emulator. Telefonul fizic rămâne de verificat |
 
 Rafinare după feedback: meniul și constructorul au fost redesenate înaintea etapei 5. Constructorul include acum adăugare legată, editare directă a legăturilor și refacerea acțiunilor.
 
@@ -19,6 +19,6 @@ Rafinare după feedback: meniul și constructorul au fost redesenate înaintea e
 
 Rafinarea de aspect include trei teme, română/engleză/rusă, animații configurabile și încă trei misiuni în constructor.
 
-Următoarea etapă planificată este etapa 10, optimizarea și verificarea buildurilor Android.
+Pentru distribuire rămân verificarea pe un telefon fizic și semnarea release.
 
 Etapele se pot împărți în funcție de cererea curentă. Conținutul chimic se verifică din surse înainte de implementare. Fiecare etapă se încheie cu teste, documentare și un commit.

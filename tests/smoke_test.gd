@@ -8,6 +8,7 @@ func _run() -> void:
 	var scene = load("res://scenes/main.tscn").instantiate()
 	root.add_child(scene)
 	await process_frame
+	assert(not quit_on_go_back)
 	assert(scene.home.visible)
 	assert(not scene.challenge.visible)
 	assert(scene.module_buttons.size() == 4)
@@ -29,6 +30,7 @@ func _run() -> void:
 	scene.show_module(0)
 	scene._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
 	assert(scene.home.visible)
+	scene._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
 	for dimensions in [Vector2i(360, 640), Vector2i(480, 900), Vector2i(800, 1280), Vector2i(900, 480)]:
 		root.content_scale_size = dimensions
 		root.size = dimensions

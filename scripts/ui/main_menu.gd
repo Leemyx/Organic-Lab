@@ -16,6 +16,7 @@ const Words = preload("res://scripts/data/words.gd")
 const NAVIGATE_SOUND = preload("res://assets/audio/navigate.wav")
 const CORRECT_SOUND = preload("res://assets/audio/correct.wav")
 const RETRY_SOUND = preload("res://assets/audio/retry.wav")
+const BACK_REPEAT_MS := 200
 var background: ColorRect
 var hero_art: Control
 var language_picker: OptionButton
@@ -44,6 +45,7 @@ var content: VBoxContainer
 var home: VBoxContainer
 var module_buttons: Array[Button] = []
 var selected_module := -1
+var last_back_to_home := -BACK_REPEAT_MS
 var scroller: ScrollContainer
 
 func _ready() -> void:
@@ -57,6 +59,7 @@ func _ready() -> void:
 	add_child(background)
 	_apply_palette()
 	get_tree().auto_accept_quit = false
+	get_tree().quit_on_go_back = false
 	margin = MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for edge in ["left", "right", "top", "bottom"]:
@@ -64,6 +67,7 @@ func _ready() -> void:
 	add_child(margin)
 	scroller = ScrollContainer.new()
 	scroller.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroller.scroll_deadzone = 8
 	margin.add_child(scroller)
 	reward_notice = RewardNotice.new()
 	margin.add_child(reward_notice)
@@ -196,6 +200,7 @@ func _button(value: String) -> Button:
 	button.text = value
 	button.custom_minimum_size.y = 56
 	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	button.mouse_filter = Control.MOUSE_FILTER_PASS
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	font_sizes[button] = 16
 	return button
@@ -440,8 +445,9 @@ func _unhandled_input(event: InputEvent) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		if is_instance_valid(current_page) and current_page != home:
+			last_back_to_home = Time.get_ticks_msec()
 			show_home()
-		else:
+		elif Time.get_ticks_msec() - last_back_to_home >= BACK_REPEAT_MS:
 			progress.save_pending()
 			sound_player.stop()
 			get_tree().quit()
