@@ -1,5 +1,10 @@
 # Decizii arhitecturale
 
+## Etapa 7 — 2026-11-21
+
+- Modelul rundei primește timpul monoton de la interfață și verifică termenul chiar la acceptarea răspunsului. Bugetul de 45 de secunde se consumă cât întrebarea așteaptă un răspuns și se păstrează la feedback, navigare sau suspendarea aplicației.
+- Întrebările reutilizează datele chimice ale țintelor constructorului. Punctajul și runda curentă sunt păstrate în memorie până la închiderea aplicației.
+
 ## Etapa 5 — 2026-11-20
 
 - Laboratorul folosește un model separat pentru compoziția moleculelor, bilanțul atomilor și ecuația arderii complete. Planșa reacției urmărește aceiași atomi între două structuri schematice.

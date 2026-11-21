@@ -88,4 +88,10 @@ static func create(palette: Dictionary = PALETTES.amethyst) -> Theme:
 	result.set_stylebox("scroll", "VScrollBar", scroll_track)
 	for state in ["grabber", "grabber_highlight", "grabber_pressed"]:
 		result.set_stylebox(state, "VScrollBar", scroll_thumb)
+	for key in ["background", "fill"]:
+		var color: Color = palette.board if key == "background" else palette.primary
+		var bar := panel(color, color, 4)
+		bar.set_content_margin_all(0)
+		bar.set_border_width_all(0)
+		result.set_stylebox(key, "ProgressBar", bar)
 	return result

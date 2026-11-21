@@ -1,5 +1,12 @@
 # Progres — Organic Lab
 
+## Etapa 7 — provocări contra timp — 2026-11-21
+
+- **Provocări contra timp** deschide din meniu o rundă de șase întrebări. Două cer formula, două denumirea și două clasa hidrocarburii. Moleculele verificate din constructor și variantele de răspuns se amestecă la fiecare rundă.
+- Jucătorul are 45 de secunde pentru răspunsuri și primește 10 puncte pentru fiecare răspuns corect, până la 60. Feedbackul arată denumirea, formula și clasa corecte. Cronometrul se oprește la feedback, în meniu și la suspendarea aplicației. La final se afișează punctajul și se poate începe o rundă nouă.
+- **Opt suite Godot trecute pe Windows.** Verificate expirarea la limită, prevenirea punctării duble, pauza și reluarea, plus o rundă completă prin clicuri în OpenGL la 360×640. Au fost inspectate capturi în română la 480×900 și în rusă și engleză la 360×640 cu text mărit. Testarea pe Android fizic și exportul APK rămân planificate pentru etapa 10.
+- Urmează etapa 8, XP, niveluri, stele, realizări și salvare locală.
+
 ## Etapa 6 — prima misiune de detectiv — 2026-11-21
 
 - **Detectiv în chimie** deschide din meniu cazul „Proba necunoscută”. Jucătorul dezvăluie pe rând două indicii despre scheletul de carbon și compară formulele structurale condensate ale butanului și 2-metilpropanului.

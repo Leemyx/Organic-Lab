@@ -1,5 +1,9 @@
 # Verificarea conținutului științific
 
+## Provocări contra timp — etapa 7
+
+Runda reutilizează formulele, structurile și clasele celor șase compuși din misiunile constructorului. Întrebările despre denumire și clasă pornesc de la conectivitatea structurii date. Întrebările despre formula moleculară pornesc de la denumirea unui compus. [IUPAC — Acyclic Hydrocarbons](https://iupac.qmul.ac.uk/class/hydro.html)
+
 ## Izomerii cu formula C₄H₁₀ — etapa 6
 
 - **Butanul**, CH₃–CH₂–CH₂–CH₃, are un lanț de patru atomi de carbon. [NIST Chemistry WebBook — butan](https://webbook.nist.gov/cgi/cbook.cgi?ID=106-97-8)

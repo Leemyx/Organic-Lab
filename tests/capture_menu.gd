@@ -60,6 +60,24 @@ func _capture() -> void:
 			detective.choices[1].button_pressed = true
 			detective.verify_button.pressed.emit()
 			suffix += "-solved"
+	if "--timed" in args:
+		scene.show_module(scene.Catalog.CHALLENGE_INDEX)
+		suffix += "-timed"
+		var challenge = scene.challenge
+		if "--round" in args or "--review" in args or "--solved" in args:
+			challenge.start_button.pressed.emit()
+			suffix += "-round"
+		if "--review" in args:
+			for index in 3:
+				challenge.choices[challenge.round_state.current_question().correct].pressed.emit()
+				if index < 2:
+					challenge.next_button.pressed.emit()
+			suffix += "-review"
+		if "--solved" in args:
+			for _index in challenge.TimedRound.QUESTION_COUNT:
+				challenge.choices[challenge.round_state.current_question().correct].pressed.emit()
+				challenge.next_button.pressed.emit()
+			suffix += "-solved"
 	await process_frame
 	await process_frame
 	await RenderingServer.frame_post_draw

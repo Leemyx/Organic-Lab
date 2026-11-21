@@ -29,7 +29,7 @@ func _run() -> void:
 	scene._set_language(0)
 	scene._set_motion(false)
 	scene.module_buttons[scene.Catalog.LAB_INDEX].pressed.emit()
-	assert(lab.visible and not scene.details.visible)
+	assert(lab.visible and not scene.home.visible)
 	assert(lab.decrease_buttons[0].disabled and lab.atom_labels[2].text == "O  2 ≠ 3")
 	lab.verify_button.pressed.emit()
 	assert(lab.feedback.visible and not lab.result.visible)

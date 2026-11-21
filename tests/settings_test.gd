@@ -52,7 +52,7 @@ func _run() -> void:
 	scene.text_toggle.set_pressed_no_signal(false)
 	scene.text_toggle.button_pressed = true
 	check(scene.preferences.large_text, "Text toggle applies")
-	check(scene.detail_title.get_theme_font_size("font_size") == 35, "Text size changes")
+	check(scene.challenge.round_length.get_theme_font_size("font_size") == 24, "Text size changes")
 	scene.palette_picker.select(1)
 	scene.palette_picker.item_selected.emit(1)
 	check(scene.background.color == LabTheme.PALETTES.ocean.background and board.canvas.board_style.bg_color == LabTheme.PALETTES.ocean.board, "Theme updates both app and canvas")

@@ -112,7 +112,8 @@ func _run() -> void:
 	check(Rect2(Vector2.ZERO, canvas.size).has_point(canvas.atom_position(4)), "Center brings expanded structure back into view")
 	await _test_lab(scene)
 	await _test_detective(scene)
-	print("PASS: viewport input for the builder, methane lab and detective case" if failures == 0 else "FAIL: %d" % failures)
+	await _test_challenge(scene)
+	print("PASS: viewport input for the builder, methane lab, detective and timed challenges" if failures == 0 else "FAIL: %d" % failures)
 	quit(1 if failures else 0)
 
 func _test_lab(scene: Control) -> void:
@@ -168,3 +169,24 @@ func _click_scrolled(scroller: ScrollContainer, control: Control) -> void:
 	scroller.ensure_control_visible(control)
 	await process_frame
 	await click_at(control.get_global_rect().get_center())
+
+func _test_challenge(scene: Control) -> void:
+	scene.show_home()
+	var scroller: ScrollContainer = scene.scroller
+	await _click_scrolled(scroller, scene.module_buttons[scene.Catalog.CHALLENGE_INDEX])
+	var challenge = scene.challenge
+	check(challenge.intro.is_visible_in_tree(), "Timed challenges open through the menu")
+	await _click_scrolled(scroller, challenge.start_button)
+	for index in range(challenge.TimedRound.QUESTION_COUNT):
+		var correct: int = challenge.round_state.current_question().correct
+		var selected := correct if index != 0 else (correct + 1) % 3
+		await _click_scrolled(scroller, challenge.choices[selected])
+		check(challenge.review.is_visible_in_tree(), "Clicking a choice reveals feedback")
+		if index == 0:
+			check(challenge.round_state.score == 0 and not challenge.is_processing(), "Wrong answers score zero and pause the clock for feedback")
+		await process_frame
+		check(challenge.next_button.get_global_rect().end.y <= scroller.get_global_rect().end.y + 1, "Continue is reachable after feedback")
+		await _click_scrolled(scroller, challenge.next_button)
+	check(challenge.result.is_visible_in_tree() and challenge.round_state.score == 50, "The round ends at the correct score through viewport clicks")
+	await _click_scrolled(scroller, challenge.replay_button)
+	check(challenge.play.is_visible_in_tree() and challenge.round_state.score == 0, "Replay starts a fresh round")

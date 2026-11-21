@@ -7,6 +7,7 @@ const Preferences = preload("res://scripts/data/preferences.gd")
 const Builder = preload("res://modules/molecule_builder/builder.gd")
 const ChemistryLab = preload("res://modules/chemistry_lab/chemistry_lab.gd")
 const Detective = preload("res://modules/detective/detective.gd")
+const Challenge = preload("res://modules/challenge/challenge.gd")
 const MoleculeArt = preload("res://scripts/ui/molecule_art.gd")
 const Words = preload("res://scripts/data/words.gd")
 var background: ColorRect
@@ -16,6 +17,7 @@ var palette_picker: OptionButton
 var builder: VBoxContainer
 var chemistry_lab: ChemistryLab
 var detective: Detective
+var challenge: Challenge
 var preferences = Preferences.new()
 var settings_page: VBoxContainer
 var settings_button: Button
@@ -28,10 +30,6 @@ var current_page: Control
 var font_sizes: Dictionary = {}
 var content: VBoxContainer
 var home: VBoxContainer
-var details: VBoxContainer
-var detail_title: Label
-var detail_body: Label
-var back_button: Button
 var module_buttons: Array[Button] = []
 var selected_module := -1
 var scroller: ScrollContainer
@@ -65,19 +63,6 @@ func _ready() -> void:
 	home.add_theme_constant_override("separation", 16)
 	content.add_child(home)
 	_build_home()
-	details = VBoxContainer.new()
-	details.add_theme_constant_override("separation", 20)
-	details.hide()
-	content.add_child(details)
-	details.add_child(_label("ÎN DEZVOLTARE", 13, LabTheme.VIOLET))
-	detail_title = _label("", 32)
-	details.add_child(detail_title)
-	detail_body = _label("", 18, LabTheme.MUTED)
-	details.add_child(detail_body)
-	details.add_child(_label("Aceasta este o prezentare a modulului. Activitățile nu sunt încă disponibile.", 16, LabTheme.CYAN))
-	back_button = _button("Înapoi la meniu")
-	back_button.pressed.connect(show_home)
-	details.add_child(back_button)
 	_build_settings()
 	builder = Builder.new()
 	builder.hide()
@@ -91,6 +76,10 @@ func _ready() -> void:
 	detective.hide()
 	detective.back_requested.connect(show_home)
 	content.add_child(detective)
+	challenge = Challenge.new()
+	challenge.hide()
+	challenge.back_requested.connect(show_home)
+	content.add_child(challenge)
 	current_page = home
 	_apply_text_size()
 	_apply_palette()
@@ -150,24 +139,12 @@ func _build_home() -> void:
 	missions.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	missions.pressed.connect(_open_workbench.bind(true))
 	entry_points.add_child(missions)
-	for index in range(Catalog.LAB_INDEX, Catalog.DETECTIVE_INDEX + 1):
+	for index in range(Catalog.LAB_INDEX, Catalog.MODULES.size()):
 		var entry := _button(Catalog.MODULES[index].title)
 		entry.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		entry.pressed.connect(show_module.bind(index))
 		home.add_child(entry)
 		module_buttons.append(entry)
-	home.add_child(HSeparator.new())
-	home.add_child(_label("În dezvoltare", 15, LabTheme.MUTED))
-	var upcoming := VBoxContainer.new()
-	upcoming.add_theme_constant_override("separation", 7)
-	home.add_child(upcoming)
-	for index in range(Catalog.DETECTIVE_INDEX + 1, Catalog.MODULES.size()):
-		var button := _button(Words.say(Catalog.MODULES[index].title) + "   ↗")
-		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		button.custom_minimum_size.y = 48
-		button.pressed.connect(show_module.bind(index))
-		module_buttons.append(button)
-		upcoming.add_child(button)
 
 func _label(value: String, font_size: int, color: Color = LabTheme.INK) -> Label:
 	var label := Label.new()
@@ -271,10 +248,9 @@ func _set_language(index: int) -> void:
 	preferences.locale = Preferences.LOCALES[index]
 	TranslationServer.set_locale(preferences.locale)
 	_refresh_palette_choices()
-	for module in range(Catalog.DETECTIVE_INDEX + 1, Catalog.MODULES.size()):
-		module_buttons[module].text = Words.say(Catalog.MODULES[module].title) + "   ↗"
 	builder.refresh_language()
 	detective.refresh_language()
+	challenge.refresh_language()
 	_save_preferences()
 
 func _apply_motion() -> void:
@@ -304,6 +280,8 @@ func _apply_text_size() -> void:
 		chemistry_lab.apply_text_size(preferences.large_text)
 	if is_instance_valid(detective):
 		detective.apply_text_size(preferences.large_text)
+	if is_instance_valid(challenge):
+		challenge.apply_text_size(preferences.large_text)
 
 func _save_preferences() -> void:
 	var result: Error = preferences.save_preferences()
@@ -312,11 +290,11 @@ func _save_preferences() -> void:
 func _navigate(page: Control) -> void:
 	if transition and transition.is_running():
 		transition.kill()
-	for screen in [home, details, settings_page, builder, chemistry_lab, detective]:
+	for screen in [home, settings_page, builder, chemistry_lab, detective, challenge]:
 		screen.hide()
 		screen.modulate.a = 1.0
 	current_page = page
-	scroller.follow_focus = page == detective
+	scroller.follow_focus = page == detective or page == challenge
 	page.show()
 	scroller.scroll_vertical = 0
 	if not preferences.reduced_motion:
@@ -344,10 +322,9 @@ func show_module(index: int) -> void:
 		_navigate(detective)
 		detective.back_button.grab_focus()
 		return
-	detail_title.text = Catalog.MODULES[index].title
-	detail_body.text = Catalog.MODULES[index].description
-	_navigate(details)
-	back_button.grab_focus()
+	if index == Catalog.CHALLENGE_INDEX:
+		_navigate(challenge)
+		challenge.back_button.grab_focus()
 
 func _open_workbench(mission_mode: bool) -> void:
 	if mission_mode:

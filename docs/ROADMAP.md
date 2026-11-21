@@ -8,7 +8,7 @@
 | 4 | Validare chimică și primele provocări | P1 | Implementată: trei provocări, verificare structurală, reușite în memorie |
 | 5 | Prima simulare de laborator | P1 | Arderea completă a metanului, implementată și testată pe desktop |
 | 6 | Prima misiune de detectiv | P1 | Cazul „Proba necunoscută”, implementat și testat pe desktop |
-| 7 | Provocări, cronometru, punctaj | P1 | Planificată |
+| 7 | Provocări, cronometru, punctaj | P1 | Rundă de șase întrebări cu cronometru și punctaj, testată pe desktop |
 | 8 | XP, niveluri, stele, realizări, salvare locală | P1 | Planificată |
 | 9 | Animații, sunete cu licență, finisare vizuală | P2 | Planificată |
 | 10 | Optimizare, dispozitive Android, APK și pregătire AAB | P1 | Planificată |
@@ -19,6 +19,6 @@ Rafinare după feedback: meniul și constructorul au fost redesenate înaintea e
 
 Rafinarea de aspect include trei teme, română/engleză/rusă, animații configurabile și încă trei misiuni în constructor.
 
-Următoarea etapă planificată este etapa 7, provocările contra timp.
+Următoarea etapă planificată este etapa 8, progresul și salvarea locală.
 
 Etapele se pot împărți în funcție de cererea curentă. Conținutul chimic se verifică din surse înainte de implementare. Fiecare etapă se încheie cu teste, documentare și un commit.

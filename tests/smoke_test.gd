@@ -9,7 +9,7 @@ func _run() -> void:
 	root.add_child(scene)
 	await process_frame
 	assert(scene.home.visible)
-	assert(not scene.details.visible)
+	assert(not scene.challenge.visible)
 	assert(scene.module_buttons.size() == 4)
 	for index in 4:
 		scene.module_buttons[index].pressed.emit()
@@ -17,17 +17,15 @@ func _run() -> void:
 			assert(scene.builder.visible and not scene.home.visible)
 			scene.builder.back_requested.emit()
 		elif index == scene.Catalog.LAB_INDEX:
-			assert(scene.chemistry_lab.visible and not scene.home.visible and not scene.details.visible)
+			assert(scene.chemistry_lab.visible and not scene.home.visible)
 			scene.chemistry_lab.back_requested.emit()
 		elif index == scene.Catalog.DETECTIVE_INDEX:
-			assert(scene.detective.visible and not scene.home.visible and not scene.details.visible)
+			assert(scene.detective.visible and not scene.home.visible)
 			scene.detective.back_button.pressed.emit()
 		else:
-			assert(scene.details.visible and not scene.home.visible)
-			assert(scene.detail_title.text == scene.Catalog.MODULES[index].title)
-			assert(not scene.detail_body.text.is_empty())
-			scene.back_button.pressed.emit()
-		assert(scene.home.visible and not scene.details.visible)
+			assert(scene.challenge.visible and not scene.home.visible)
+			scene.challenge.back_button.pressed.emit()
+		assert(scene.home.visible and not scene.challenge.visible)
 	scene.show_module(0)
 	scene._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
 	assert(scene.home.visible)
