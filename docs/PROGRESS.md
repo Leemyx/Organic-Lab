@@ -1,5 +1,10 @@
 # Progres — Organic Lab
 
+## Scenă deschisă în meniul principal — 2026-11-21
+
+- Ilustrațiile plutesc direct pe fundal, într-o zonă adaptată lățimii meniului. Orbitele atomului se înclină în spațiu, electronii au adâncime, molecula se rotește în perspectivă, iar sticlăria se leagănă ușor.
+- Cele zece suite Godot au trecut pe Windows. Am verificat încadrarea cu text mărit la 360×640. APK de test ARM64: `builds/organic-lab-scena.apk`.
+
 ## Animații configurabile în meniul principal — 2026-11-21
 
 - Meniul poate afișa un atom cu electroni în mișcare, vechea moleculă de etenă adaptată la noul design sau sticlăria plutitoare cu bule. Atomul orbitant este alegerea implicită.

@@ -23,7 +23,6 @@ var background: ColorRect
 var backdrop: LabBackdrop
 var hero_art: LabBackdrop
 var hero_title: Label
-var hero_copy: VBoxContainer
 var language_picker: OptionButton
 var palette_picker: OptionButton
 var animation_picker: OptionButton
@@ -150,10 +149,12 @@ func _update_width() -> void:
 			margin.add_theme_constant_override("margin_" + pair[0], int(pair[1]))
 		content.custom_minimum_size.x = minf(520.0, maxf(100.0, size.x - insets.x - insets.z - 12))
 		var compact := content.custom_minimum_size.x < 350.0
-		hero_copy.size_flags_stretch_ratio = 1.5 if compact else 1.25
+		var available_height := size.y - insets.y - insets.w
+		var scene_height := clampf(content.custom_minimum_size.x * 0.64, 164.0, 250.0)
+		hero_art.custom_minimum_size.y = minf(scene_height, maxf(100.0, available_height * 0.40))
 		font_sizes[hero_title] = 28 if compact else 33
 		hero_title.add_theme_font_size_override("font_size", int(font_sizes[hero_title]) + (3 if preferences.large_text else 0))
-		builder.fit_board(size.y - insets.y - insets.w)
+		builder.fit_board(available_height)
 
 func _build_home() -> void:
 	var bar := HBoxContainer.new()
@@ -173,28 +174,20 @@ func _build_home() -> void:
 	settings_button.pressed.connect(show_settings)
 	bar.add_child(settings_button)
 
-	var hero := PanelContainer.new()
-	hero.theme_type_variation = &"HomeHero"
-	hero.custom_minimum_size.y = 200
-	home.add_child(hero)
-	var hero_row := HBoxContainer.new()
-	hero_row.add_theme_constant_override("separation", 3)
-	hero.add_child(hero_row)
-	hero_copy = VBoxContainer.new()
-	hero_copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hero_copy.size_flags_stretch_ratio = 1.25
-	hero_copy.alignment = BoxContainer.ALIGNMENT_CENTER
-	hero_copy.add_theme_constant_override("separation", 8)
-	hero_row.add_child(hero_copy)
-	hero_title = _label("Chimia în acțiune", 33)
-	hero_title.add_theme_constant_override("line_spacing", -5)
-	hero_copy.add_child(hero_title)
-	hero_copy.add_child(_label("Construiește molecule și explorează reacții.", 15, LabTheme.MUTED))
 	hero_art = LabBackdrop.new()
 	hero_art.hero = true
+	hero_art.open_scene = true
 	hero_art.set_home_animation(preferences.home_animation)
-	hero_art.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hero_row.add_child(hero_art)
+	home.add_child(hero_art)
+	var hero_copy := VBoxContainer.new()
+	hero_copy.add_theme_constant_override("separation", 4)
+	home.add_child(hero_copy)
+	hero_title = _label("Chimia în acțiune", 33)
+	hero_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hero_copy.add_child(hero_title)
+	var hero_description := _label("Construiește molecule și explorează reacții.", 15, LabTheme.MUTED)
+	hero_description.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hero_copy.add_child(hero_description)
 
 	var entry_points := HBoxContainer.new()
 	entry_points.add_theme_constant_override("separation", 10)

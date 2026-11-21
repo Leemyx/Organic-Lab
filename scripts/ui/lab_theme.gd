@@ -12,25 +12,25 @@ const PALETTES := {
 	"science_lab": {
 		"name": "Science Lab", "motif": "grid", "radius": 20,
 		"background": Color("08151c"), "surface": Color("112730"), "board": Color("10212b"), "border": Color("2d5158"),
-		"hero": Color("13333c"), "primary": Color("79ebc4"), "highlight": Color("8bc8ff"),
+		"primary": Color("79ebc4"), "highlight": Color("8bc8ff"),
 		"ink": Color("f2faf8"), "muted": Color("a6bec4"),
 	},
 	"neon_chemistry": {
 		"name": "Neon Chemistry", "motif": "hex", "radius": 12,
 		"background": Color("0e081d"), "surface": Color("24163a"), "board": Color("190f2b"), "border": Color("5c397b"),
-		"hero": Color("2d184b"), "primary": Color("78fbe0"), "highlight": Color("f7a7f8"), "action": Color("f6a9fb"),
+		"primary": Color("78fbe0"), "highlight": Color("f7a7f8"), "action": Color("f6a9fb"),
 		"ink": Color("fff4ff"), "muted": Color("c5aed8"),
 	},
 	"dark_mode": {
 		"name": "Dark Mode", "motif": "orbit", "radius": 24,
 		"background": Color("111318"), "surface": Color("1d232c"), "board": Color("151920"), "border": Color("394452"),
-		"hero": Color("283342"), "primary": Color("b8d5ff"), "highlight": Color("c9d5e5"),
+		"primary": Color("b8d5ff"), "highlight": Color("c9d5e5"),
 		"ink": Color("f3f6fa"), "muted": Color("aab7c9"),
 	},
 	"light_academic": {
 		"name": "Light Academic", "motif": "paper", "radius": 14, "light": true,
 		"background": Color("f4f1e9"), "surface": Color("fffdf7"), "board": Color("e9f0ea"), "border": Color("aebeaf"),
-		"hero": Color("e5efe7"), "primary": Color("156553"), "highlight": Color("374e7b"), "action": Color("145d4c"),
+		"primary": Color("156553"), "highlight": Color("374e7b"), "action": Color("145d4c"),
 		"ink": Color("192d31"), "muted": Color("4e6266"), "disabled": Color("586b66"), "warning": Color("8b4a18"),
 	},
 }
@@ -134,10 +134,6 @@ static func create(palette: Dictionary = PALETTES.amethyst) -> Theme:
 	var mission := panel(palette.surface, palette.border, radius)
 	mission.set_content_margin_all(10)
 	result.set_stylebox("panel", "MissionPanel", mission)
-	result.set_type_variation("HomeHero", "PanelContainer")
-	var hero := panel(palette.get("hero", palette.surface.lerp(palette.primary, 0.09)), palette.border.lerp(palette.primary, 0.32), radius + 4)
-	hero.set_content_margin_all(18)
-	result.set_stylebox("panel", "HomeHero", hero)
 	result.set_color("primary", "LabGlyph", palette.primary)
 	result.set_color("highlight", "LabGlyph", palette.highlight)
 	result.set_color("stroke", "LabGlyph", palette.surface)

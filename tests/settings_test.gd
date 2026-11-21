@@ -96,6 +96,8 @@ func _run() -> void:
 		await process_frame
 		await process_frame
 		check(scene.content.size.x <= dimensions.x - 48, "Large text fits viewport")
+		check(is_equal_approx(scene.hero_art.size.x, scene.home.size.x) and not scene.hero_art.clip_contents, "Home artwork spans the open menu")
+		check(scene.hero_art.size.y <= dimensions.y * 0.40, "Open artwork leaves space for the activities")
 		scene.show_settings()
 		await process_frame
 		await process_frame
