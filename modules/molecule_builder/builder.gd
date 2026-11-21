@@ -1,6 +1,7 @@
 extends VBoxContainer
 signal back_requested
 signal mission_completed(activity: String)
+signal answer_checked(correct: bool)
 const Graph = preload("res://modules/molecule_builder/molecule_graph.gd")
 const Canvas = preload("res://modules/molecule_builder/molecule_canvas.gd")
 const Validator = preload("res://modules/molecule_builder/molecule_validator.gd")
@@ -366,6 +367,7 @@ func verify() -> void:
 		result_tween = create_tween()
 		result_tween.tween_property(result_label, "modulate:a", 1.0, 0.25).set_trans(Tween.TRANS_SINE)
 	_update_rewards()
+	answer_checked.emit(success)
 	_reveal(result_label)
 
 func _update_rewards() -> void:

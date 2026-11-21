@@ -6,6 +6,7 @@ var reduced_motion := false
 var large_text := false
 var locale := "ro"
 var palette := "amethyst"
+var sound_enabled := true
 var path := "user://preferences.cfg"
 var last_error := OK
 
@@ -25,6 +26,8 @@ func load_preferences() -> Error:
 	var saved_palette: Variant = config.get_value("appearance", "palette", "amethyst")
 	locale = language if language in LOCALES else "ro"
 	palette = saved_palette if saved_palette in PALETTES else "amethyst"
+	var saved_sound: Variant = config.get_value("audio", "effects", true)
+	sound_enabled = saved_sound if saved_sound is bool else true
 	return OK
 
 func save_preferences() -> Error:
@@ -33,5 +36,6 @@ func save_preferences() -> Error:
 	config.set_value("accessibility", "large_text", large_text)
 	config.set_value("appearance", "locale", locale)
 	config.set_value("appearance", "palette", palette)
+	config.set_value("audio", "effects", sound_enabled)
 	last_error = config.save(path)
 	return last_error

@@ -10,8 +10,12 @@ const Detective = preload("res://modules/detective/detective.gd")
 const Challenge = preload("res://modules/challenge/challenge.gd")
 const Progress = preload("res://scripts/data/player_progress.gd")
 const ProgressPage = preload("res://scripts/ui/progress_page.gd")
+const RewardNotice = preload("res://scripts/ui/reward_notice.gd")
 const MoleculeArt = preload("res://scripts/ui/molecule_art.gd")
 const Words = preload("res://scripts/data/words.gd")
+const NAVIGATE_SOUND = preload("res://assets/audio/navigate.wav")
+const CORRECT_SOUND = preload("res://assets/audio/correct.wav")
+const RETRY_SOUND = preload("res://assets/audio/retry.wav")
 var background: ColorRect
 var hero_art: Control
 var language_picker: OptionButton
@@ -24,10 +28,13 @@ var preferences = Preferences.new()
 var progress := Progress.new()
 var progress_page: ProgressPage
 var progress_button: Button
+var reward_notice: RewardNotice
+var sound_player: AudioStreamPlayer
 var settings_page: VBoxContainer
 var settings_button: Button
 var motion_toggle: CheckButton
 var text_toggle: CheckButton
+var sound_toggle: CheckButton
 var settings_status: Label
 var transition: Tween
 var margin: MarginContainer
@@ -58,6 +65,11 @@ func _ready() -> void:
 	scroller = ScrollContainer.new()
 	scroller.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	margin.add_child(scroller)
+	reward_notice = RewardNotice.new()
+	margin.add_child(reward_notice)
+	sound_player = AudioStreamPlayer.new()
+	sound_player.volume_db = -4.0
+	add_child(sound_player)
 	var center := CenterContainer.new()
 	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroller.add_child(center)
@@ -75,21 +87,25 @@ func _ready() -> void:
 	builder.hide()
 	builder.back_requested.connect(show_home)
 	builder.mission_completed.connect(_record_activity.bind(1))
+	builder.answer_checked.connect(_play_feedback)
 	content.add_child(builder)
 	chemistry_lab = ChemistryLab.new()
 	chemistry_lab.hide()
 	chemistry_lab.back_requested.connect(show_home)
 	chemistry_lab.reaction_completed.connect(_record_activity.bind(Progress.LAB, 1))
+	chemistry_lab.answer_checked.connect(_play_feedback)
 	content.add_child(chemistry_lab)
 	detective = Detective.new()
 	detective.hide()
 	detective.back_requested.connect(show_home)
 	detective.case_completed.connect(_record_activity.bind(Progress.DETECTIVE, 1))
+	detective.answer_checked.connect(_play_feedback)
 	content.add_child(detective)
 	challenge = Challenge.new()
 	challenge.hide()
 	challenge.back_requested.connect(show_home)
 	challenge.round_completed.connect(_record_timed)
+	challenge.answer_checked.connect(_play_feedback)
 	content.add_child(challenge)
 	progress_page = ProgressPage.new()
 	progress_page.hide()
@@ -222,6 +238,13 @@ func _build_settings() -> void:
 	text_toggle.toggled.connect(_set_large_text)
 	font_sizes[text_toggle] = 16
 	settings_page.add_child(text_toggle)
+	sound_toggle = CheckButton.new()
+	sound_toggle.text = "Sunete de joc"
+	sound_toggle.custom_minimum_size.y = 60
+	sound_toggle.set_pressed_no_signal(preferences.sound_enabled)
+	sound_toggle.toggled.connect(_set_sound)
+	font_sizes[sound_toggle] = 16
+	settings_page.add_child(sound_toggle)
 	settings_page.add_child(_label("Preferințele se păstrează pe acest dispozitiv. Jocul funcționează fără cont și fără internet.", 16, LabTheme.MUTED))
 	settings_status = _label("", 14, LabTheme.CYAN)
 	if preferences.last_error != OK:
@@ -278,6 +301,7 @@ func _apply_motion() -> void:
 	hero_art.set_motion(not preferences.reduced_motion)
 	builder.set_motion(not preferences.reduced_motion)
 	chemistry_lab.set_motion(not preferences.reduced_motion)
+	reward_notice.motion = not preferences.reduced_motion
 
 func _set_motion(enabled: bool) -> void:
 	preferences.reduced_motion = enabled
@@ -292,6 +316,21 @@ func _set_large_text(enabled: bool) -> void:
 	_apply_text_size()
 	_save_preferences()
 
+func _set_sound(enabled: bool) -> void:
+	preferences.sound_enabled = enabled
+	if not enabled:
+		sound_player.stop()
+	_save_preferences()
+
+func _play_feedback(correct: bool) -> void:
+	_play_sound(CORRECT_SOUND if correct else RETRY_SOUND)
+
+func _play_sound(sound: AudioStream) -> void:
+	if preferences.sound_enabled:
+		sound_player.stream = sound
+		if DisplayServer.get_name() != "headless":
+			sound_player.play()
+
 func _apply_text_size() -> void:
 	for control: Control in font_sizes:
 		control.add_theme_font_size_override("font_size", int(font_sizes[control]) + (3 if preferences.large_text else 0))
@@ -305,9 +344,14 @@ func _apply_text_size() -> void:
 		challenge.apply_text_size(preferences.large_text)
 	if is_instance_valid(progress_page):
 		progress_page.apply_text_size(preferences.large_text)
+	reward_notice.apply_text_size(preferences.large_text)
 
 func _record_activity(activity: String, stars: int) -> void:
-	progress.record(activity, stars)
+	var previous_level := progress.level()
+	var earned := progress.record(activity, stars)
+	if earned > 0:
+		var level := progress.level()
+		reward_notice.show_award(earned, level if level > previous_level else 0)
 	_refresh_progress()
 
 func _record_timed(score: int) -> void:
@@ -322,6 +366,8 @@ func _save_preferences() -> void:
 	settings_status.text = "Preferințe salvate." if result == OK else "Salvarea a eșuat. Preferințele se aplică doar acum."
 
 func _navigate(page: Control) -> void:
+	reward_notice.dismiss()
+	_play_sound(NAVIGATE_SOUND)
 	if transition and transition.is_running():
 		transition.kill()
 	for screen in [home, settings_page, builder, chemistry_lab, detective, challenge, progress_page]:
@@ -397,10 +443,14 @@ func _notification(what: int) -> void:
 			show_home()
 		else:
 			progress.save_pending()
+			sound_player.stop()
 			get_tree().quit()
 	elif what == NOTIFICATION_WM_CLOSE_REQUEST:
 		progress.save_pending()
+		sound_player.stop()
 		get_tree().quit()
 	elif what == NOTIFICATION_APPLICATION_PAUSED:
+		if is_instance_valid(sound_player):
+			sound_player.stop()
 		progress.save_pending()
 

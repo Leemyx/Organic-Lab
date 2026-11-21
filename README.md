@@ -35,7 +35,7 @@ $env:APPDATA = Join-Path $PWD '.tools\appdata'
 powershell -ExecutionPolicy Bypass -File tests/run_tests.ps1
 ```
 
-Runnerul verifică nouă suite și cere mesajul `PASS` de la fiecare. Testul de interacțiune deschide pentru scurt timp o fereastră reală pentru clicuri și emularea atingerilor. Rezultatul final așteptat este `ALL TESTS PASSED`. În utilizarea normală, Godot folosește directoarele obișnuite ale utilizatorului.
+Runnerul verifică zece suite și cere mesajul `PASS` de la fiecare. Testul de interacțiune deschide pentru scurt timp o fereastră reală pentru clicuri și emularea atingerilor. Rezultatul final așteptat este `ALL TESTS PASSED`. În utilizarea normală, Godot folosește directoarele obișnuite ale utilizatorului.
 
 ## Constructor și provocări
 
@@ -66,7 +66,7 @@ Din **Progres** vezi nivelul, XP-ul, stelele pe activități și cele patru real
 
 ## Aspect și limbă
 
-Din **Setări → Aspect**, alegi tema **Ametist**, **Ocean** sau **Chihlimbar** și limba **Română**, **English** sau **Русский**. Preferințele se aplică pe loc și se păstrează local. **Animații reduse** afișează direct stările din simulare și oprește celelalte efecte de mișcare.
+Din **Setări → Aspect**, alegi tema **Ametist**, **Ocean** sau **Chihlimbar** și limba **Română**, **English** sau **Русский**. Preferințele se aplică pe loc și se păstrează local. **Animații reduse** afișează direct stările din simulare și notificările de XP. **Sunete de joc** controlează efectele de navigare și răspuns.
 
 ## Export Android — pregătire pentru etapa 10
 
@@ -81,4 +81,4 @@ Rendererul Compatibility, orientarea portret și calculul ariei sigure sunt conf
 
 ## Resurse și conținut
 
-Pictograma, diagramele și interfața sunt originale. Fontul implicit este furnizat de Godot. Formulele, regulile și reacția implementată sunt documentate în `docs/CHEMISTRY.md`. Consultați [licența Godot](https://godotengine.org/license/) la redistribuirea motorului.
+Pictograma, diagramele și interfața sunt originale. Fontul implicit este furnizat de Godot. Formulele, regulile și reacția implementată sunt documentate în `docs/CHEMISTRY.md`. Efectele sonore originale sunt oferite sub CC0. [Licența efectelor sonore](assets/audio/LICENSE.md) · [Licența Godot](https://godotengine.org/license/)

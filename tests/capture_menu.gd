@@ -79,6 +79,15 @@ func _capture() -> void:
 				challenge.choices[challenge.round_state.current_question().correct].pressed.emit()
 				challenge.next_button.pressed.emit()
 			suffix += "-solved"
+	if "--progress" in args:
+		scene.progress.record(scene.Progress.LAB, 1)
+		scene.progress.record(scene.Progress.DETECTIVE, 1)
+		scene.progress.record(scene.Progress.TIMED, 3)
+		scene.show_progress()
+		suffix += "-progress"
+	if "--award" in args:
+		scene._record_activity(scene.Progress.LAB, 1)
+		suffix += "-award"
 	await process_frame
 	await process_frame
 	await RenderingServer.frame_post_draw

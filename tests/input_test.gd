@@ -23,6 +23,7 @@ func _run() -> void:
 	var scene = load("res://scenes/main.tscn").instantiate()
 	scene.progress.path = ""
 	root.add_child(scene)
+	scene.preferences.sound_enabled = true
 	scene.preferences.reduced_motion = true
 	scene.show_module(0)
 	await process_frame
@@ -138,6 +139,7 @@ func _test_lab(scene: Control) -> void:
 	await process_frame
 	await click_at(lab.verify_button.get_global_rect().get_center())
 	check(lab.result.visible and lab.diagram.progress == 1.0, "Clicking the steppers and verify runs the lab")
+	check(scene.sound_player.stream == scene.CORRECT_SOUND and scene.sound_player.playing, "Successful viewport input plays the correct sound")
 	await process_frame
 	await click_at(lab.phase_button.get_global_rect().get_center())
 	check(lab.diagram.progress == 0.0, "The result scrolls into view and its compare button works")

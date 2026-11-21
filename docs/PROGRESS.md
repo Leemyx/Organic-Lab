@@ -1,5 +1,11 @@
 # Progres — Organic Lab
 
+## Etapa 9 — finisare vizuală și sonoră — 2026-11-21
+
+- Jocul are trei sunete originale pentru navigare, răspuns corect și încercare nereușită. Comutatorul **Sunete de joc** se salvează cu preferințele. [Licența sunetelor CC0](../assets/audio/LICENSE.md)
+- Câștigarea de XP afișează o notificare scurtă, cu nivelul nou când este cazul. Opțiunea **Animații reduse** afișează notificarea direct, la fel ca rezultatele simulării.
+- **Zece suite Godot trecute pe Windows.** Verificate încărcarea clipurilor, sunetul declanșat prin clic, persistența setării, animația notificării și textul mărit. Au fost inspectate ecranul Progres în rusă și notificarea din laborator în română.
+
 ## Etapa 8 — progres și salvare locală — 2026-11-21
 
 - **Progres** afișează XP, nivelul, stelele din toate modulele și patru realizări. O stea nouă aduce 25 XP, iar un nivel necesită 75 XP. La rundele cronometrate contează cel mai bun prag atins, la 20, 40 sau 60 de puncte.

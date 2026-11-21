@@ -2,6 +2,7 @@ extends VBoxContainer
 
 signal back_requested
 signal round_completed(score: int)
+signal answer_checked(correct: bool)
 
 const TimedRound = preload("res://modules/challenge/timed_round.gd")
 const Phase = TimedRound.Phase
@@ -165,6 +166,7 @@ func _answer(index: int) -> void:
 	_refresh()
 	if round_state.phase == Phase.REVIEW:
 		next_button.grab_focus()
+		answer_checked.emit(index == round_state.current_question().correct)
 		_reveal_review()
 
 func _advance() -> void:
@@ -181,6 +183,8 @@ func _finish_round() -> void:
 	_refresh()
 	replay_button.grab_focus()
 	round_completed.emit(round_state.score)
+	if round_state.expired:
+		answer_checked.emit(false)
 
 func _reveal_review() -> void:
 	await get_tree().process_frame
