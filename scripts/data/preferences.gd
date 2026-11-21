@@ -3,10 +3,13 @@ extends RefCounted
 const LOCALES := ["ro", "en", "ru"]
 const PALETTES := ["amethyst", "ocean", "amber", "science_lab", "neon_chemistry", "dark_mode", "light_academic"]
 const DEFAULT_PALETTE := "science_lab"
+const HOME_ANIMATIONS := {"atom": "Atom orbitant", "molecule": "Moleculă de etenă", "glassware": "Sticlărie"}
+const DEFAULT_HOME_ANIMATION := "atom"
 var reduced_motion := false
 var large_text := false
 var locale := "ro"
 var palette := DEFAULT_PALETTE
+var home_animation := DEFAULT_HOME_ANIMATION
 var sound_enabled := true
 var path := "user://preferences.cfg"
 var last_error := OK
@@ -27,6 +30,8 @@ func load_preferences() -> Error:
 	var saved_palette: Variant = config.get_value("appearance", "palette", DEFAULT_PALETTE)
 	locale = language if language in LOCALES else "ro"
 	palette = saved_palette if saved_palette in PALETTES else DEFAULT_PALETTE
+	var saved_animation: Variant = config.get_value("appearance", "home_animation", DEFAULT_HOME_ANIMATION)
+	home_animation = saved_animation if saved_animation in HOME_ANIMATIONS else DEFAULT_HOME_ANIMATION
 	var saved_sound: Variant = config.get_value("audio", "effects", true)
 	sound_enabled = saved_sound if saved_sound is bool else true
 	return OK
@@ -37,6 +42,7 @@ func save_preferences() -> Error:
 	config.set_value("accessibility", "large_text", large_text)
 	config.set_value("appearance", "locale", locale)
 	config.set_value("appearance", "palette", palette)
+	config.set_value("appearance", "home_animation", home_animation)
 	config.set_value("audio", "effects", sound_enabled)
 	last_error = config.save(path)
 	return last_error

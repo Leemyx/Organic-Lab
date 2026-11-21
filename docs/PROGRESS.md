@@ -1,5 +1,11 @@
 # Progres — Organic Lab
 
+## Animații configurabile în meniul principal — 2026-11-21
+
+- Meniul poate afișa un atom cu electroni în mișcare, vechea moleculă de etenă adaptată la noul design sau sticlăria plutitoare cu bule. Atomul orbitant este alegerea implicită.
+- **Setări → Aspect → Animație în meniu** oferă o previzualizare și salvează selecția separat de temă. Efectele respectă opțiunea de mișcare redusă, iar elementele ascunse nu se redesenează continuu.
+- Cele zece suite Godot pe Windows acoperă și salvarea selecției, compatibilitatea cu preferințele vechi și încadrarea selectorului cu text mărit. APK de test ARM64: `builds/organic-lab-animatii.apk`.
+
 ## Redesign vizual — 2026-11-21
 
 - Meniul anterior era dominat de o singură moleculă, iar butoanele diferențiau puțin activitățile. Noul meniu folosește sticlărie de laborator, carduri ilustrate pentru cele cinci intrări de joc și un card care afișează nivelul și XP-ul.

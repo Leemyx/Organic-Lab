@@ -2,7 +2,15 @@ extends Control
 ## A bounded, themed backdrop used on the home screen and inside its hero.
 
 const LabTheme = preload("res://scripts/ui/lab_theme.gd")
+const MoleculeArt = preload("res://scripts/ui/molecule_art.gd")
+const Preferences = preload("res://scripts/data/preferences.gd")
 const GLASSWARE = preload("res://assets/lab-hero.webp")
+const ETHENE_ATOMS := [
+	Vector2(-36, 8), Vector2(36, -8), Vector2(-96, -55),
+	Vector2(-106, 65), Vector2(95, -67), Vector2(108, 54),
+]
+const ETHENE_BONDS := [Vector2i(0, 2), Vector2i(0, 3), Vector2i(1, 4), Vector2i(1, 5)]
+const ORBIT_FLATTENING := 0.42
 
 var hero := false
 var motion := true
@@ -10,6 +18,9 @@ var phase := 0.0
 var active := true
 var palette: Dictionary = LabTheme.PALETTES.science_lab
 var glow: GradientTexture2D
+var primary_sphere: GradientTexture2D
+var highlight_sphere: GradientTexture2D
+var home_animation := Preferences.DEFAULT_HOME_ANIMATION
 var redraw_elapsed := 0.0
 
 func _ready() -> void:
@@ -34,6 +45,17 @@ func apply_palette(value: Dictionary) -> void:
 	glow.fill_from = Vector2(0.5, 0.5)
 	glow.fill_to = Vector2(1.0, 0.5)
 	glow.gradient = gradient
+	if hero:
+		primary_sphere = _sphere_texture(palette.primary)
+		highlight_sphere = _sphere_texture(palette.highlight)
+	queue_redraw()
+
+func _sphere_texture(color: Color) -> GradientTexture2D:
+	return MoleculeArt.radial([color.lightened(0.65), color, color.darkened(0.65)], Vector2(0.28, 0.22))
+
+func set_home_animation(value: String) -> void:
+	home_animation = value
+	phase = 0.0
 	queue_redraw()
 
 func set_motion(enabled: bool) -> void:
@@ -82,10 +104,70 @@ func _draw() -> void:
 		var color := Color(palette.primary if index % 3 == 0 else palette.highlight, 0.49 if hero else 0.26)
 		draw_circle(Vector2(size.x * x, size.y * y + offset), 2.0 if index % 3 == 0 else 1.35, color, true, -1.0, true)
 	if hero:
-		var image_size := GLASSWARE.get_size()
-		image_size *= minf((size.x - 2.0) / image_size.x, (size.y - 5.0) / image_size.y)
-		var float_offset := sin(animation) * 3.0 if motion else 0.0
-		draw_texture_rect(GLASSWARE, Rect2(size * 0.5 - image_size * 0.5 + Vector2(0, float_offset), image_size), false)
+		match home_animation:
+			"atom": _draw_atom(center, animation)
+			"molecule": _draw_ethene(center, animation)
+			"glassware": _draw_glassware(animation)
+
+func _draw_atom(center: Vector2, animation: float) -> void:
+	var radius := minf(size.x, size.y) * 0.40
+	var orbit_color := Color(palette.highlight, 0.46)
+	for index in 3:
+		var tilt := -0.2 + index * PI / 3.0
+		_draw_orbit_arc(center, radius, tilt, 0.0, TAU, 48, orbit_color, 1.2)
+		var angle := animation * (index + 1) + index * TAU / 3.0
+		_draw_orbit_arc(center, radius, tilt, angle - 0.35, angle, 8, Color(palette.primary, 0.72), 2.0)
+		var electron := center + _orbit_point(angle, radius, tilt)
+		var dot := radius * 0.10
+		draw_circle(electron, dot * 2.05, Color(palette.primary, 0.22), true, -1.0, true)
+		MoleculeArt.sphere(self, primary_sphere, electron, dot)
+	var nucleus := radius * (0.30 + sin(animation * 2.0) * 0.018)
+	draw_circle(center, nucleus * 1.44, Color(palette.highlight, 0.24), true, -1.0, true)
+	MoleculeArt.sphere(self, highlight_sphere, center, nucleus)
+
+func _draw_ethene(center: Vector2, animation: float) -> void:
+	var scale_factor := minf(size.x / 292.0, size.y / 196.0)
+	var tilt := sin(animation) * 0.16
+	var float_center := center + Vector2(0.0, sin(animation) * 11.0 * scale_factor)
+	var radius := 134.0 * scale_factor
+	_draw_orbit_arc(center, radius, -0.48, 0.0, TAU, 48, Color(palette.highlight, 0.47), 1.2)
+	var orbit_position := _orbit_point(animation, radius, -0.48)
+	draw_circle(center + orbit_position, 4.8 * scale_factor, palette.highlight, true, -1.0, true)
+	var points := PackedVector2Array()
+	for offset in ETHENE_ATOMS:
+		points.append(float_center + offset.rotated(tilt) * scale_factor)
+	var bond_color: Color = palette.highlight.lerp(palette.primary, 0.36)
+	for bond in ETHENE_BONDS:
+		draw_line(points[bond.x], points[bond.y], bond_color, 7.5 * scale_factor, true)
+	var separation := (points[1] - points[0]).normalized().orthogonal() * 7.0 * scale_factor
+	draw_line(points[0] + separation, points[1] + separation, bond_color, 6.0 * scale_factor, true)
+	draw_line(points[0] - separation, points[1] - separation, bond_color, 6.0 * scale_factor, true)
+	for index in points.size():
+		var carbon := index < 2
+		MoleculeArt.sphere(self, highlight_sphere if carbon else primary_sphere, points[index], (29.0 if carbon else 17.0) * scale_factor)
+
+func _orbit_point(angle: float, radius: float, tilt: float) -> Vector2:
+	return Vector2(cos(angle), ORBIT_FLATTENING * sin(angle)).rotated(tilt) * radius
+
+func _draw_orbit_arc(center: Vector2, radius: float, tilt: float, start: float, end: float, steps: int, color: Color, width: float) -> void:
+	var points := PackedVector2Array()
+	for step in range(steps + 1):
+		var angle := lerpf(start, end, float(step) / steps)
+		points.append(center + _orbit_point(angle, radius, tilt))
+	draw_polyline(points, color, width, true)
+
+func _draw_glassware(animation: float) -> void:
+	var image_size := GLASSWARE.get_size()
+	image_size *= minf((size.x - 2.0) / image_size.x, (size.y - 12.0) / image_size.y)
+	var float_offset := sin(animation) * 4.0 if motion else 0.0
+	draw_texture_rect(GLASSWARE, Rect2(size * 0.5 - image_size * 0.5 + Vector2(0, float_offset), image_size), false)
+	for index in 5:
+		var rise := fposmod(animation / TAU + index / 5.0, 1.0)
+		var x := 0.22 + 0.43 * fposmod(index * 0.618, 1.0) + sin(animation + index) * 0.036
+		var bubble := size * Vector2(x, lerpf(0.58, 0.07, rise))
+		var opacity := sin(PI * rise)
+		var radius := maxf(1.0, minf(size.x, size.y) * (0.019 + 0.011 * (index % 3)))
+		draw_circle(bubble, radius, Color(palette.highlight, 0.78 * opacity), false, 1.2, true)
 
 func _draw_grid(color: Color, paper: bool) -> void:
 	var step := maxf(20.0, size.x / 18.0)

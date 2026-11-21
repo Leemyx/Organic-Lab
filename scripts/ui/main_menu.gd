@@ -26,6 +26,8 @@ var hero_title: Label
 var hero_copy: VBoxContainer
 var language_picker: OptionButton
 var palette_picker: OptionButton
+var animation_picker: OptionButton
+var animation_preview: LabBackdrop
 var palette_preview: Array[ColorRect] = []
 var builder: VBoxContainer
 var chemistry_lab: ChemistryLab
@@ -190,6 +192,7 @@ func _build_home() -> void:
 	hero_copy.add_child(_label("Construiește molecule și explorează reacții.", 15, LabTheme.MUTED))
 	hero_art = LabBackdrop.new()
 	hero_art.hero = true
+	hero_art.set_home_animation(preferences.home_animation)
 	hero_art.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hero_row.add_child(hero_art)
 
@@ -272,6 +275,22 @@ func _build_settings() -> void:
 		swatch.custom_minimum_size.y = 19
 		swatches.add_child(swatch)
 		palette_preview.append(swatch)
+	var animation_row := HBoxContainer.new()
+	animation_row.add_theme_constant_override("separation", 10)
+	options.add_child(animation_row)
+	var animation_options := VBoxContainer.new()
+	animation_options.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	animation_options.alignment = BoxContainer.ALIGNMENT_CENTER
+	animation_row.add_child(animation_options)
+	animation_options.add_child(_label("Animație în meniu", 14, LabTheme.MUTED))
+	animation_picker = _settings_picker(animation_options)
+	_refresh_animation_choices()
+	animation_picker.item_selected.connect(_set_home_animation)
+	animation_preview = LabBackdrop.new()
+	animation_preview.hero = true
+	animation_preview.custom_minimum_size = Vector2(78, 76)
+	animation_preview.set_home_animation(preferences.home_animation)
+	animation_row.add_child(animation_preview)
 	options.add_child(_label("Limbă", 14, LabTheme.MUTED))
 	language_picker = _settings_picker(options)
 	for name in ["Română", "English", "Русский"]:
@@ -331,12 +350,26 @@ func _set_palette(index: int) -> void:
 	_apply_palette()
 	_save_preferences()
 
+func _refresh_animation_choices() -> void:
+	animation_picker.clear()
+	for id: String in Preferences.HOME_ANIMATIONS:
+		animation_picker.add_item(Words.say(Preferences.HOME_ANIMATIONS[id]))
+		animation_picker.set_item_metadata(animation_picker.item_count - 1, id)
+	animation_picker.select(Preferences.HOME_ANIMATIONS.keys().find(preferences.home_animation))
+
+func _set_home_animation(index: int) -> void:
+	preferences.home_animation = animation_picker.get_item_metadata(index)
+	hero_art.set_home_animation(preferences.home_animation)
+	animation_preview.set_home_animation(preferences.home_animation)
+	_save_preferences()
+
 func _apply_palette() -> void:
 	var palette: Dictionary = LabTheme.PALETTES[preferences.palette]
 	background.color = palette.background
 	theme = LabTheme.create(palette)
 	backdrop.apply_palette(palette)
 	hero_art.apply_palette(palette)
+	animation_preview.apply_palette(palette)
 	var preview_colors := [palette.background, palette.surface, palette.board, palette.primary, palette.highlight]
 	for index in palette_preview.size():
 		palette_preview[index].color = preview_colors[index]
@@ -349,6 +382,7 @@ func _set_language(index: int) -> void:
 	preferences.locale = Preferences.LOCALES[index]
 	TranslationServer.set_locale(preferences.locale)
 	_refresh_palette_choices()
+	_refresh_animation_choices()
 	builder.refresh_language()
 	detective.refresh_language()
 	challenge.refresh_language()
@@ -360,6 +394,7 @@ func _set_language(index: int) -> void:
 func _apply_motion() -> void:
 	backdrop.set_motion(not preferences.reduced_motion)
 	hero_art.set_motion(not preferences.reduced_motion)
+	animation_preview.set_motion(not preferences.reduced_motion)
 	for card in home_cards:
 		card.set_motion(not preferences.reduced_motion)
 	builder.set_motion(not preferences.reduced_motion)

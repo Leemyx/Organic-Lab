@@ -36,6 +36,12 @@ func _capture() -> void:
 		scene.language_picker.select(2)
 		scene._set_language(2)
 		suffix += "-ru"
+	for id: String in scene.Preferences.HOME_ANIMATIONS:
+		if "--animation-" + id in args:
+			var index: int = scene.Preferences.HOME_ANIMATIONS.keys().find(id)
+			scene.animation_picker.select(index)
+			scene._set_home_animation(index)
+			suffix += "-" + id
 	if "--settings" in args:
 		scene.show_settings()
 		suffix += "-settings"

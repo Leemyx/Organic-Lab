@@ -66,7 +66,9 @@ Din **Progres** vezi nivelul, XP-ul, stelele pe activități și cele patru real
 
 ## Aspect și limbă
 
-Meniul folosește o ilustrație de laborator, carduri dedicate fiecărei activități și un rezumat al progresului. Din **Setări → Aspect**, alegi **Science Lab**, **Neon Chemistry**, **Dark Mode** sau **Light Academic**. Temele **Ametist**, **Ocean** și **Chihlimbar** sunt disponibile în același selector. Tema schimbă fundalul, cardurile și culorile din module. Preferințele de aspect și limbă se aplică pe loc și se păstrează local. **Animații reduse** oprește mișcarea din meniu și afișează direct stările din simulare și notificările de XP. **Sunete de joc** controlează efectele de navigare și răspuns.
+Meniul are carduri dedicate fiecărei activități și un rezumat al progresului. Din **Setări → Aspect**, alegi **Science Lab**, **Neon Chemistry**, **Dark Mode** sau **Light Academic**. Temele **Ametist**, **Ocean** și **Chihlimbar** sunt disponibile în același selector. Tema schimbă fundalul, cardurile și culorile din module.
+
+În **Setări → Aspect → Animație în meniu**, alegi atomul orbitant, molecula de etenă sau sticlăria cu bule. Poți vedea efectul lângă selector. Preferințele de aspect și limbă se aplică pe loc și se păstrează local. **Animații reduse** oprește mișcarea din meniu și din previzualizare și afișează direct stările din simulare și notificările de XP. **Sunete de joc** controlează efectele de navigare și răspuns.
 
 ## Export Android
 

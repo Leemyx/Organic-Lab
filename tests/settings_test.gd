@@ -19,6 +19,7 @@ func _run() -> void:
 	var prefs = Preferences.new()
 	prefs.path = file
 	check(prefs.load_preferences() == OK and not prefs.large_text, "Missing file defaults")
+	check(prefs.home_animation == Preferences.DEFAULT_HOME_ANIMATION, "New installs use the orbiting atom")
 	prefs.large_text = true
 	prefs.reduced_motion = true
 	prefs.locale = "ru"
@@ -35,6 +36,10 @@ func _run() -> void:
 	malformed.save(file)
 	check(restored.load_preferences() == OK and not restored.large_text, "Invalid value fallback")
 	check(restored.locale == "ro" and restored.palette == Preferences.DEFAULT_PALETTE, "Invalid appearance fallback")
+	check(restored.home_animation == Preferences.DEFAULT_HOME_ANIMATION, "Old saves get the new default animation")
+	malformed.set_value("appearance", "home_animation", "unavailable")
+	malformed.save(file)
+	check(restored.load_preferences() == OK and restored.home_animation == Preferences.DEFAULT_HOME_ANIMATION, "Unknown animation falls back")
 	var scene = load("res://scenes/main.tscn").instantiate()
 	root.add_child(scene)
 	await process_frame
@@ -62,11 +67,22 @@ func _run() -> void:
 	check(Words.say("Setări") == "Настройки" and "Пропен" in board.challenge_picker.get_item_text(5), "Live Russian localization")
 	check("двойной" in board.mission_title.text and board.graph.atoms.size() == 4, "Localized instructions preserve the player's board")
 	check(restored.load_preferences() == OK and restored.locale == "ru" and restored.palette == "ocean", "Appearance is persisted by the actual settings controls")
+	for id: String in Preferences.HOME_ANIMATIONS:
+		var index: int = Preferences.HOME_ANIMATIONS.keys().find(id)
+		scene.animation_picker.select(index)
+		scene.animation_picker.item_selected.emit(index)
+		check(scene.hero_art.home_animation == id and scene.animation_preview.home_animation == id, "Animation changes in the menu and its preview")
+		check(restored.load_preferences() == OK and restored.home_animation == id and restored.palette == "ocean", "Selected animation persists independently of the theme")
+	check(not scene.animation_preview.is_processing(), "Reduced motion also freezes the live preview")
+	scene.motion_toggle.button_pressed = false
+	check(scene.animation_preview.is_processing() and not scene.hero_art.is_processing(), "Only the visible preview animates in settings")
 	scene.language_picker.select(1)
 	scene.language_picker.item_selected.emit(1)
 	check(Words.say("Misiuni") == "Missions" and "Propene" in board.challenge_picker.get_item_text(5), "Live English localization")
+	check(scene.animation_picker.get_item_text(scene.animation_picker.selected) == "Lab glassware", "Animation picker translates and keeps the selection")
 	scene._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
 	check(scene.home.visible, "Android back from settings")
+	check(not scene.animation_preview.is_processing(), "Hidden animation preview stays idle")
 	scene.preferences.reduced_motion = false
 	for i in 10:
 		scene.show_settings()
@@ -80,6 +96,11 @@ func _run() -> void:
 		await process_frame
 		await process_frame
 		check(scene.content.size.x <= dimensions.x - 48, "Large text fits viewport")
+		scene.show_settings()
+		await process_frame
+		await process_frame
+		check(scene.content.size.x <= dimensions.x - 48, "Animation picker and preview fit the settings viewport")
+		scene.show_home()
 	scene._set_motion(false)
 	await process_frame
 	var phase: float = scene.hero_art.phase
