@@ -1,5 +1,11 @@
 # Progres — Organic Lab
 
+## Etapa 8 — progres și salvare locală — 2026-11-21
+
+- **Progres** afișează XP, nivelul, stelele din toate modulele și patru realizări. O stea nouă aduce 25 XP, iar un nivel necesită 75 XP. La rundele cronometrate contează cel mai bun prag atins, la 20, 40 sau 60 de puncte.
+- Salvarea se face după îmbunătățirea rezultatului, într-un fișier separat de preferințe. Misiunile de construcție rezolvate sunt marcate și după redeschidere. O eroare de citire sau scriere este vizibilă în ecranul Progres.
+- **Nouă suite Godot trecute pe Windows.** Testul nou câștigă stele prin toate cele patru module, verifică repetarea fără XP suplimentar, reluarea unei scrieri eșuate și reîncărcarea progresului într-o instanță nouă.
+
 ## Etapa 7 — provocări contra timp — 2026-11-21
 
 - **Provocări contra timp** deschide din meniu o rundă de șase întrebări. Două cer formula, două denumirea și două clasa hidrocarburii. Moleculele verificate din constructor și variantele de răspuns se amestecă la fiecare rundă.

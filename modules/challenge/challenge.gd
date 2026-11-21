@@ -1,6 +1,7 @@
 extends VBoxContainer
 
 signal back_requested
+signal round_completed(score: int)
 
 const TimedRound = preload("res://modules/challenge/timed_round.gd")
 const Phase = TimedRound.Phase
@@ -143,8 +144,7 @@ func _sync_clock() -> void:
 func _process(_delta: float) -> void:
 	var now := Time.get_ticks_msec()
 	if round_state.check_timeout(now):
-		_refresh()
-		replay_button.grab_focus()
+		_finish_round()
 		return
 	var seconds := ceili(round_state.time_left_ms(now) / 1000.0)
 	if seconds != int(time_bar.value):
@@ -159,22 +159,28 @@ func _answer(index: int) -> void:
 	if round_state.phase != Phase.QUESTION:
 		return
 	round_state.answer(index, Time.get_ticks_msec())
+	if round_state.phase == Phase.FINISHED:
+		_finish_round()
+		return
 	_refresh()
 	if round_state.phase == Phase.REVIEW:
 		next_button.grab_focus()
 		_reveal_review()
-	elif round_state.phase == Phase.FINISHED:
-		replay_button.grab_focus()
 
 func _advance() -> void:
 	if round_state.phase != Phase.REVIEW:
 		return
 	round_state.advance(Time.get_ticks_msec())
+	if round_state.phase == Phase.FINISHED:
+		_finish_round()
+		return
 	_refresh()
-	if round_state.phase == Phase.QUESTION:
-		choices[0].grab_focus()
-	else:
-		replay_button.grab_focus()
+	choices[0].grab_focus()
+
+func _finish_round() -> void:
+	_refresh()
+	replay_button.grab_focus()
+	round_completed.emit(round_state.score)
 
 func _reveal_review() -> void:
 	await get_tree().process_frame

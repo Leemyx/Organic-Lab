@@ -1,6 +1,7 @@
 extends VBoxContainer
 
 signal back_requested
+signal reaction_completed
 
 const Combustion = preload("res://modules/chemistry_lab/methane_combustion.gd")
 const ReactionDiagram = preload("res://modules/chemistry_lab/reaction_diagram.gd")
@@ -187,6 +188,7 @@ func _verify() -> void:
 		feedback.hide()
 		result.show()
 		_play_reaction()
+		reaction_completed.emit()
 		_reveal(result)
 		return
 	feedback.show()

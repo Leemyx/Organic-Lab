@@ -10,6 +10,7 @@ func _run() -> void:
 	assert(not Sample.matches_clues(0) and Sample.matches_clues(1))
 	assert(not Sample.matches_clues(-1) and not Sample.matches_clues(Sample.CANDIDATES.size()))
 	var scene = load("res://scenes/main.tscn").instantiate()
+	scene.progress.path = ""
 	root.add_child(scene)
 	scene.preferences.path = "user://test_detective_preferences.cfg"
 	scene._set_language(0)

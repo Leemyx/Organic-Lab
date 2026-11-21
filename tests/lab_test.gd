@@ -23,6 +23,7 @@ func _run() -> void:
 		assert(valences == PackedInt32Array([4, 1, 1, 1, 1, 2, 2, 2, 2]))
 
 	var scene = load("res://scenes/main.tscn").instantiate()
+	scene.progress.path = ""
 	root.add_child(scene)
 	var lab: Lab = scene.chemistry_lab
 	scene.preferences.path = "user://test_lab_preferences.cfg"

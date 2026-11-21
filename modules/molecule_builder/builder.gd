@@ -1,5 +1,6 @@
 extends VBoxContainer
 signal back_requested
+signal mission_completed(activity: String)
 const Graph = preload("res://modules/molecule_builder/molecule_graph.gd")
 const Canvas = preload("res://modules/molecule_builder/molecule_canvas.gd")
 const Validator = preload("res://modules/molecule_builder/molecule_validator.gd")
@@ -354,6 +355,7 @@ func verify() -> void:
 			solved[index] = true
 			_update_mission_progress(graph.composition())
 			result_label.text = Words.say("★ Provocare rezolvată!" if first_time else "Corect din nou!") + " " + result.message
+			mission_completed.emit(Validator.TARGETS[index].id)
 		else:
 			result_label.text = result.message + "\n" + Words.say("Provocarea cere %s (%s).") % [Words.say(Validator.TARGETS[index].name), Validator.TARGETS[index].formula]
 	result_label.add_theme_color_override("font_color", success_color if success else Color("ffcf91"))

@@ -4,7 +4,7 @@ Joc educațional offline de chimie organică pentru Android, în limba română,
 
 ## Starea actuală
 
-Etapele 1–7 includ un atelier molecular, șase misiuni ghidate, simularea arderii complete a metanului, un caz de detectiv despre izomeria de catenă și provocări cu cronometru. Atelierul permite construcții cu C, H, O, N și Cl. Planșele, reușitele, reglajele simulării, starea cazului și runda curentă se păstrează în sesiunea de joc.
+Organic Lab include un atelier molecular, șase misiuni ghidate, simularea arderii complete a metanului, un caz de detectiv despre izomeria de catenă și provocări cu cronometru. Atelierul permite construcții cu C, H, O, N și Cl. Stelele și reușitele se salvează local. Planșele și exercițiile în curs se păstrează în sesiunea de joc.
 
 ## Pornire
 
@@ -35,7 +35,7 @@ $env:APPDATA = Join-Path $PWD '.tools\appdata'
 powershell -ExecutionPolicy Bypass -File tests/run_tests.ps1
 ```
 
-Runnerul verifică opt suite și cere mesajul `PASS` de la fiecare. Testul de interacțiune deschide pentru scurt timp o fereastră reală pentru clicuri și emularea atingerilor. Rezultatul final așteptat este `ALL TESTS PASSED`. În utilizarea normală, Godot folosește directoarele obișnuite ale utilizatorului.
+Runnerul verifică nouă suite și cere mesajul `PASS` de la fiecare. Testul de interacțiune deschide pentru scurt timp o fereastră reală pentru clicuri și emularea atingerilor. Rezultatul final așteptat este `ALL TESTS PASSED`. În utilizarea normală, Godot folosește directoarele obișnuite ale utilizatorului.
 
 ## Constructor și provocări
 
@@ -59,6 +59,10 @@ Folosește **−** și **+** pentru a regla coeficienții. Compară bilanțul pe
 ## Provocări contra timp
 
 Apasă **Începe runda** și răspunde la șase întrebări despre formule, denumiri și clase de hidrocarburi. Ai 45 de secunde în total și primești 10 puncte pentru fiecare răspuns corect, până la 60. Cronometrul se oprește cât citești feedbackul, cât ești în meniu sau cât aplicația este suspendată. La final, **Joacă din nou** amestecă întrebările și variantele pentru o rundă nouă.
+
+## Progres
+
+Din **Progres** vezi nivelul, XP-ul, stelele pe activități și cele patru realizări. Fiecare misiune de construcție, simularea și cazul de detectiv acordă câte o stea. La provocările contra timp, pragurile de 20, 40 și 60 de puncte acordă până la trei stele. Se păstrează cel mai bun rezultat. Fiecare stea nouă aduce 25 XP, iar fiecare 75 XP aduce un nivel.
 
 ## Aspect și limbă
 

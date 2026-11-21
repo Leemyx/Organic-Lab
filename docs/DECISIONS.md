@@ -1,5 +1,10 @@
 # Decizii arhitecturale
 
+## Etapa 8 — 2026-11-21
+
+- Modulele semnalează finalizarea activităților. `PlayerProgress` salvează cel mai bun număr de stele prin identificatori stabili. XP-ul, nivelurile și realizările se recalculează din stele la încărcare.
+- `user://progress.cfg` are o versiune de format și se înlocuiește după scrierea completă a fișierului temporar. Salvarea este independentă de preferințe și de starea exercițiului în curs.
+
 ## Etapa 7 — 2026-11-21
 
 - Modelul rundei primește timpul monoton de la interfață și verifică termenul chiar la acceptarea răspunsului. Bugetul de 45 de secunde se consumă cât întrebarea așteaptă un răspuns și se păstrează la feedback, navigare sau suspendarea aplicației.

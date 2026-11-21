@@ -8,6 +8,8 @@ const Builder = preload("res://modules/molecule_builder/builder.gd")
 const ChemistryLab = preload("res://modules/chemistry_lab/chemistry_lab.gd")
 const Detective = preload("res://modules/detective/detective.gd")
 const Challenge = preload("res://modules/challenge/challenge.gd")
+const Progress = preload("res://scripts/data/player_progress.gd")
+const ProgressPage = preload("res://scripts/ui/progress_page.gd")
 const MoleculeArt = preload("res://scripts/ui/molecule_art.gd")
 const Words = preload("res://scripts/data/words.gd")
 var background: ColorRect
@@ -19,6 +21,9 @@ var chemistry_lab: ChemistryLab
 var detective: Detective
 var challenge: Challenge
 var preferences = Preferences.new()
+var progress := Progress.new()
+var progress_page: ProgressPage
+var progress_button: Button
 var settings_page: VBoxContainer
 var settings_button: Button
 var motion_toggle: CheckButton
@@ -38,6 +43,7 @@ func _ready() -> void:
 	preferences.load_preferences()
 	Words.install()
 	TranslationServer.set_locale(preferences.locale)
+	progress.load_progress()
 	background = ColorRect.new()
 	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -65,21 +71,31 @@ func _ready() -> void:
 	_build_home()
 	_build_settings()
 	builder = Builder.new()
+	builder.solved = progress.solved_missions()
 	builder.hide()
 	builder.back_requested.connect(show_home)
+	builder.mission_completed.connect(_record_activity.bind(1))
 	content.add_child(builder)
 	chemistry_lab = ChemistryLab.new()
 	chemistry_lab.hide()
 	chemistry_lab.back_requested.connect(show_home)
+	chemistry_lab.reaction_completed.connect(_record_activity.bind(Progress.LAB, 1))
 	content.add_child(chemistry_lab)
 	detective = Detective.new()
 	detective.hide()
 	detective.back_requested.connect(show_home)
+	detective.case_completed.connect(_record_activity.bind(Progress.DETECTIVE, 1))
 	content.add_child(detective)
 	challenge = Challenge.new()
 	challenge.hide()
 	challenge.back_requested.connect(show_home)
+	challenge.round_completed.connect(_record_timed)
 	content.add_child(challenge)
+	progress_page = ProgressPage.new()
+	progress_page.hide()
+	progress_page.back_requested.connect(show_home)
+	content.add_child(progress_page)
+	_refresh_progress()
 	current_page = home
 	_apply_text_size()
 	_apply_palette()
@@ -145,6 +161,10 @@ func _build_home() -> void:
 		entry.pressed.connect(show_module.bind(index))
 		home.add_child(entry)
 		module_buttons.append(entry)
+	progress_button = _button("")
+	progress_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	progress_button.pressed.connect(show_progress)
+	home.add_child(progress_button)
 
 func _label(value: String, font_size: int, color: Color = LabTheme.INK) -> Label:
 	var label := Label.new()
@@ -251,6 +271,7 @@ func _set_language(index: int) -> void:
 	builder.refresh_language()
 	detective.refresh_language()
 	challenge.refresh_language()
+	_refresh_progress()
 	_save_preferences()
 
 func _apply_motion() -> void:
@@ -282,6 +303,19 @@ func _apply_text_size() -> void:
 		detective.apply_text_size(preferences.large_text)
 	if is_instance_valid(challenge):
 		challenge.apply_text_size(preferences.large_text)
+	if is_instance_valid(progress_page):
+		progress_page.apply_text_size(preferences.large_text)
+
+func _record_activity(activity: String, stars: int) -> void:
+	progress.record(activity, stars)
+	_refresh_progress()
+
+func _record_timed(score: int) -> void:
+	_record_activity(Progress.TIMED, floori(score / 20.0))
+
+func _refresh_progress() -> void:
+	progress_button.text = Words.say("Progres · Nivel %d") % progress.level()
+	progress_page.refresh(progress)
 
 func _save_preferences() -> void:
 	var result: Error = preferences.save_preferences()
@@ -290,11 +324,11 @@ func _save_preferences() -> void:
 func _navigate(page: Control) -> void:
 	if transition and transition.is_running():
 		transition.kill()
-	for screen in [home, settings_page, builder, chemistry_lab, detective, challenge]:
+	for screen in [home, settings_page, builder, chemistry_lab, detective, challenge, progress_page]:
 		screen.hide()
 		screen.modulate.a = 1.0
 	current_page = page
-	scroller.follow_focus = page == detective or page == challenge
+	scroller.follow_focus = page == detective or page == challenge or page == progress_page
 	page.show()
 	scroller.scroll_vertical = 0
 	if not preferences.reduced_motion:
@@ -306,6 +340,13 @@ func show_settings() -> void:
 	selected_module = -1
 	_navigate(settings_page)
 	motion_toggle.grab_focus()
+
+func show_progress() -> void:
+	selected_module = -1
+	progress.save_pending()
+	_refresh_progress()
+	_navigate(progress_page)
+	progress_page.back_button.grab_focus()
 
 func show_module(index: int) -> void:
 	if index < 0 or index >= Catalog.MODULES.size():
@@ -335,12 +376,15 @@ func _open_workbench(mission_mode: bool) -> void:
 
 func show_home() -> void:
 	var was_settings := current_page == settings_page
+	var was_progress := current_page == progress_page
 	_navigate(home)
 	if selected_module >= 0:
 		module_buttons[selected_module].grab_focus()
 	selected_module = -1
 	if was_settings:
 		settings_button.grab_focus()
+	elif was_progress:
+		progress_button.grab_focus()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel") and current_page != home:
@@ -352,7 +396,11 @@ func _notification(what: int) -> void:
 		if is_instance_valid(current_page) and current_page != home:
 			show_home()
 		else:
+			progress.save_pending()
 			get_tree().quit()
 	elif what == NOTIFICATION_WM_CLOSE_REQUEST:
+		progress.save_pending()
 		get_tree().quit()
+	elif what == NOTIFICATION_APPLICATION_PAUSED:
+		progress.save_pending()
 

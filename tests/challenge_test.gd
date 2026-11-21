@@ -52,6 +52,7 @@ func _test_round() -> void:
 func _run() -> void:
 	_test_round()
 	var scene = load("res://scenes/main.tscn").instantiate()
+	scene.progress.path = ""
 	root.add_child(scene)
 	scene.preferences.path = "user://test_challenge_preferences.cfg"
 	scene._set_language(0)

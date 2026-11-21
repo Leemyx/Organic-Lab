@@ -5,6 +5,7 @@ func _initialize() -> void:
 
 func _capture() -> void:
 	var scene = load("res://scenes/main.tscn").instantiate()
+	scene.progress.path = ""
 	root.add_child(scene)
 	if "--small" in OS.get_cmdline_user_args():
 		root.size = Vector2i(360, 640)

@@ -5,6 +5,7 @@ func _initialize() -> void:
 
 func _capture() -> void:
 	var scene = load("res://scenes/main.tscn").instantiate()
+	scene.progress.path = ""
 	root.add_child(scene)
 	var args := OS.get_cmdline_user_args()
 	var small := "--small" in args

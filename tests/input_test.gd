@@ -21,6 +21,7 @@ func click_at(point: Vector2) -> void:
 
 func _run() -> void:
 	var scene = load("res://scenes/main.tscn").instantiate()
+	scene.progress.path = ""
 	root.add_child(scene)
 	scene.preferences.reduced_motion = true
 	scene.show_module(0)

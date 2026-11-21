@@ -64,6 +64,7 @@ func _run() -> void:
 		ammonia.add_atom("H", Vector2(i, 0.2), 0)
 	check(ammonia.add_atom("H", Vector2.ONE, 0) == -1 and Validator.evaluate(ammonia).valid, "Neutral nitrogen accepts three bonds and rejects a fourth")
 	var scene = load("res://scenes/main.tscn").instantiate()
+	scene.progress.path = ""
 	root.add_child(scene)
 	scene.preferences.reduced_motion = true
 	scene.show_module(0)

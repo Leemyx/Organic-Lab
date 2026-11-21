@@ -1,6 +1,7 @@
 extends VBoxContainer
 
 signal back_requested
+signal case_completed
 
 const Sample = preload("res://modules/detective/unknown_sample.gd")
 const LabTheme = preload("res://scripts/ui/lab_theme.gd")
@@ -111,6 +112,7 @@ func _verify() -> void:
 	feedback.show()
 	if solved:
 		restart_button.grab_focus()
+		case_completed.emit()
 	_reveal(feedback)
 
 func _restart() -> void:
