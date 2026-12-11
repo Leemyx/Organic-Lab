@@ -2,6 +2,8 @@ extends VBoxContainer
 signal back_requested
 signal mission_completed(activity: String)
 signal answer_checked(correct: bool)
+signal board_changed(id: String, state: Dictionary)
+signal board_opened(id: String)
 const Graph = preload("res://modules/molecule_builder/molecule_graph.gd")
 const Canvas = preload("res://modules/molecule_builder/molecule_canvas.gd")
 const Validator = preload("res://modules/molecule_builder/molecule_validator.gd")
@@ -15,6 +17,7 @@ var solved: Dictionary = {}
 var verify_button: Button
 var sandbox = Graph.new()
 var graph = sandbox
+var saved_boards: Dictionary = {}
 var mission_boards: Dictionary = {}
 var mission_starts: Dictionary = {}
 var board_views: Dictionary = {}
@@ -34,6 +37,7 @@ var inventory: Label
 var undo_button: Button
 var redo_button: Button
 var clear_button: Button
+var delete_selected: Button
 var tools: Dictionary = {}
 var large_text := false
 var labels: Dictionary = {}
@@ -81,13 +85,28 @@ func _ready() -> void:
 	mission_panel.hide()
 
 	canvas = Canvas.new()
+	sandbox.load_snapshot(saved_boards.get("sandbox"))
 	canvas.graph = graph
 	canvas.feedback.connect(_feedback)
 	var group := ButtonGroup.new()
 	_build_view_controls(group)
 	add_child(canvas)
+	delete_selected = _button("Șterge atomul selectat")
+	delete_selected.tooltip_text = "Selectează un atom de pe planșă pentru a-l șterge."
+	delete_selected.disabled = true
+	delete_selected.pressed.connect(func(): graph.remove_atom(canvas.selected))
+	canvas.selection_changed.connect(func(id: int): delete_selected.disabled = id < 0)
+	add_child(delete_selected)
+	verify_button = _button("Verifică structura")
+	LabTheme.accent(verify_button)
+	verify_button.pressed.connect(verify)
+	add_child(verify_button)
+	result_label = _label("", 16)
+	result_label.hide()
+	add_child(result_label)
 	_add_tool_row(group, [["C", "C"], ["H", "H"], ["O", "O"], ["N", "N"], ["Cl", "Cl"]])
-	_add_tool_row(group, [["1", "Simplă"], ["2", "Dublă"], ["3", "Triplă"], ["erase", "Șterge"]])
+	_add_tool_row(group, [["1", "Simplă"], ["2", "Dublă"], ["3", "Triplă"], ["erase", "Gumă"]])
+	tools.erase.tooltip_text = "Atinge un atom sau mijlocul unei legături pentru ștergere."
 	tools["1"].tooltip_text = "Legătură simplă"
 	tools["2"].tooltip_text = "Legătură dublă"
 	tools["3"].tooltip_text = "Legătură triplă"
@@ -100,13 +119,6 @@ func _ready() -> void:
 	message = _label("Alege un element și atinge planșa.", 13, LabTheme.MUTED)
 	message.custom_minimum_size.y = 38
 	add_child(message)
-	verify_button = _button("Verifică structura")
-	LabTheme.accent(verify_button)
-	verify_button.pressed.connect(verify)
-	add_child(verify_button)
-	result_label = _label("", 16)
-	result_label.hide()
-	add_child(result_label)
 	inventory = _label("", 13, LabTheme.VIOLET)
 	add_child(inventory)
 	rewards_label = _label("", 13, LabTheme.VIOLET)
@@ -134,7 +146,7 @@ func _ready() -> void:
 		if open:
 			_reveal(challenge_hint)
 	)
-	graph.changed.connect(_refresh)
+	graph.changed.connect(_on_graph_changed)
 	show_sandbox()
 	apply_text_size(large_text)
 
@@ -279,28 +291,49 @@ func show_sandbox() -> void:
 func show_missions() -> void:
 	_open_mission(maxi(0, challenge_picker.selected))
 
+func board_id() -> String:
+	return "sandbox" if active_mission < 0 else Validator.TARGETS[active_mission].id
+
+func open_board(id: String) -> void:
+	for index in Validator.TARGETS.size():
+		if Validator.TARGETS[index].id == id:
+			_open_mission(index)
+			return
+	show_sandbox()
+
+func _on_graph_changed() -> void:
+	_refresh()
+	board_changed.emit(board_id(), graph.snapshot())
+
 func _open_mission(index: int) -> void:
 	if not mission_boards.has(index):
 		var board := Graph.new()
 		var target := Validator.TARGETS[index]
 		for atom in int(target.carbon):
-			var x := 0.5 if target.carbon == 1 else lerpf(0.15, 0.85, float(atom) / (target.carbon - 1))
-			board.add_atom("C", Vector2(x, 0.5))
+			var position := Vector2(0.5, 0.5)
+			if target.get("sample", -1) == 3:
+				position += Vector2.from_angle(PI * 0.25 + atom * PI * 0.5) * 0.33
+			elif target.get("sample", -1) == 2 and atom == 3:
+				position = Vector2(0.46, 0.24)
+			elif target.carbon > 1:
+				position.x = lerpf(0.17, 0.83, float(atom) / (2 if target.get("sample", -1) == 2 else target.carbon - 1))
+			board.add_atom("C", position)
 		for bond_index in target.starter.size():
 			board.set_bond(bond_index, bond_index + 1, target.starter[bond_index])
 		board.history.clear()
 		board.last_message = target.hint
 		mission_boards[index] = board
 		mission_starts[index] = board.snapshot()
+		board.load_snapshot(saved_boards.get(target.id))
 	challenge_picker.select(index)
 	_switch_board(mission_boards[index], index)
 
 func _switch_board(board: RefCounted, index: int) -> void:
 	if graph != board:
 		board_views[active_mission] = Vector3(canvas.center_world.x, canvas.center_world.y, canvas.zoom)
-		graph.changed.disconnect(_refresh)
+		graph.changed.disconnect(_on_graph_changed)
 		graph = board
-		graph.changed.connect(_refresh)
+		graph.changed.connect(_on_graph_changed)
 		canvas.bind_graph(board)
 		if board_views.has(index):
 			var view: Vector3 = board_views[index]
@@ -315,6 +348,7 @@ func _switch_board(board: RefCounted, index: int) -> void:
 	_refresh()
 	_update_zoom()
 	fit_board(available_height)
+	board_opened.emit(board_id())
 
 func _update_board_text() -> void:
 	var in_mission := active_mission >= 0
@@ -362,7 +396,11 @@ func verify() -> void:
 			result_label.text = Words.say("★ Provocare rezolvată!" if first_time else "Corect din nou!") + " " + result.message
 			mission_completed.emit(Validator.TARGETS[index].id)
 		else:
-			result_label.text = result.message + "\n" + Words.say("Provocarea cere %s (%s).") % [Words.say(Validator.TARGETS[index].name), Validator.TARGETS[index].formula]
+			var target := Validator.TARGETS[index]
+			var guidance := Words.say("Provocarea cere %s (%s).") % [Words.say(target.name), target.formula]
+			if result.formula == target.formula and target.has("sample"):
+				guidance = Words.say("Formula este corectă. %s") % Words.say(target.goal)
+			result_label.text = result.message + "\n" + guidance
 	result_label.theme_type_variation = &"AccentLabel" if success else &"WarningLabel"
 	result_label.show()
 	_stop_result_animation()
@@ -394,4 +432,4 @@ func fit_board(viewport_height: float) -> void:
 	if active_mission < 0:
 		canvas.custom_minimum_size.y = clampf(viewport_height * 0.46, 235, 460)
 	else:
-		canvas.custom_minimum_size.y = clampf(viewport_height * 0.34, 190, 395)
+		canvas.custom_minimum_size.y = clampf(viewport_height * 0.32, 164, 395)

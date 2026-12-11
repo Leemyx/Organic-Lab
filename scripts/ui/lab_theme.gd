@@ -5,6 +5,7 @@ const INK := Color("f5f2ff")
 const MUTED := Color("b5b1cb")
 const CYAN := Color("a9f8df")
 const VIOLET := Color("c6b4ff")
+const WEB_SYMBOLS = preload("res://assets/fonts/DejaVuSans.ttf")
 const PALETTES := {
 	"amethyst": {"name": "Ametist", "background": Color("100d18"), "surface": Color("211d33"), "board": Color("18142a"), "border": Color("493964"), "primary": Color("a9f8df"), "highlight": Color("c6b4ff")},
 	"ocean": {"name": "Ocean", "background": Color("091724"), "surface": Color("102b42"), "board": Color("0b2034"), "border": Color("2e5571"), "primary": Color("79defb"), "highlight": Color("a8d3ff")},
@@ -32,6 +33,28 @@ const PALETTES := {
 		"background": Color("f4f1e9"), "surface": Color("fffdf7"), "board": Color("e9f0ea"), "border": Color("aebeaf"),
 		"primary": Color("156553"), "highlight": Color("374e7b"), "action": Color("145d4c"),
 		"ink": Color("192d31"), "muted": Color("4e6266"), "disabled": Color("586b66"), "warning": Color("8b4a18"),
+	},
+	"spectrum": {
+		"name": "Spectru", "motif": "spectrum", "hero": "chromatogram", "radius": 18,
+		"background": Color("111025"), "surface": Color("251e40"), "board": Color("19162e"), "border": Color("55477f"),
+		"primary": Color("ffd28d"), "highlight": Color("c7aaff"), "ink": Color("fff7ef"), "muted": Color("cec1e2"),
+	},
+	"patina": {
+		"name": "Patină de cupru", "motif": "rings", "hero": "benzene", "radius": 14,
+		"background": Color("101e1a"), "surface": Color("20342b"), "board": Color("182d25"), "border": Color("4c6152"),
+		"primary": Color("94ebc8"), "highlight": Color("efbb95"), "ink": Color("f1f8e9"), "muted": Color("b2cbbd"),
+	},
+	"porcelain": {
+		"name": "Porțelan", "motif": "paper", "hero": "glassware", "radius": 24, "light": true,
+		"background": Color("f7efe9"), "surface": Color("fffaf7"), "board": Color("f5e4e5"), "border": Color("cfadae"),
+		"primary": Color("823c58"), "highlight": Color("8b5041"), "ink": Color("392832"), "muted": Color("6d505a"),
+		"disabled": Color("725962"), "warning": Color("923d33"),
+	},
+	"arctic": {
+		"name": "Arctic", "motif": "facets", "hero": "carbon_dioxide", "radius": 13, "light": true,
+		"background": Color("edf5fc"), "surface": Color("fcfeff"), "board": Color("dcebf6"), "border": Color("aabed2"),
+		"primary": Color("205d87"), "highlight": Color("465d98"), "ink": Color("1b2f49"), "muted": Color("4c6076"),
+		"disabled": Color("546782"), "warning": Color("864b1d"),
 	},
 }
 
@@ -62,10 +85,15 @@ static func label_color(label: Label, color: Color) -> void:
 
 static func create(palette: Dictionary = PALETTES.amethyst) -> Theme:
 	var result := Theme.new()
+	if OS.has_feature("web"):
+		var font := FontVariation.new()
+		font.base_font = ThemeDB.fallback_font
+		font.fallbacks = [WEB_SYMBOLS]
+		result.default_font = font
 	var ink: Color = palette.get("ink", INK)
 	var muted: Color = palette.get("muted", MUTED)
 	var disabled: Color = palette.get("disabled", Color("87829a"))
-	var radius: int = palette.get("radius", 20)
+	var radius: int = 12
 	var button_fill: Color = palette.get("action", palette.primary)
 	var button_text: Color = Color.WHITE if palette.get("light", false) else palette.background
 	result.default_font_size = 16
@@ -103,10 +131,12 @@ static func create(palette: Dictionary = PALETTES.amethyst) -> Theme:
 	for state in styles:
 		result.set_stylebox(state, "Button", styles[state])
 		var card: StyleBoxFlat = styles[state].duplicate()
+		card.border_width_left = 4
+		card.border_color = palette.primary
 		card.set_content_margin_all(0)
 		result.set_stylebox(state, "HomeCard", card)
 		var lead: StyleBoxFlat = card.duplicate()
-		lead.bg_color = lead.bg_color.lerp(palette.primary, 0.10)
+		lead.bg_color = lead.bg_color.lerp(palette.primary, 0.18)
 		lead.border_color = lead.border_color.lerp(palette.primary, 0.42)
 		result.set_stylebox(state, "LeadCard", lead)
 		var compact: StyleBoxFlat = styles[state].duplicate()
@@ -132,7 +162,7 @@ static func create(palette: Dictionary = PALETTES.amethyst) -> Theme:
 		result.set_color(key, "PrimaryButton", button_text)
 	result.set_type_variation("MissionPanel", "PanelContainer")
 	var mission := panel(palette.surface, palette.border, radius)
-	mission.set_content_margin_all(10)
+	mission.set_content_margin_all(18)
 	result.set_stylebox("panel", "MissionPanel", mission)
 	result.set_color("primary", "LabGlyph", palette.primary)
 	result.set_color("highlight", "LabGlyph", palette.highlight)
@@ -152,3 +182,4 @@ static func create(palette: Dictionary = PALETTES.amethyst) -> Theme:
 		bar.set_border_width_all(0)
 		result.set_stylebox(key, "ProgressBar", bar)
 	return result
+

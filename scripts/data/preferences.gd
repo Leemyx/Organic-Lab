@@ -1,9 +1,14 @@
 extends RefCounted
 ## Appearance, language and accessibility. Game progress is separate.
 const LOCALES := ["ro", "en", "ru"]
-const PALETTES := ["amethyst", "ocean", "amber", "science_lab", "neon_chemistry", "dark_mode", "light_academic"]
+const PALETTES := ["amethyst", "ocean", "amber", "science_lab", "neon_chemistry", "dark_mode", "light_academic", "spectrum", "patina", "porcelain", "arctic"]
 const DEFAULT_PALETTE := "science_lab"
-const HOME_ANIMATIONS := {"atom": "Atom orbitant", "molecule": "Moleculă de etenă", "glassware": "Sticlărie"}
+const HOME_ANIMATIONS := {
+	"atom": "Atom orbitant", "molecule": "Moleculă de etenă", "glassware": "Sticlărie",
+	"methane": "Metan tetraedric", "carbon_dioxide": "Dioxid de carbon", "benzene": "Inel de benzen",
+	"chromatogram": "Cromatografie", "water": "Apă (H₂O)", "ammonia": "Amoniac (NH₃)",
+	"theme": "După temă",
+}
 const DEFAULT_HOME_ANIMATION := "atom"
 var reduced_motion := false
 var large_text := false

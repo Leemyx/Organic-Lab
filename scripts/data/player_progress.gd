@@ -7,6 +7,7 @@ const XP_PER_LEVEL := 75
 const SCHEMA_VERSION := 1
 const LAB := "methane_combustion"
 const DETECTIVE := "unknown_sample"
+const DOSSIER := "c4h8_dossier"
 const TIMED := "timed_round"
 
 var path := "user://progress.cfg"
@@ -82,7 +83,7 @@ func solved_missions() -> Dictionary:
 static func max_stars(activity: String) -> int:
 	if activity == TIMED:
 		return 3
-	if activity == LAB or activity == DETECTIVE:
+	if activity == LAB or activity == DETECTIVE or activity == DOSSIER:
 		return 1
 	for target in Validator.TARGETS:
 		if target.id == activity:

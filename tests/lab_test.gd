@@ -31,6 +31,9 @@ func _run() -> void:
 	scene._set_motion(false)
 	scene.module_buttons[scene.Catalog.LAB_INDEX].pressed.emit()
 	assert(lab.visible and not scene.home.visible)
+	assert(lab.intro.visible and not lab.simulation.visible and not lab.quiz.visible)
+	lab.simulate_button.pressed.emit()
+	assert(lab.simulation.visible and not lab.quiz_button.is_visible_in_tree())
 	assert(lab.decrease_buttons[0].disabled and lab.atom_labels[2].text == "O  2 ≠ 3")
 	lab.verify_button.pressed.emit()
 	assert(lab.feedback.visible and not lab.result.visible)
@@ -77,6 +80,32 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 	assert(lab.size.x <= 312)
+	lab.decrease_buttons[0].pressed.emit()
+	lab.verify_button.pressed.emit()
+	lab.quiz_button.pressed.emit()
+	var quiz := lab.quiz
+	assert(quiz.is_visible_in_tree() and quiz.next_button.disabled)
+	for target_score in [6, 0, 9]:
+		for index in quiz.QUESTIONS.size():
+			var item: Dictionary = quiz.QUESTIONS[index]
+			var answer: int = item.correct if index < target_score else (item.correct + 1) % 3
+			quiz.choices[answer].pressed.emit()
+			if index == 1:
+				scene.show_home()
+				scene._set_language(0)
+				scene.show_module(scene.Catalog.LAB_INDEX)
+				assert(quiz.selected == answer and quiz.answers.size() == 1)
+			assert(not quiz.result.visible)
+			quiz.next_button.pressed.emit()
+		assert(quiz.grade_label.text == "Nota %d/10" % (1 + target_score))
+		assert(quiz.corrections.visible == (target_score < 9))
+		assert(quiz.result.is_visible_in_tree() and not quiz.play.visible)
+		if target_score < 9:
+			assert("Răspuns corect" in quiz.corrections.text)
+			quiz.restart()
+			assert(quiz.next_button.disabled and quiz.answers.is_empty())
+	quiz.restart_lesson.emit()
+	assert(lab.intro.visible and lab.coefficients == Combustion.INITIAL and quiz.answers.is_empty())
 	DirAccess.remove_absolute(scene.preferences.path)
 	print("PASS: methane stoichiometry, balance feedback, diagram phases, reset, navigation and accessibility")
 	quit()

@@ -6,12 +6,13 @@ const QUESTION_COUNT := 6
 const ROUND_SECONDS := 45
 const POINTS_PER_ANSWER := 10
 const QUESTION_TYPES := ["formula", "name", "family"]
-const FAMILIES := ["alcan", "alchenă", "alchină"]
+const FAMILIES := ["alcan", "alchenă", "alchină", "cicloalcan"]
 
 enum Phase { READY, QUESTION, REVIEW, FINISHED }
 
 var phase := Phase.READY
 var questions: Array[Dictionary] = []
+var missed: Array[Dictionary] = []
 var question_index := 0
 var selected_answer := -1
 var score := 0
@@ -23,6 +24,7 @@ func start(now_ms: int) -> void:
 	var targets := Validator.TARGETS.duplicate()
 	targets.shuffle()
 	questions.clear()
+	missed.clear()
 	for index in QUESTION_COUNT:
 		questions.append(_make_question(targets[index], QUESTION_TYPES[index % QUESTION_TYPES.size()]))
 	question_index = 0
@@ -52,6 +54,8 @@ func check_timeout(now_ms: int) -> bool:
 	if phase != Phase.QUESTION or time_left_ms(now_ms) > 0:
 		return false
 	pause(now_ms)
+	for index in range(question_index, questions.size()):
+		missed.append(questions[index])
 	expired = true
 	phase = Phase.FINISHED
 	return true
@@ -66,6 +70,8 @@ func answer(option: int, now_ms: int) -> void:
 	selected_answer = option
 	if option == question.correct:
 		score += POINTS_PER_ANSWER
+	else:
+		missed.append(question)
 	phase = Phase.REVIEW
 
 func advance(now_ms: int) -> void:

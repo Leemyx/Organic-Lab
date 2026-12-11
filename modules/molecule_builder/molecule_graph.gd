@@ -23,6 +23,48 @@ var last_message: String:
 func snapshot() -> Dictionary:
 	return {"atoms": atoms.duplicate(true), "bonds": bonds.duplicate(true), "next_id": next_id}
 
+func load_snapshot(value: Variant) -> bool:
+	if value is not Dictionary:
+		return false
+	var saved_atoms: Variant = value.get("atoms")
+	var saved_bonds: Variant = value.get("bonds")
+	var saved_next: Variant = value.get("next_id")
+	if saved_atoms is not Dictionary or saved_bonds is not Array or saved_next is not int:
+		return false
+	if saved_atoms.size() > MAX_ATOMS or saved_bonds.size() > MAX_ATOMS * 2 or saved_next < 0:
+		return false
+	var valences := {}
+	for id in saved_atoms:
+		var atom: Variant = saved_atoms[id]
+		if id is not int or id < 0 or id >= saved_next or atom is not Dictionary:
+			return false
+		if not VALENCE.has(atom.get("element")) or atom.get("position") is not Vector2 or not atom.position.is_finite():
+			return false
+		valences[id] = 0
+	var seen := {}
+	for bond in saved_bonds:
+		if bond is not Dictionary:
+			return false
+		var a: Variant = bond.get("a")
+		var b: Variant = bond.get("b")
+		var order: Variant = bond.get("order")
+		if a is not int or b is not int or a == b or not saved_atoms.has(a) or not saved_atoms.has(b):
+			return false
+		if order is not int or order < 1 or order > 3:
+			return false
+		var pair := [mini(a, b), maxi(a, b)]
+		if seen.has(pair):
+			return false
+		seen[pair] = true
+		for id in [a, b]:
+			valences[id] += order
+			if valences[id] > VALENCE[saved_atoms[id].element]:
+				return false
+	history.clear()
+	redo_history.clear()
+	_restore(value.duplicate(true), "")
+	return true
+
 func _remember() -> void:
 	redo_history.clear()
 	history.append(snapshot())

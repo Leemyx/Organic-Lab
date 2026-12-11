@@ -7,7 +7,7 @@ const LabTheme = preload("res://scripts/ui/lab_theme.gd")
 const Words = preload("res://scripts/data/words.gd")
 const ACHIEVEMENTS := [
 	["Prima stea", "Câștigă prima stea într-o activitate."],
-	["Constructor organic", "Rezolvă toate misiunile de construcție."],
+	["Constructor organic", "Rezolvă cele șase misiuni de bază."],
 	["Investigator", "Rezolvă simularea și cazul de detectiv."],
 	["Rundă perfectă", "Obține 60 de puncte într-o rundă contra timp."],
 ]
@@ -20,6 +20,7 @@ var next_level: Label
 var mission_stars: Label
 var laboratory_stars: Label
 var detective_stars: Label
+var dossier_stars: Label
 var timed_stars: Label
 var save_status: Label
 var achievement_labels: Array[Label] = []
@@ -47,25 +48,29 @@ func _ready() -> void:
 	next_level = _label(summary, "", 14, LabTheme.MUTED)
 
 	var activities := _panel()
-	mission_stars = _label(activities, "", 16)
+	_label(activities, "Activități", 20, LabTheme.CYAN)
 	laboratory_stars = _label(activities, "", 16)
+	mission_stars = _label(activities, "", 16)
 	detective_stars = _label(activities, "", 16)
+	dossier_stars = _label(activities, "", 16)
 	timed_stars = _label(activities, "", 16)
 
-	_label(self, "Realizări", 21)
+	var awards := _panel()
+	_label(awards, "Realizări", 20, LabTheme.CYAN)
 	for achievement in ACHIEVEMENTS:
-		var card := _panel()
-		achievement_labels.append(_label(card, "", 17, LabTheme.VIOLET))
-		_label(card, achievement[1], 15, LabTheme.MUTED)
+		awards.add_child(HSeparator.new())
+		achievement_labels.append(_label(awards, "", 17, LabTheme.VIOLET))
+		_label(awards, achievement[1], 15, LabTheme.MUTED)
 	save_status = _label(self, "", 15, LabTheme.MUTED)
 
 func refresh(progress: Progress) -> void:
 	var mission_count: int = Progress.Validator.TARGETS.size()
-	var missions_done := progress.solved_missions().size()
+	var solved := progress.solved_missions()
+	var missions_done := solved.size()
 	var lab := progress.stars_for(Progress.LAB)
 	var detective := progress.stars_for(Progress.DETECTIVE)
 	var timed := progress.stars_for(Progress.TIMED)
-	var maximum_stars := mission_count + 5
+	var maximum_stars := mission_count + 6
 	var maximum_level := 1 + floori(maximum_stars * Progress.XP_PER_STAR / float(Progress.XP_PER_LEVEL))
 	level_label.text = Words.say("Nivel %d · %d XP") % [progress.level(), progress.xp()]
 	stars_label.text = Words.say("%d / %d stele") % [progress.total_stars(), maximum_stars]
@@ -76,8 +81,12 @@ func refresh(progress: Progress) -> void:
 	mission_stars.text = Words.say("Misiuni · %d/%d ★") % [missions_done, mission_count]
 	laboratory_stars.text = Words.say("Laborator interactiv · %d/1 ★") % lab
 	detective_stars.text = Words.say("Detectiv în chimie · %d/1 ★") % detective
+	dossier_stars.text = Words.say("Dosarul C₄H₈ · %d/1 ★") % progress.stars_for(Progress.DOSSIER)
 	timed_stars.text = Words.say("Provocări contra timp · %d/3 ★") % timed
-	var unlocked := [progress.total_stars() > 0, missions_done == mission_count, lab + detective == 2, timed == 3]
+	var core_missions_done := 0
+	for index in Progress.Validator.CORE_MISSION_COUNT:
+		core_missions_done += int(solved.has(index))
+	var unlocked := [progress.total_stars() > 0, core_missions_done == Progress.Validator.CORE_MISSION_COUNT, lab + detective == 2, timed == 3]
 	for index in achievement_labels.size():
 		var name := Words.say(ACHIEVEMENTS[index][0])
 		achievement_labels[index].text = "%s  %s" % ["✓" if unlocked[index] else "○", name]

@@ -18,6 +18,7 @@ func _run() -> void:
 	scene.show_module(scene.Catalog.LAB_INDEX)
 	assert(scene.sound_player.stream == scene.NAVIGATE_SOUND)
 	var lab = scene.chemistry_lab
+	lab.simulate_button.pressed.emit()
 	lab.verify_button.pressed.emit()
 	assert(scene.sound_player.stream == scene.RETRY_SOUND)
 	lab.increase_buttons[1].pressed.emit()

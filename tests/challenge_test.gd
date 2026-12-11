@@ -3,6 +3,7 @@ extends SceneTree
 const Challenge = preload("res://modules/challenge/challenge.gd")
 const TimedRound = Challenge.TimedRound
 const Phase = TimedRound.Phase
+const Words = Challenge.Words
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -41,6 +42,7 @@ func _test_round() -> void:
 	round_state.answer(round_state.current_question().correct, 500001)
 	assert(round_state.phase == Phase.FINISHED and round_state.expired and round_state.score == 10)
 	assert(round_state.time_left_ms(500002) == 0)
+	assert(round_state.missed.size() == 5 and round_state.missed[0] == round_state.questions[0])
 
 	round_state.start(600000)
 	assert(round_state.score == 0 and not round_state.expired and round_state.time_left_ms(600000) == 45000)
@@ -58,6 +60,7 @@ func _run() -> void:
 	scene._set_language(0)
 	scene._set_motion(true)
 	var entry: Button = scene.module_buttons[scene.Catalog.CHALLENGE_INDEX]
+	scene.extras_button.button_pressed = true
 	entry.pressed.emit()
 	var challenge: Challenge = scene.challenge
 	assert(challenge.visible and challenge.intro.visible and not challenge.is_processing())
@@ -100,6 +103,38 @@ func _run() -> void:
 	await process_frame
 	assert(challenge.result.visible and challenge.result_title.tr(challenge.result_title.text) == "Время вышло")
 	assert(challenge.result_score.text == "0 / 60 баллов" and not challenge.is_processing())
+	var completed_scores: Array[int] = []
+	challenge.round_completed.connect(func(score: int): completed_scores.append(score))
+	challenge.practice_button.pressed.emit()
+	assert(challenge.play.visible and challenge.skip_practice_button.visible and not challenge.clock_panel.visible and not challenge.is_processing())
+	var first: Dictionary = challenge.round_state.missed[0]
+	var wrong: int = (first.correct + 1) % challenge.choices.size()
+	challenge.choices[wrong].pressed.emit()
+	assert(challenge.practice_index == 0 and challenge.practice_recovered == 0 and not challenge.review.visible)
+	assert(challenge.practice_hint.visible and Words.say(first.target.structure) in challenge.practice_hint.text)
+	assert(challenge.choices[first.correct].visible and not challenge.choices[first.correct].disabled and challenge.choices[wrong].disabled)
+	challenge.next_button.pressed.emit()
+	assert(challenge.practice_index == 0)
+	scene.show_home()
+	entry.pressed.emit()
+	assert(challenge.practicing and challenge.practice_hint.visible and challenge.choices[wrong].disabled)
+	challenge.choices[first.correct].pressed.emit()
+	assert(challenge.practice_recovered == 1 and challenge.review.visible and not challenge.practice_hint.visible)
+	assert(first.target.formula in challenge.correction.text and not challenge.skip_practice_button.visible)
+	challenge.choices[first.correct].pressed.emit()
+	assert(challenge.practice_recovered == 1)
+	challenge.next_button.pressed.emit()
+	assert(challenge.practice_index == 1 and not challenge.choices[wrong].disabled)
+	challenge.skip_practice_button.pressed.emit()
+	assert(challenge.practice_index == 2 and challenge.practice_recovered == 1)
+	for index in range(2, challenge.round_state.missed.size()):
+		challenge.choices[challenge.round_state.missed[index].correct].pressed.emit()
+		assert(challenge.review.visible)
+		challenge.next_button.pressed.emit()
+	assert(challenge.result.visible and challenge.round_state.score == 0 and completed_scores.is_empty())
+	assert(challenge.practice_summary.visible and challenge.practice_summary.text == Words.say("%d din %d întrebări recuperate") % [5, 6])
+	challenge.replay_button.pressed.emit()
+	assert(challenge.clock_panel.visible and not challenge.practice_hint.visible and not challenge.skip_practice_button.visible)
 	DirAccess.remove_absolute(scene.preferences.path)
 	print("PASS: timed question deck, scoring, deadline boundaries, pause, replay, localization and layout")
 	quit()

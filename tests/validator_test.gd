@@ -40,7 +40,7 @@ func _run() -> void:
 	var disconnected = make_molecule(2, [], [4, 4])
 	check(not Validator.evaluate(disconnected).valid, "Two separate valid methane fragments")
 	var ring = make_molecule(3, [[0, 1, 1], [1, 2, 1], [2, 0, 1]], [2, 2, 2])
-	check(not Validator.evaluate(ring).valid and "ciclică" in Validator.evaluate(ring).message, "Do not classify cyclopropane as alkene")
+	check(Validator.evaluate(ring).valid and Validator.evaluate(ring).family == "cicloalcan", "Classify cyclopropane from connectivity, not just formula")
 	var diene = make_molecule(3, [[0, 1, 2], [1, 2, 2]], [2, 0, 2])
 	check(not Validator.evaluate(diene).valid, "Do not classify diene as alkyne from formula")
 	var hydrogen = Graph.new()

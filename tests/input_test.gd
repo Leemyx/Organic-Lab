@@ -10,6 +10,10 @@ func check(condition: bool, message: String) -> void:
 		push_error(message)
 
 func click_at(point: Vector2) -> void:
+	var move := InputEventMouseMotion.new()
+	move.position = point
+	move.global_position = point
+	root.push_input(move, true)
 	for pressed in [true, false]:
 		var event := InputEventMouseButton.new()
 		event.button_index = MOUSE_BUTTON_LEFT
@@ -25,6 +29,7 @@ func _run() -> void:
 	root.add_child(scene)
 	scene.preferences.sound_enabled = true
 	scene.preferences.reduced_motion = true
+	scene._apply_motion()
 	scene.show_module(0)
 	await process_frame
 	await process_frame
@@ -92,6 +97,8 @@ func _run() -> void:
 	wheel.position = origin + focus
 	wheel.pressed = true
 	root.push_input(wheel, true)
+	wheel.pressed = false
+	root.push_input(wheel, true)
 	await process_frame
 	check(canvas.zoom < 1.0 and canvas.world_to_local(world_anchor).distance_to(focus) < 0.1, "Wheel zoom keeps the pointed world location anchored")
 	var board = scene.builder
@@ -112,12 +119,23 @@ func _run() -> void:
 	check(board.graph.atoms.size() == 5 and board.graph.atoms[4].element == "O" and board.graph.atoms[4].position.x < 0.0, "Build with a new element beyond the original board")
 	canvas.frame_atoms()
 	check(Rect2(Vector2.ZERO, canvas.size).has_point(canvas.atom_position(4)), "Center brings expanded structure back into view")
+	if canvas.selected != 0:
+		await click_at(canvas.global_position + canvas.atom_position(0))
+	check(canvas.selected == 0 and not board.delete_selected.disabled, "Tapping an atom enables direct deletion")
+	var snapshot: Dictionary = board.graph.snapshot()
+	await _click_scrolled(scene.scroller, board.delete_selected)
+	check(not board.graph.atoms.has(0), "Delete removes the selected atom")
+	check(board.delete_selected.disabled, "Deletion clears the selection (selected %d)" % canvas.selected)
+	await _click_scrolled(scene.scroller, board.undo_button)
+	check(board.graph.snapshot() == snapshot, "Undo restores the atom and its bonds")
 	await _test_lab(scene)
 	await _test_detective(scene)
+	await _test_dossier(scene)
+	await _test_atlas(scene)
 	await _test_challenge(scene)
 	scene.sound_player.stop()
 	await create_timer(0.1).timeout
-	print("PASS: viewport input for the builder, methane lab, detective and timed challenges" if failures == 0 else "FAIL: %d" % failures)
+	print("PASS: viewport input for the builder, atlas, labs, investigations and timed challenges" if failures == 0 else "FAIL: %d" % failures)
 	quit(1 if failures else 0)
 
 func _test_lab(scene: Control) -> void:
@@ -134,8 +152,9 @@ func _test_lab(scene: Control) -> void:
 	await click_at(entry.get_global_rect().get_center())
 	var lab = scene.chemistry_lab
 	check(lab.visible, "Lab is openable through the menu in a small viewport")
-	await click_at(lab.increase_buttons[1].get_global_rect().get_center())
-	await click_at(lab.increase_buttons[3].get_global_rect().get_center())
+	await _click_scrolled(scene.scroller, lab.simulate_button)
+	await _click_scrolled(scene.scroller, lab.increase_buttons[1])
+	await _click_scrolled(scene.scroller, lab.increase_buttons[3])
 	scene.scroller.ensure_control_visible(lab.verify_button)
 	await process_frame
 	await process_frame
@@ -143,14 +162,19 @@ func _test_lab(scene: Control) -> void:
 	check(lab.result.visible and lab.diagram.progress == 1.0, "Clicking the steppers and verify runs the lab")
 	check(scene.sound_player.stream == scene.CORRECT_SOUND and scene.sound_player.playing, "Successful viewport input plays the correct sound")
 	await process_frame
-	await click_at(lab.phase_button.get_global_rect().get_center())
+	await _click_scrolled(scene.scroller, lab.phase_button)
 	check(lab.diagram.progress == 0.0, "The result scrolls into view and its compare button works")
+	await _click_scrolled(scene.scroller, lab.quiz_button)
+	await _click_scrolled(scene.scroller, lab.quiz.choices[1])
+	await _click_scrolled(scene.scroller, lab.quiz.next_button)
+	check(lab.quiz.answers == [1], "A quiz answer can be selected and confirmed on a small screen")
 
 func _test_detective(scene: Control) -> void:
 	scene.preferences.large_text = true
 	scene._apply_text_size()
 	scene.show_home()
 	var scroller: ScrollContainer = scene.scroller
+	await _click_scrolled(scroller, scene.extras_button)
 	var entry: Button = scene.module_buttons[scene.Catalog.DETECTIVE_INDEX]
 	await _click_scrolled(scroller, entry)
 	var detective = scene.detective
@@ -168,19 +192,74 @@ func _test_detective(scene: Control) -> void:
 	await _click_scrolled(scroller, detective.restart_button)
 	check(not detective.solved and detective.clue_button.is_visible_in_tree(), "Restart reopens the case")
 
+func _test_dossier(scene: Control) -> void:
+	scene._open_investigation(false)
+	var case_page = scene.investigation
+	for choice in case_page.choices:
+		await _click_scrolled(scene.scroller, choice)
+	await _click_scrolled(scene.scroller, case_page.verify_button)
+	check(case_page.verified, "Case accepts all formula-compatible structures through viewport input")
+	await _click_scrolled(scene.scroller, case_page.advance_button)
+	await _click_scrolled(scene.scroller, case_page.reaction_button)
+	var lab = scene.hydrogenation
+	var diagram = lab.diagram
+	scene.scroller.ensure_control_visible(diagram)
+	await process_frame
+	var points: PackedVector2Array = diagram._points()
+	await click_at(diagram.global_position + points[1].lerp(points[2], 0.5))
+	check(lab.selected == 1, "Tapping a double bond selects it through the scrolling viewport")
+	lab.prediction_picker.select(1)
+	lab.prediction_picker.item_selected.emit(1)
+	await _click_scrolled(scene.scroller, lab.verify_button)
+	check(lab.done and lab.diagram.progress == 1.0, "Hydrogenation verifies and honors reduced motion")
+	scene._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	check(case_page.visible and case_page.step == 1, "Android back returns to the same clue")
+
+func _test_atlas(scene: Control) -> void:
+	scene.show_home()
+	await _click_scrolled(scene.scroller, scene.workshop_button)
+	await _click_scrolled(scene.scroller, scene.atlas_button)
+	var atlas = scene.atlas
+	check(atlas.visible and atlas.size.x <= 312, "Atlas opens through the menu and fits a small viewport")
+	atlas.filter_picker.select(1)
+	atlas.filter_picker.item_selected.emit(1)
+	check(atlas.molecule_picker.item_count == 4, "The C₄H₈ filter lists all four structures from the dossier")
+	atlas.molecule_picker.item_selected.emit(1)
+	check(atlas.selected_id == "but_2_ene", "Selecting the second isomer updates the compound diagram")
+	scene.scroller.ensure_control_visible(atlas.diagram)
+	await process_frame
+	await process_frame
+	var center: Vector2 = atlas.diagram.get_global_rect().get_center()
+	await click_at(center)
+	check(atlas.diagram.selected_order == 2, "Tapping the middle of but-2-ene reads the double bond")
+	await _click_scrolled(scene.scroller, atlas.workshop_button)
+	check(scene.builder.visible and scene.builder.board_id() == "but_2_ene", "Atlas opens the matching editable mission")
+	scene._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	check(atlas.visible and atlas.selected_id == "but_2_ene" and atlas.diagram.selected_order == 2, "Back returns to the same compound and selected bond")
+	check(scene.notebook.last_activity == "board:but_2_ene", "The linked board is available from Continue")
+
 func _click_scrolled(scroller: ScrollContainer, control: Control) -> void:
-	await process_frame
-	await process_frame
-	scroller.ensure_control_visible(control)
-	await RenderingServer.frame_post_draw
-	await click_at(control.get_global_rect().get_center())
+	# Text wrapping can update the scroll range after a page becomes visible.
+	for _attempt in 4:
+		await process_frame
+		scroller.ensure_control_visible(control)
+		await RenderingServer.frame_post_draw
+		var center := control.get_global_rect().get_center()
+		if scroller.get_global_rect().has_point(center):
+			await click_at(center)
+			return
+	check(false, "The requested control did not scroll into view")
 
 func _test_challenge(scene: Control) -> void:
 	scene.show_home()
 	var scroller: ScrollContainer = scene.scroller
-	await _click_scrolled(scroller, scene.module_buttons[scene.Catalog.CHALLENGE_INDEX])
+	await _click_scrolled(scroller, scene.extras_button)
+	var entry: Button = scene.module_buttons[scene.Catalog.CHALLENGE_INDEX]
+	await _click_scrolled(scroller, entry)
 	var challenge = scene.challenge
 	check(challenge.intro.is_visible_in_tree(), "Timed challenges open through the menu")
+	if not challenge.intro.is_visible_in_tree():
+		return
 	seed(36)
 	await _click_scrolled(scroller, challenge.start_button)
 	for index in range(challenge.TimedRound.QUESTION_COUNT):

@@ -31,7 +31,7 @@ func _ready() -> void:
 		padding.add_theme_constant_override("margin_" + edge, 12)
 	add_child(padding)
 	padding.add_child(layout)
-	var arrow := _label("→", 17, LabTheme.VIOLET)
+	var arrow := _label("", 17, LabTheme.VIOLET)
 	arrow.autowrap_mode = TextServer.AUTOWRAP_OFF
 	arrow.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	symbol = Glyph.new()
@@ -57,7 +57,7 @@ func _ready() -> void:
 	words.add_theme_constant_override("separation", 3)
 	layout.add_child(words)
 	headline = _label(heading, 17)
-	subtitle = _label(detail, 13, LabTheme.MUTED)
+	subtitle = _label(detail, 15, LabTheme.MUTED)
 	words.add_child(headline)
 	words.add_child(subtitle)
 	if not tall:
@@ -78,7 +78,7 @@ func refresh_copy() -> void:
 
 func apply_text_size(enlarged: bool) -> void:
 	headline.add_theme_font_size_override("font_size", 20 if enlarged else 17)
-	subtitle.add_theme_font_size_override("font_size", 16 if enlarged else 13)
+	subtitle.add_theme_font_size_override("font_size", 18 if enlarged else 15)
 
 func set_motion(enabled: bool) -> void:
 	motion = enabled
@@ -86,7 +86,7 @@ func set_motion(enabled: bool) -> void:
 		_scale_icon(1.0)
 
 func _fit() -> void:
-	custom_minimum_size.y = maxf(122.0 if tall else 72.0, padding.get_combined_minimum_size().y)
+	custom_minimum_size.y = maxf(150.0 if tall else 92.0, padding.get_combined_minimum_size().y)
 
 func _scale_icon(value: float) -> void:
 	if feedback_tween:
@@ -104,3 +104,4 @@ func _label(value: String, font_size: int, color: Color = LabTheme.INK) -> Label
 	label.add_theme_font_size_override("font_size", font_size)
 	LabTheme.label_color(label, color)
 	return label
+

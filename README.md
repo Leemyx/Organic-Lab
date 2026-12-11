@@ -1,10 +1,10 @@
 # Organic Lab
 
-Joc educațional offline de chimie organică pentru Android, în limba română, destinat clasei a XI-a. Dezvoltarea se face în sesiuni mici și independente.
+Joc educațional de chimie organică pentru clasa a XI-a, cu interfață în română, engleză și rusă. Proiectul include APK pentru Android, export web pentru Safari și un preset iOS pentru export pe Mac.
 
 ## Starea actuală
 
-Organic Lab include un atelier molecular, șase misiuni ghidate, simularea arderii complete a metanului, un caz de detectiv despre izomeria de catenă și provocări cu cronometru. Atelierul permite construcții cu C, H, O, N și Cl. Stelele și reușitele se salvează local. Planșele și exercițiile în curs se păstrează în sesiunea de joc.
+Organic Lab include un atlas molecular, un atelier cu zece misiuni ghidate, două simulări, două cazuri de detectiv și provocări cu cronometru. Atelierul permite construcții cu C, H, O, N și Cl. Stelele, planșele, etapa dosarului și observațiile din caiet se salvează local.
 
 ## Pornire
 
@@ -12,7 +12,7 @@ Organic Lab include un atelier molecular, șase misiuni ghidate, simularea arder
 - Importați `project.godot` în Godot și apăsați **F6** pentru scena principală sau **F5** pentru proiect.
 - Copia portabilă descărcată pentru această sesiune se află în `.tools/godot/`. Nu face parte din sursele distribuite.
 - Din PowerShell, din dosarul proiectului: `& .\.tools\godot\Godot_v4.5-stable_win64.exe --path .`
-- Deschideți **Atelier liber**, **Misiuni**, **Laborator interactiv**, **Detectiv în chimie** sau **Provocări contra timp** din meniu. Butonul de revenire, Escape și butonul Android Înapoi revin la meniu. Derulați în afara planșei pentru a accesa comenzile de jos.
+- Apăsați **Deschide lecția** pentru laboratorul despre metan. În **Molecule** găsiți atlasul, misiunile și atelierul liber. În **Investigații și teste** găsiți dosarul C₄H₈, modul de prezentare, proba necunoscută și provocările contra timp.
 
 ## Structură
 
@@ -35,22 +35,34 @@ $env:APPDATA = Join-Path $PWD '.tools\appdata'
 powershell -ExecutionPolicy Bypass -File tests/run_tests.ps1
 ```
 
-Runnerul verifică zece suite și cere mesajul `PASS` de la fiecare. Testul de interacțiune deschide pentru scurt timp o fereastră reală pentru clicuri și emularea atingerilor. Rezultatul final așteptat este `ALL TESTS PASSED`. În utilizarea normală, Godot folosește directoarele obișnuite ale utilizatorului.
+Runnerul verifică unsprezece suite și cere mesajul `PASS` de la fiecare. Testul de interacțiune deschide pentru scurt timp o fereastră reală pentru clicuri și emularea atingerilor. Rezultatul final așteptat este `ALL TESTS PASSED`. În utilizarea normală, Godot folosește directoarele obișnuite ale utilizatorului.
 
-## Constructor și provocări
+## Dosarul C₄H₈
+
+Deschide dosarul din meniu. Compară patru structuri, verifică ipotezele după fiecare dovadă și folosește atelierul sau simulatorul din interiorul dosarului. În **Caiet de laborator** poți scrie observații în timpul investigației. **Continuă dosarul** sau **Continuă planșa** reiau ultima activitate salvată.
+
+**Mod prezentare** începe investigația de la prima dovadă, cu text mărit și dezvăluire manuală a soluției. În etapa bonus, compari structurile cis/trans și datele experimentale. [Modelul chimic și sursele](docs/CHEMISTRY.md)
+
+## Atlas molecular și atelier
+
+Deschide **Atlas molecular** din meniu, alege un compus și compară formula cu diagrama legăturilor. Apasă **Deschide în atelier** pentru a construi structura într-o misiune ghidată. Butonul Înapoi te duce la aceeași fișă din atlas.
 
 1. În **Atelier liber**, folosiți `−` pentru mai mult spațiu și `+` pentru detalii. Alegeți **Planșă**, apoi trageți pentru a schimba zona de lucru. **Centru** readuce zona cu atomi în cadru. Pe Windows, rotița face zoom la cursor, iar butonul din mijloc deplasează planșa.
 2. Selectați un element și apăsați pe un spațiu liber. Dacă selectați întâi un atom de pe planșă, atomul nou se leagă direct de el. Atingeți din nou atomul selectat pentru a-l deselecta.
 3. Alegeți Simplă, Dublă sau Triplă și apăsați pe doi atomi. Puteți schimba ordinul și atingând mijlocul legăturii existente.
-4. Trageți atomii cât timp este activ un element. Folosiți **Șterge**, **Anulează** sau **Refă** pentru corecții. Golirea atelierului și repornirea unei misiuni sunt reversibile.
+4. Atingeți un atom, apoi **Șterge atomul selectat**. Dispar atomul și legăturile lui. **Anulează** le restaurează împreună. Pentru a șterge o singură legătură, alegeți **Gumă** și atingeți mijlocul legăturii.
 5. În **Misiuni**, fiecare țintă are o planșă separată și un schelet de pornire. La etenă, schimbați legătura simplă C–C în dublă și adăugați doi H la fiecare C. Urmăriți formula și progresul din partea de sus, apoi apăsați **Verifică misiunea**.
 6. În **Atelier liber**, apăsați **Verifică structura** pentru a verifica conectivitatea și valențele. **Indiciu și comenzi** explică uneltele și pașii pentru misiunea aleasă.
 
-Atelierul acceptă până la 120 de atomi și 50 de acțiuni de anulare pentru fiecare planșă. Verificarea folosește valențele tipice ale unui model neutru simplificat. Clasificarea alcan, alchenă sau alchină se aplică doar hidrocarburilor aciclice din domeniul descris în documentația chimică. Planșele și reușitele se păstrează până la închiderea jocului.
+Atelierul acceptă până la 120 de atomi și 50 de acțiuni de anulare pentru fiecare planșă. Verificarea folosește valențele tipice ale unui model neutru simplificat. Misiunile compară conectivitatea atomilor de carbon și ordinul legăturilor. Verificatorul clasifică alcani, alchene, alchine și cicloalcani monociclici în domeniul descris în documentația chimică. Istoricul de anulare aparține sesiunii curente.
 
 ## Laborator interactiv
 
-Folosește **−** și **+** pentru a regla coeficienții. Compară bilanțul pentru C, H și O, apoi apasă **Verifică și simulează**. Când ecuația este echilibrată cu cei mai mici coeficienți întregi, poți compara moleculele reactanților și ale produșilor. **Resetează** pornește din nou exercițiul.
+1. Observă molecula CH₄ și cele patru legături C–H.
+2. Apasă **Echilibrează reacția**. Reglează coeficienții, compară bilanțul pentru C, H și O și apasă **Verifică și simulează**. După echilibrare poți urmări atomii în produși.
+3. Apasă **Începe testul** și răspunde la nouă întrebări grilă, fără cronometru. Primești un punct din oficiu și câte un punct pentru fiecare răspuns corect. La final vezi nota din 10, răspunsurile greșite și explicațiile lor. Poți relua testul sau lecția.
+
+Simularea **Hidrogenarea alchenelor** se deschide din **Dosarul C₄H₈**, la dovada despre reacția cu hidrogenul. Alege legătura dublă și prezice produsul pentru structura investigată.
 
 ## Detectiv în chimie
 
@@ -58,17 +70,17 @@ Folosește **−** și **+** pentru a regla coeficienții. Compară bilanțul pe
 
 ## Provocări contra timp
 
-Apasă **Începe runda** și răspunde la șase întrebări despre formule, denumiri și clase de hidrocarburi. Ai 45 de secunde în total și primești 10 puncte pentru fiecare răspuns corect, până la 60. Cronometrul se oprește cât citești feedbackul, cât ești în meniu sau cât aplicația este suspendată. La final, **Joacă din nou** amestecă întrebările și variantele pentru o rundă nouă.
+Apasă **Începe runda** și răspunde la șase întrebări despre formule, denumiri și clase de hidrocarburi. Ai 45 de secunde în total și primești 10 puncte pentru fiecare răspuns corect, până la 60. Cronometrul se oprește cât citești feedbackul, cât ești în meniu sau cât aplicația este suspendată. La final poți relua întrebările ratate fără cronometru. Citește indiciul când te blochezi, încearcă din nou aceeași întrebare și urmărește câte ai recuperat.
 
 ## Progres
 
-Din **Progres** vezi nivelul, XP-ul, stelele pe activități și cele patru realizări. Fiecare misiune de construcție, simularea și cazul de detectiv acordă câte o stea. La provocările contra timp, pragurile de 20, 40 și 60 de puncte acordă până la trei stele. Se păstrează cel mai bun rezultat. Fiecare stea nouă aduce 25 XP, iar fiecare 75 XP aduce un nivel.
+Din **Progres** vezi nivelul, XP-ul, stelele pe activități și cele patru realizări. Fiecare misiune de construcție, echilibrarea arderii metanului și fiecare caz de detectiv acordă câte o stea. La provocările contra timp, pragurile de 20, 40 și 60 de puncte acordă până la trei stele. Se păstrează cel mai bun rezultat. Fiecare stea nouă aduce 25 XP, iar fiecare 75 XP aduce un nivel.
 
 ## Aspect și limbă
 
-Meniul are carduri dedicate fiecărei activități și un rezumat al progresului. Din **Setări → Aspect**, alegi **Science Lab**, **Neon Chemistry**, **Dark Mode** sau **Light Academic**. Temele **Ametist**, **Ocean** și **Chihlimbar** sunt disponibile în același selector. Tema schimbă fundalul, cardurile și culorile din module.
+Meniul are carduri dedicate fiecărei activități și un rezumat al progresului. **Setări → Aspect → Temă** oferă 11 teme, inclusiv **Spectru**, **Patină de cupru**, **Porțelan** și **Arctic**. Tema schimbă fundalul, cardurile, planșa și accentele din diagrame.
 
-În **Setări → Aspect → Animație în meniu**, alegi atomul orbitant, molecula de etenă sau sticlăria cu bule. Ilustrația plutește pe fundalul meniului, într-o scenă pe întreaga lățime disponibilă. Poți vedea efectul lângă selector. Preferințele de aspect și limbă se aplică pe loc și se păstrează local. **Animații reduse** oprește mișcarea din meniu și din previzualizare și afișează direct stările din simulare și notificările de XP. **Sunete de joc** controlează efectele de navigare și răspuns.
+În **Setări → Aspect → Animație în meniu**, alegi dintre nouă scene, inclusiv apa cu geometrie unghiulară și amoniacul cu geometrie piramidală trigonală. **După temă** asociază automat o scenă paletei alese. La lansare, introducerea durează aproximativ o secundă și poate fi sărită prin atingere. **Animații reduse** afișează introducerea statică, oprește mișcarea din meniu și din previzualizare și afișează direct rezultatele simulărilor.
 
 ## Export Android
 
@@ -80,14 +92,33 @@ Presetul **Android APK** exportă pentru telefoane ARM64, de la Android 7.0, cu 
 
    ```powershell
    New-Item -ItemType Directory -Force builds | Out-Null
-   & .\.tools\godot\Godot_v4.5-stable_win64_console.exe --headless --path . --export-debug 'Android APK' 'builds/organic-lab-scena.apk'
+   & .\.tools\godot\Godot_v4.5-stable_win64_console.exe --headless --path . --export-debug 'Android APK' 'builds/Organic Lab.apk'
    & .\.tools\godot\Godot_v4.5-stable_win64_console.exe --headless --path . --export-debug 'Android AAB' 'builds/organic-lab-test.aab'
    ```
 
 4. Pentru publicare, configurați cheia de încărcare release prin `GODOT_ANDROID_KEYSTORE_RELEASE_PATH`, `GODOT_ANDROID_KEYSTORE_RELEASE_USER` și `GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD`. Rulați același export AAB cu `--export-release` și păstrați cheia în afara repository-ului.
 
-Versiunea Android curentă este `builds/organic-lab-scena.apk`. Pentru un AAB de test, folosiți a doua comandă de mai sus. Înainte de distribuire, verificați pe un telefon fizic atingerile, derularea, butonul Înapoi, marginile sigure, reluarea din fundal și performanța.
+Pentru instalare pe Android, folosiți `builds/Organic Lab.apk`. Exporturile anterioare și arhivele ZIP locale se găsesc în `builds/arhiva/`. Pentru un AAB de test, folosiți a doua comandă de mai sus.
+
+## Export iPhone
+
+1. Pe un Mac, instalați Godot 4.5, șabloanele sale de export și Xcode. În presetul **iOS**, introduceți **App Store Team ID** și confirmați identificatorul rezervat în contul Apple. Presetul generează proiectul Xcode pentru iPhone și configurează iOS 14 ca minim de testat. [Export Godot pentru iOS](https://docs.godotengine.org/en/4.5/tutorials/export/exporting_for_ios.html)
+2. Deschideți proiectul exportat în Xcode, selectați echipa în **Signing & Capabilities** și rulați pe un iPhone. Verificați scena de pornire, zonele sigure, atingerea legăturilor, tastatura caietului și redeschiderea offline. Compatibilitatea efectivă se confirmă pe dispozitivele țintă.
+3. Pentru o beta în clasă, arhivați buildul cu versiunea Xcode și SDK-ul cerute de Apple, încărcați-l în App Store Connect și trimiteți elevilor un link TestFlight după aprobarea testării externe. [Cerințele Apple](https://developer.apple.com/news/upcoming-requirements/) · [Invitații TestFlight](https://developer.apple.com/help/app-store-connect/test-a-beta-version/invite-external-testers/)
+
+## Versiunea pentru Safari
+
+Presetul **Web (Safari)** exportă jocul pentru WebGL 2 și WebAssembly pe un singur fir de execuție, cu manifest de aplicație web. Folosiți șabloanele standard Godot 4.5 și serviți fișierele din același director pe HTTPS. Pentru dezvoltarea locală se poate folosi și adresa de loopback, pe calculatorul care rulează serverul. [Exportul web Godot](https://docs.godotengine.org/en/4.5/tutorials/export/exporting_for_web.html)
+
+```powershell
+New-Item -ItemType Directory -Force builds/organic-lab-safari | Out-Null
+& .\.tools\godot\Godot_v4.5-stable_win64_console.exe --headless --path . --export-release 'Web (Safari)' 'builds/organic-lab-safari/index.html'
+```
+
+Pe iPhone, deschideți adresa HTTPS a fișierului `index.html` în Safari. Din meniul **Partajare**, alegeți **Adăugați la ecranul principal** pentru o pictogramă de lansare. După ce browserul a pus fișierele jocului în cache, aplicația se poate redeschide offline. [Instalarea unei aplicații web pe iPhone](https://support.apple.com/en-az/guide/iphone/iphea86e5236/26/ios/26)
 
 ## Resurse și conținut
 
 Pictograma, diagramele și interfața sunt originale. Fontul implicit este furnizat de Godot. Formulele, regulile și reacția implementată sunt documentate în `docs/CHEMISTRY.md`. Efectele sonore originale sunt oferite sub CC0. [Licența efectelor sonore](assets/audio/LICENSE.md) · [Licența Godot](https://godotengine.org/license/)
+
+Versiunea web include DejaVu Sans pentru indici și săgeți. [Licența fontului](assets/fonts/LICENSE-DejaVu.txt)

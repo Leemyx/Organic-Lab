@@ -1,5 +1,25 @@
 # Progres — Organic Lab
 
+## Export pentru Safari — 2026-11-22
+
+- Presetul **Web (Safari)** exportă proiectul pe un singur fir de execuție cu manifest de aplicație web, memorie cache offline și tastatură virtuală. Arhiva `builds/organic-lab-safari.zip` conține fișierele pentru găzduire HTTPS.
+- Fontul de rezervă DejaVu Sans afișează indicii formulelor și săgețile din interfață în browser.
+- În Chromium la 390×844 au fost verificate pornirea, deschiderea atlasului prin atingere și redeschiderea offline după încărcarea fișierelor în cache. Cele 11 suite Godot au trecut pe Windows. Verificarea în Safari pe un iPhone fizic rămâne deschisă.
+
+## Atlas molecular și versiunea 1.2 — 2026-11-22
+
+- Atlasul are șapte fișe cu diagrame interactive și filtre după clasă sau formula C₄H₈. O moleculă se poate deschide în atelier, iar revenirea păstrează fișa și legătura selectată.
+- Recapitularea fără cronometru oferă un indiciu după o greșeală, permite reîncercarea și numără întrebările recuperate separat de punctajul rundei.
+- Două scene noi ilustrează geometria unghiulară a apei și geometria piramidală trigonală a amoniacului. Selectorul are nouă scene, plus selecția după temă.
+- Cele 11 suite Godot au trecut pe Windows. Testul de interacțiune acoperă filtrarea atlasului, selectarea legăturii duble, intrarea în atelier și revenirea. A fost exportat APK-ul ARM64 `builds/organic-lab-atlas.apk`.
+
+## Dosarul C₄H₈ și versiunea 1.1 — 2026-11-22
+
+- Dosarul leagă patru misiuni de construcție, simulatorul de hidrogenare și verificarea ipotezelor. Bonusul compară datele de hidrogenare și configurațiile cis/trans. **Mod prezentare** dezvăluie explicațiile pas cu pas.
+- Atelierul verifică structura, salvează planșele și afișează comanda de verificare lângă ele. Caietul păstrează local observațiile și etapa curentă. Runda contra timp oferă recapitulare fără cronometru.
+- Introducerea cu metan tetraedric și scenele din meniu respectă mișcarea redusă. Selectorul oferă 11 teme și șapte animații, plus asocierea automată cu tema.
+- Toate cele 11 suite Godot au trecut pe Windows. Au fost inspectate capturi la 360×640 cu text mărit. APK-ul ARM64 din `builds/organic-lab-dosar.apk` are semnătura de debug compatibilă cu versiunea anterioară și alinierea la 16 KB verificate. Testarea pe telefoane fizice rămâne deschisă. Presetul iOS pregătește proiectul pentru Xcode, pe Mac.
+
 ## Scenă deschisă în meniul principal — 2026-11-21
 
 - Ilustrațiile plutesc direct pe fundal, într-o zonă adaptată lățimii meniului. Orbitele atomului se înclină în spațiu, electronii au adâncime, molecula se rotește în perspectivă, iar sticlăria se leagănă ușor.

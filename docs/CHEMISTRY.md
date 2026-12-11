@@ -1,5 +1,15 @@
 # Verificarea conținutului științific
 
+## Geometria din meniul principal
+
+- Scena apei ilustrează geometria unghiulară, cu un unghi H–O–H de aproximativ 104,5°. Scena amoniacului ilustrează geometria piramidală trigonală, cu unghiuri H–N–H de aproximativ 106,7°. Mișcarea rotește modelele schematice în spațiu. [Geometria H₂O, NIST CCCBDB](https://cccbdb.nist.gov/expgeom2x.asp?casno=7732185) · [Geometria NH₃, NIST CCCBDB](https://cccbdb.nist.gov/expgeom2x.asp?casno=7664417)
+
+## Dosarul C₄H₈ și hidrogenarea
+
+- But-1-ena, but-2-ena, 2-metilpropena și ciclobutanul sunt exemple de structuri cu formula C₄H₈. Atelierul recunoaște conectivitatea și ordinele legăturilor indiferent de pozițiile 2D. Valența completă a atomilor de H și conectivitatea impun câte o singură legătură H–C pentru fiecare H din aceste structuri. Modelul compară izomeri de constituție. Configurațiile geometrice ale but-2-enei sunt tratate separat în dosar. [Izomerie de constituție IUPAC](https://goldbook.iupac.org/terms/view/C01285) · [Stereoizomeri cis/trans IUPAC](https://goldbook.iupac.org/terms/view/C01093)
+- Hidrogenarea transformă ordinul legăturii C=C din 2 în 1 și adaugă câte un H fiecărui carbon de la capetele ei. Ambele butene liniare dau butan, iar 2-metilpropena dă 2-metilpropan. Ciclobutanul nu are legătura dublă necesară acestei adiții. Bilanțul alchenelor este C₄H₈ + H₂ → C₄H₁₀. Animația urmărește modificarea legăturilor și conservarea atomilor. [Hidrogenarea alchenelor](https://openstax.org/books/organic-chemistry/pages/8-6-reduction-of-alkenes-hydrogenation)
+- Pentru bonus, aplicația folosește valorile experimentale originale raportate în fază gazoasă la 355 K, rotunjite în interfață la −126, −120 și −116 kJ/mol. Măsurarea virtuală a probei, −116 ± 1 kJ/mol, a fost aleasă pentru exercițiu. Dintre cele trei valori de referință, cea pentru trans-but-2-enă intră în interval. [NIST · but-1-enă](https://webbook.nist.gov/cgi/cbook.cgi?ID=C106989&Mask=8) · [NIST · cis-but-2-enă](https://webbook.nist.gov/cgi/cbook.cgi?ID=C590181&Mask=8) · [NIST · trans-but-2-enă](https://webbook.nist.gov/cgi/cbook.cgi?ID=C624646&Mask=8)
+
 ## Provocări contra timp — etapa 7
 
 Runda reutilizează formulele, structurile și clasele celor șase compuși din misiunile constructorului. Întrebările despre denumire și clasă pornesc de la conectivitatea structurii date. Întrebările despre formula moleculară pornesc de la denumirea unui compus. [IUPAC — Acyclic Hydrocarbons](https://iupac.qmul.ac.uk/class/hydro.html)

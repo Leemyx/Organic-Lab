@@ -1,7 +1,7 @@
 extends Control
 ## Small line icons drawn at the current theme's contrast.
 
-enum Glyph { MOLECULE, MISSIONS, FLASK, SEARCH, TIMER, PROGRESS }
+enum Glyph { MOLECULE, MISSIONS, FLASK, SEARCH, TIMER, PROGRESS, ATLAS }
 
 var glyph: int = Glyph.MOLECULE
 var highlighted := false
@@ -46,6 +46,12 @@ func _draw() -> void:
 		Glyph.PROGRESS:
 			_line([Vector2(-9, 8), Vector2(-3, 2), Vector2(1, 4), Vector2(9, -5)], color)
 			_line([Vector2(3, -5), Vector2(9, -5), Vector2(9, 1)], color)
+		Glyph.ATLAS:
+			_line([Vector2(0, -6), Vector2(-5, -8), Vector2(-10, -8), Vector2(-10, 7), Vector2(-5, 7), Vector2(0, 9), Vector2(5, 7), Vector2(10, 7), Vector2(10, -8), Vector2(5, -8), Vector2(0, -6), Vector2(0, 9)], color)
+			draw_line(Vector2(-7, -3), Vector2(-3, -2), color, 1.4, true)
+			draw_line(Vector2(3, -2), Vector2(7, -3), color, 1.4, true)
+			draw_line(Vector2(-7, 1), Vector2(-3, 2), color, 1.4, true)
+			draw_line(Vector2(3, 2), Vector2(7, 1), color, 1.4, true)
 
 func _line(points: PackedVector2Array, color: Color) -> void:
 	draw_polyline(points, color, 1.6, true)

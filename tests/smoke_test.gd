@@ -6,6 +6,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var scene = load("res://scenes/main.tscn").instantiate()
+	scene.progress.path = ""
 	root.add_child(scene)
 	await process_frame
 	assert(not quit_on_go_back)

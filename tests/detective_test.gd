@@ -16,6 +16,7 @@ func _run() -> void:
 	scene._set_language(0)
 	scene._set_motion(true)
 	var entry: Button = scene.module_buttons[scene.Catalog.DETECTIVE_INDEX]
+	scene.extras_button.button_pressed = true
 	entry.pressed.emit()
 	var detective: Detective = scene.detective
 	assert(detective.visible and detective.back_button.has_focus())

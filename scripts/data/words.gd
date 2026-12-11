@@ -1,6 +1,71 @@
 extends RefCounted
+
+const DossierWords = preload("res://scripts/data/dossier_words.gd")
+const AtlasWords = preload("res://modules/atlas/atlas_words.gd")
 ## Romanian source text is also the default and fallback.
 const MESSAGES := {
+	"Structură, reacție și test.": ["Structure, reaction and quiz.", "Строение, реакция и тест."],
+	"Învață chimia organică": ["Learn organic chemistry", "Изучай органическую химию"],
+	"Exersează": ["Practice", "Практика"],
+	"13 teme · 30 de întrebări": ["13 topics · 30 questions", "13 тем · 30 вопросов"],
+	"Descoperă metanul": ["Discover methane", "Изучи метан"],
+	"Explorează chimia": ["Explore chemistry", "Изучи химию"],
+	"Test pe teme": ["Topic quiz", "Тест по теме"],
+	"Alege tema": ["Choose a topic", "Выбери тему"],
+	"Care este formula pentru un compus aciclic din această clasă cu %d atomi de carbon?": ["What is the formula of an acyclic compound in this class with %d carbon atoms?", "Какова формула ациклического соединения этого класса с %d атомами углерода?"],
+	"Metanul": ["Methane", "Метан"],
+	"Activități": ["Activities", "Занятия"],
+	"Molecule": ["Molecules", "Молекулы"],
+	"Explorează structura CH₄, echilibrează arderea și verifică ce ai învățat.": ["Explore CH₄, balance its combustion equation and test what you learned.", "Изучи строение CH₄, уравняй реакцию горения и проверь свои знания."],
+	"Deschide lecția": ["Open lesson", "Открыть урок"],
+	"Investigații și teste": ["Cases and quizzes", "Расследования и тесты"],
+	"Prezintă dosarul C₄H₈ în clasă.": ["Present the C₄H₈ case in class.", "Представь дело C₄H₈ в классе."],
+	"Șterge atomul selectat": ["Delete selected atom", "Удалить выбранный атом"],
+	"Selectează un atom de pe planșă pentru a-l șterge.": ["Select an atom on the board to delete it.", "Выбери атом на поле, чтобы удалить его."],
+	"Gumă": ["Eraser", "Ластик"],
+	"Alte activități": ["More activities", "Другие занятия"],
+	"Metanul · structură, ardere și test cu notă.": ["Methane · structure, combustion and a graded quiz.", "Метан · строение, горение и тест с оценкой."],
+	"1/3 · Structura": ["1/3 · Structure", "1/3 · Строение"],
+	"Molecula de metan": ["The methane molecule", "Молекула метана"],
+	"CH₄ are un atom de carbon și patru atomi de hidrogen. Fiecare linie reprezintă o legătură simplă C–H.": ["CH₄ has one carbon atom and four hydrogen atoms. Each line represents a single C–H bond.", "В CH₄ один атом углерода и четыре атома водорода. Каждая линия обозначает одинарную связь C–H."],
+	"Ce se întâmplă cu acești atomi când metanul arde complet în oxigen? Urmărește carbonul și hidrogenul în ecuația reacției.": ["Where do these atoms go when methane burns completely in oxygen? Follow the carbon and hydrogen in the equation.", "Что происходит с этими атомами при полном сгорании метана в кислороде? Проследи за углеродом и водородом в уравнении реакции."],
+	"Echilibrează reacția": ["Balance the reaction", "Уравняй реакцию"],
+	"2/3 · Reacția": ["2/3 · Reaction", "2/3 · Реакция"],
+	"Începe testul": ["Start the quiz", "Начать тест"],
+	"3/3 · Evaluare": ["3/3 · Assessment", "3/3 · Проверка знаний"],
+	"Test despre metan": ["Methane quiz", "Тест о метане"],
+	"Alege un răspuns. Primești un punct din oficiu și câte un punct pentru fiecare răspuns corect.": ["Choose one answer. Your grade starts at one and increases by one for each correct answer.", "Выбери один ответ. Начальная оценка — один балл. Каждый верный ответ добавляет ещё один балл."],
+	"Vezi nota": ["Show grade", "Узнать оценку"],
+	"Întrebarea următoare": ["Next question", "Следующий вопрос"],
+	"Reia testul": ["Retake quiz", "Пройти тест снова"],
+	"Reia lecția": ["Restart lesson", "Повторить урок"],
+	"Nota %d/10": ["Grade %d/10", "Оценка %d/10"],
+	"Ai ales: %s": ["You chose: %s", "Твой ответ: %s"],
+	"Răspuns corect: %s": ["Correct answer: %s", "Верный ответ: %s"],
+	"Câte legături simple formează carbonul într-o moleculă de metan?": ["How many single bonds does carbon form in a methane molecule?", "Сколько одинарных связей образует углерод в молекуле метана?"],
+	"Carbonul din CH₄ formează câte o legătură cu fiecare dintre cei patru atomi de hidrogen.": ["The carbon in CH₄ forms one bond with each of the four hydrogen atoms.", "Углерод в CH₄ образует по одной связи с каждым из четырёх атомов водорода."],
+	"Care formulă reprezintă oxigenul molecular care reacționează cu metanul?": ["Which formula represents the molecular oxygen that reacts with methane?", "Какова формула молекулярного кислорода, реагирующего с метаном?"],
+	"Fiecare moleculă O₂ conține doi atomi de oxigen.": ["Each O₂ molecule contains two oxygen atoms.", "Каждая молекула O₂ содержит два атома кислорода."],
+	"În ce substanță ajunge carbonul din metan la arderea completă?": ["Which substance contains the carbon from methane after complete combustion?", "В какое вещество переходит углерод метана при полном сгорании?"],
+	"La arderea completă, carbonul din metan ajunge în dioxidul de carbon.": ["During complete combustion, methane’s carbon becomes part of carbon dioxide.", "При полном сгорании углерод метана переходит в углекислый газ."],
+	"Câte molecule de apă conțin toți atomii de hidrogen dintr-o moleculă CH₄?": ["How many water molecules contain all the hydrogen atoms from one CH₄ molecule?", "Сколько молекул воды содержат все атомы водорода из одной молекулы CH₄?"],
+	"Fiecare moleculă de apă conține doi atomi de hidrogen. Două molecule de apă conțin patru.": ["Each water molecule contains two hydrogen atoms. Two water molecules contain four.", "В каждой молекуле воды два атома водорода. В двух молекулах их четыре."],
+	"Câți atomi de oxigen se găsesc în total în CO₂ + 2H₂O?": ["How many oxygen atoms are there in total in CO₂ + 2H₂O?", "Сколько всего атомов кислорода в CO₂ + 2H₂O?"],
+	"CO₂ conține doi atomi de oxigen, iar cele două molecule de apă mai conțin câte unul.": ["CO₂ contains two oxygen atoms, and each of the two water molecules contains one more.", "В CO₂ два атома кислорода и ещё по одному в каждой из двух молекул воды."],
+	"Câte molecule O₂ sunt necesare pentru arderea completă a unei molecule CH₄?": ["How many O₂ molecules are needed for the complete combustion of one CH₄ molecule?", "Сколько молекул O₂ нужно для полного сгорания одной молекулы CH₄?"],
+	"Cele două molecule O₂ furnizează cei patru atomi de oxigen din produși.": ["Two O₂ molecules supply the four oxygen atoms in the products.", "Две молекулы O₂ дают четыре атома кислорода, входящие в продукты реакции."],
+	"Ce modifici când echilibrezi o ecuație chimică?": ["What do you change when balancing a chemical equation?", "Что меняют при расстановке коэффициентов в уравнении реакции?"],
+	"Coeficienții schimbă numărul de molecule. Un indice schimbat ar descrie altă compoziție.": ["Coefficients change the number of molecules. Changing a subscript would describe a different composition.", "Коэффициенты меняют число молекул. Изменение индекса означало бы другой состав вещества."],
+	"Indicii din formule": ["Subscripts in the formulas", "Индексы в формулах"],
+	"Coeficienții din fața formulelor": ["Coefficients before the formulas", "Коэффициенты перед формулами"],
+	"Simbolurile elementelor": ["Element symbols", "Символы элементов"],
+	"Dacă ard complet trei molecule CH₄, câte molecule de apă se formează?": ["If three CH₄ molecules burn completely, how many water molecules form?", "Если полностью сгорают три молекулы CH₄, сколько молекул воды образуется?"],
+	"Din fiecare moleculă CH₄ se formează două molecule H₂O. Din trei se formează șase.": ["Each CH₄ molecule yields two H₂O molecules. Three yield six.", "Из каждой молекулы CH₄ образуются две молекулы H₂O. Из трёх образуются шесть."],
+	"Cum se schimbă energia la arderea completă a metanului?": ["What is the overall energy change when methane burns completely?", "Каков тепловой эффект полного сгорания метана?"],
+	"Arderea completă a metanului este exotermă: transferă căldură către mediul înconjurător.": ["Complete combustion of methane is exothermic and releases heat to the surroundings.", "Полное сгорание метана — экзотермическая реакция. Теплота выделяется в окружающую среду."],
+	"Se eliberează căldură": ["Heat is released", "Теплота выделяется"],
+	"Se absoarbe căldură în bilanțul total": ["Heat is absorbed overall", "В целом теплота поглощается"],
+	"Schimbul de căldură este zero": ["There is no net heat exchange", "Суммарный теплообмен равен нулю"],
 	"Chimia în acțiune": ["Chemistry in action", "Химия в действии"],
 	"Construiește molecule și explorează reacții.": ["Build molecules and explore reactions.", "Собирай молекулы и изучай реакции."],
 	"Compune structuri proprii.": ["Design molecules.", "Создавай молекулы."],
@@ -216,8 +281,16 @@ static func install() -> void:
 		catalog.locale = ["en", "ru"][index]
 		for source in MESSAGES:
 			catalog.add_message(source, MESSAGES[source][index])
+		for source in DossierWords.MESSAGES:
+			catalog.add_message(source, DossierWords.MESSAGES[source][index])
+		for source in AtlasWords.MESSAGES:
+			catalog.add_message(source, AtlasWords.MESSAGES[source][index])
 		TranslationServer.add_translation(catalog)
 	installed = true
 
 static func say(source: String) -> String:
 	return String(TranslationServer.translate(source))
+
+
+
+

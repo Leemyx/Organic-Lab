@@ -54,6 +54,7 @@ func _capture() -> void:
 		suffix += "-lab"
 		if "--solved" in args:
 			var lab = scene.chemistry_lab
+			lab.simulate_button.pressed.emit()
 			lab.increase_buttons[1].pressed.emit()
 			lab.increase_buttons[3].pressed.emit()
 			lab.verify_button.pressed.emit()
@@ -72,6 +73,37 @@ func _capture() -> void:
 			detective.choices[1].button_pressed = true
 			detective.verify_button.pressed.emit()
 			suffix += "-solved"
+	if "--dossier" in args:
+		scene._open_investigation("--presentation" in args)
+		suffix += "-dossier"
+		if "--bonus" in args:
+			scene.investigation._set_step(2)
+			suffix += "-bonus"
+	if "--reaction" in args:
+		scene._open_investigation(false)
+		scene._open_reaction()
+		suffix += "-reaction"
+		if "--solved" in args:
+			scene.hydrogenation.open_sample(2)
+			scene.hydrogenation.bond_picker.item_selected.emit(1)
+			scene.hydrogenation.prediction_picker.select(2)
+			scene.hydrogenation.prediction_picker.item_selected.emit(2)
+			scene.hydrogenation.verify_button.pressed.emit()
+			suffix += "-solved"
+	if "--atlas" in args:
+		scene.atlas_button.pressed.emit()
+		suffix += "-atlas"
+		if "--atlas-c4h8" in args:
+			scene.atlas.filter_picker.select(1)
+			scene.atlas.filter_picker.item_selected.emit(1)
+			scene.atlas.molecule_picker.item_selected.emit(2)
+			suffix += "-c4h8"
+	if "--startup" in args:
+		current_scene = scene
+		scene.preferences.reduced_motion = false
+		scene._apply_motion()
+		await create_timer(0.62).timeout
+		suffix += "-startup"
 	if "--timed" in args:
 		scene.show_module(scene.Catalog.CHALLENGE_INDEX)
 		suffix += "-timed"

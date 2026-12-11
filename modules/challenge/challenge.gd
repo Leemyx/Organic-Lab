@@ -13,12 +13,21 @@ const PROMPTS := {
 	"name": "Identifică substanța după structură.",
 	"family": "Ce clasă de hidrocarburi indică structura?",
 }
+const FAMILY_CLUES := {
+	"alcan": "Structura este aciclică și toate legăturile sunt simple.",
+	"alchenă": "Catena deschisă conține o legătură dublă C=C.",
+	"alchină": "Catena deschisă conține o legătură triplă C≡C.",
+	"cicloalcan": "Atomii de carbon formează un inel cu legături simple.",
+}
 
 var round_state := TimedRound.new()
 var back_button: Button
 var start_button: Button
 var next_button: Button
 var replay_button: Button
+var practice_button: Button
+var skip_practice_button: Button
+var clock_panel: Control
 var choices: Array[Button] = []
 var time_bar: ProgressBar
 var time_label: Label
@@ -26,11 +35,13 @@ var score_label: Label
 var counter: Label
 var prompt: Label
 var subject: Label
+var practice_hint: Label
 var feedback: Label
 var correction: Label
 var result_title: Label
 var result_score: Label
 var result_summary: Label
+var practice_summary: Label
 var round_length: Label
 var round_rules: Label
 var intro: VBoxContainer
@@ -39,6 +50,12 @@ var result: VBoxContainer
 var review: VBoxContainer
 var font_sizes: Dictionary = {}
 var application_paused := false
+var practicing := false
+var practice_index := 0
+var practice_solved := false
+var practice_completed := false
+var practice_recovered := 0
+var practice_attempts: Array[int] = []
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 12)
@@ -64,11 +81,12 @@ func _build_intro() -> void:
 	card.add_child(round_rules)
 	start_button = _button("Începe runda", true)
 	start_button.pressed.connect(_start)
-	intro.add_child(start_button)
+	card.add_child(start_button)
 
 func _build_play() -> void:
 	play = _column(self)
 	var timer := _panel(play)
+	clock_panel = timer.get_parent() as Control
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	timer.add_child(row)
@@ -91,10 +109,13 @@ func _build_play() -> void:
 	question.add_child(prompt)
 	subject = _label("", 30, LabTheme.VIOLET)
 	question.add_child(subject)
+	practice_hint = _label("", 15)
+	practice_hint.theme_type_variation = &"WarningLabel"
+	question.add_child(practice_hint)
 	for index in 3:
 		var choice := _button("")
 		choice.pressed.connect(_answer.bind(index))
-		play.add_child(choice)
+		question.add_child(choice)
 		choices.append(choice)
 	review = _column(play)
 	feedback = _label("", 16, LabTheme.CYAN)
@@ -104,6 +125,9 @@ func _build_play() -> void:
 	next_button = _button("", true)
 	next_button.pressed.connect(_advance)
 	review.add_child(next_button)
+	skip_practice_button = _button("Sari întrebarea")
+	skip_practice_button.pressed.connect(_skip_practice)
+	play.add_child(skip_practice_button)
 
 func _build_result() -> void:
 	result = _column(self)
@@ -114,9 +138,14 @@ func _build_result() -> void:
 	card.add_child(result_score)
 	result_summary = _label("", 16)
 	card.add_child(result_summary)
+	practice_summary = _label("", 16, LabTheme.CYAN)
+	card.add_child(practice_summary)
 	replay_button = _button("Joacă din nou", true)
 	replay_button.pressed.connect(_start)
 	result.add_child(replay_button)
+	practice_button = _button("Reia întrebările greșite")
+	practice_button.pressed.connect(_start_practice)
+	result.add_child(practice_button)
 
 func refresh_language() -> void:
 	round_length.text = Words.say("%d întrebări · %d secunde") % [TimedRound.QUESTION_COUNT, TimedRound.ROUND_SECONDS]
@@ -152,11 +181,16 @@ func _process(_delta: float) -> void:
 		_update_clock(seconds)
 
 func _start() -> void:
+	practicing = false
+	practice_completed = false
 	round_state.start(Time.get_ticks_msec())
 	_refresh()
 	choices[0].grab_focus()
 
 func _answer(index: int) -> void:
+	if practicing:
+		_answer_practice(index)
+		return
 	if round_state.phase != Phase.QUESTION:
 		return
 	round_state.answer(index, Time.get_ticks_msec())
@@ -170,6 +204,9 @@ func _answer(index: int) -> void:
 		_reveal_review()
 
 func _advance() -> void:
+	if practicing:
+		_advance_practice()
+		return
 	if round_state.phase != Phase.REVIEW:
 		return
 	round_state.advance(Time.get_ticks_msec())
@@ -198,18 +235,125 @@ func _reveal_review() -> void:
 
 func _refresh() -> void:
 	var phase := round_state.phase
-	intro.visible = phase == Phase.READY
-	play.visible = phase == Phase.QUESTION or phase == Phase.REVIEW
-	result.visible = phase == Phase.FINISHED
-	review.visible = phase == Phase.REVIEW
+	intro.visible = phase == Phase.READY and not practicing
+	play.visible = practicing or phase == Phase.QUESTION or phase == Phase.REVIEW
+	result.visible = phase == Phase.FINISHED and not practicing
+	review.visible = practice_solved if practicing else phase == Phase.REVIEW
+	clock_panel.visible = not practicing
+	practice_hint.visible = practicing and not practice_solved and not practice_attempts.is_empty()
+	skip_practice_button.visible = practicing and not practice_solved
 	_sync_clock()
-	if play.visible:
+	if practicing:
+		_show_practice()
+	elif play.visible:
 		_show_question()
 	elif result.visible:
 		result_title.text = "Timpul a expirat" if round_state.expired else "Rundă încheiată"
 		result_score.text = Words.say("%d / %d puncte") % [round_state.score, TimedRound.QUESTION_COUNT * TimedRound.POINTS_PER_ANSWER]
 		var correct_count := roundi(round_state.score / float(TimedRound.POINTS_PER_ANSWER))
 		result_summary.text = Words.say("%d din %d răspunsuri corecte") % [correct_count, TimedRound.QUESTION_COUNT]
+		practice_button.visible = not round_state.missed.is_empty()
+		practice_summary.visible = practice_completed
+		if practice_completed:
+			practice_summary.text = Words.say("%d din %d întrebări recuperate") % [practice_recovered, round_state.missed.size()]
+
+func _start_practice() -> void:
+	if round_state.phase != Phase.FINISHED or round_state.missed.is_empty():
+		return
+	practicing = true
+	practice_index = 0
+	practice_recovered = 0
+	practice_solved = false
+	practice_completed = false
+	practice_attempts.clear()
+	_refresh()
+	choices[0].grab_focus()
+
+func _answer_practice(index: int) -> void:
+	if practice_solved or index < 0 or index >= choices.size() or index in practice_attempts:
+		return
+	practice_solved = index == round_state.missed[practice_index].correct
+	if practice_solved:
+		practice_recovered += 1
+	else:
+		practice_attempts.append(index)
+	_refresh()
+	answer_checked.emit(practice_solved)
+	if practice_solved:
+		next_button.grab_focus()
+		_reveal_review()
+	else:
+		for choice in choices:
+			if not choice.disabled:
+				choice.grab_focus()
+				break
+
+func _advance_practice() -> void:
+	if not practice_solved:
+		return
+	_next_practice_item()
+
+func _skip_practice() -> void:
+	if practicing and not practice_solved:
+		_next_practice_item()
+
+func _next_practice_item() -> void:
+	practice_index += 1
+	practice_solved = false
+	practice_attempts.clear()
+	practicing = practice_index < round_state.missed.size()
+	practice_completed = not practicing
+	_refresh()
+	if practicing:
+		choices[0].grab_focus()
+	else:
+		replay_button.grab_focus()
+
+func _show_practice() -> void:
+	var question := round_state.missed[practice_index]
+	prompt.text = Words.say("Recapitulare fără cronometru · %d/%d") % [practice_index + 1, round_state.missed.size()] + "\n" + Words.say(PROMPTS[question.kind])
+	subject.text = Words.say(question.subject)
+	for index in choices.size():
+		choices[index].text = question.options[index]
+		choices[index].visible = not review.visible
+		choices[index].disabled = index in practice_attempts
+	if practice_hint.visible:
+		practice_hint.text = Words.say("Mai încearcă") + "\n" + _practice_clue(question)
+	if review.visible:
+		feedback.text = "Răspuns corect"
+		correction.text = _practice_explanation(question)
+		next_button.text = "Încheie recapitularea" if practice_index + 1 == round_state.missed.size() else "Următoarea întrebare"
+
+func _practice_clue(question: Dictionary) -> String:
+	var target: Dictionary = question.target
+	match question.kind:
+		"formula":
+			return Words.say("Folosește structura %s pentru a număra separat atomii C și H.") % Words.say(target.structure)
+		"name":
+			match target.id:
+				"but_1_ene", "but_2_ene":
+					return Words.say("Numerotează catena de la capătul cel mai apropiat de legătura dublă.")
+				"methylpropene":
+					return Words.say("Catena principală are trei atomi C și o ramificație metil.")
+				"cyclobutane":
+					return Words.say("Recunoaște inelul cu patru atomi C și caută prefixul «ciclo».")
+			return Words.say("Numără atomii C din catenă și verifică ordinul legăturilor.")
+	return Words.say(FAMILY_CLUES[target.family])
+
+func _practice_explanation(question: Dictionary) -> String:
+	var target: Dictionary = question.target
+	match question.kind:
+		"formula":
+			return Words.say("Număr de atomi · C %d · H %d. Formula este %s.") % [target.carbon, target.hydrogen, target.formula]
+		"name":
+			var compound := Words.say(target.name)
+			if target.id in ["but_1_ene", "but_2_ene"]:
+				var locant := 1 if target.id == "but_1_ene" else 2
+				return Words.say("Legătura dublă începe la carbonul %d. Denumirea este %s.") % [locant, compound]
+			if target.id in ["methylpropene", "cyclobutane"]:
+				return _practice_clue(question) + " " + Words.say("Denumirea este %s.") % compound
+			return Words.say("C în catenă · %d. Clasa · %s. Denumirea · %s.") % [target.carbon, Words.say(target.family), compound]
+	return _practice_clue(question) + " " + Words.say("Clasa · %s.") % Words.say(target.family)
 
 func _show_question() -> void:
 	var question := round_state.current_question()
@@ -217,10 +361,11 @@ func _show_question() -> void:
 	score_label.text = Words.say("%d puncte") % round_state.score
 	_update_clock(ceili(round_state.time_left_ms(Time.get_ticks_msec()) / 1000.0))
 	prompt.text = PROMPTS[question.kind]
-	subject.text = question.subject
+	subject.text = Words.say(question.subject)
 	for index in choices.size():
 		choices[index].text = question.options[index]
 		choices[index].visible = not review.visible
+		choices[index].disabled = false
 	if review.visible:
 		if round_state.selected_answer == question.correct:
 			feedback.text = Words.say("Corect. +%d puncte.") % TimedRound.POINTS_PER_ANSWER

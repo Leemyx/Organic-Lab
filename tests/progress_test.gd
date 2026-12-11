@@ -51,6 +51,7 @@ func _run() -> void:
 	assert(scene.progress.solved_missions() == {0: true} and scene.progress.xp() == 25)
 	scene.show_module(scene.Catalog.LAB_INDEX)
 	var lab = scene.chemistry_lab
+	lab.simulate_button.pressed.emit()
 	lab.increase_buttons[1].pressed.emit()
 	lab.increase_buttons[3].pressed.emit()
 	lab.verify_button.pressed.emit()

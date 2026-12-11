@@ -44,29 +44,26 @@ func _ready() -> void:
 	clue_button.pressed.connect(_open_clue)
 	evidence.add_child(clue_button)
 
-	add_child(_label("Ce substanță este în probă?", 19))
+	var answer := _panel()
+	answer.add_child(_label("Ce substanță este în probă?", 19))
 	for _candidate in Sample.CANDIDATES:
 		var choice := _button("")
 		choice.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		choice.toggle_mode = true
 		choice.button_group = choice_group
 		choice.toggled.connect(_on_choice_changed)
-		add_child(choice)
+		answer.add_child(choice)
 		choices.append(choice)
 	refresh_language()
 
-	var actions := HBoxContainer.new()
-	actions.add_theme_constant_override("separation", 8)
-	add_child(actions)
 	verify_button = _button("Verifică răspunsul")
 	verify_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	LabTheme.accent(verify_button)
 	verify_button.pressed.connect(_verify)
-	actions.add_child(verify_button)
+	answer.add_child(verify_button)
 	restart_button = _button("Reîncepe")
 	restart_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	restart_button.pressed.connect(_restart)
-	actions.add_child(restart_button)
 
 	var result := _panel()
 	feedback = result.get_parent() as PanelContainer
@@ -74,6 +71,7 @@ func _ready() -> void:
 	result.add_child(feedback_title)
 	feedback_body = _label("", 16)
 	result.add_child(feedback_body)
+	add_child(restart_button)
 	feedback.hide()
 	_refresh_controls()
 

@@ -7,12 +7,15 @@ signal answer_checked(correct: bool)
 const Combustion = preload("res://modules/chemistry_lab/methane_combustion.gd")
 const ReactionDiagram = preload("res://modules/chemistry_lab/reaction_diagram.gd")
 const LabTheme = preload("res://scripts/ui/lab_theme.gd")
+const MoleculeDiagram = preload("res://modules/atlas/atlas_diagram.gd")
+const MethaneQuiz = preload("res://modules/chemistry_lab/methane_quiz.gd")
 
 var coefficients := Combustion.INITIAL
 var font_sizes: Dictionary = {}
 var coefficient_labels: Array[Label] = []
 var decrease_buttons: Array[Button] = []
 var increase_buttons: Array[Button] = []
+var balance_meter := ProgressBar.new()
 var atom_labels: Array[Label] = []
 var verify_button: Button
 var reset_button: Button
@@ -24,18 +27,43 @@ var phase_button: Button
 var motion := true
 var showing_products := false
 var reaction_tween: Tween
+var intro: VBoxContainer
+var simulation: VBoxContainer
+var molecule: MoleculeDiagram
+var simulate_button: Button
+var back: Button
+var quiz_button: Button
+var quiz: MethaneQuiz
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 12)
-	var back := _button("Înapoi la meniu")
+	back = _button("Înapoi la meniu")
 	back.autowrap_mode = TextServer.AUTOWRAP_OFF
 	back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	back.pressed.connect(back_requested.emit)
 	add_child(back)
+	intro = VBoxContainer.new()
+	intro.add_theme_constant_override("separation", 12)
+	add_child(intro)
+	intro.add_child(_label("1/3 · Structura", 15, LabTheme.CYAN))
+	intro.add_child(_label("Molecula de metan", 28))
+	intro.add_child(_label("CH₄ are un atom de carbon și patru atomi de hidrogen. Fiecare linie reprezintă o legătură simplă C–H.", 16))
+	molecule = MoleculeDiagram.new()
+	intro.add_child(molecule)
+	molecule.show_molecule({"id": "methane"})
+	intro.add_child(_label("Ce se întâmplă cu acești atomi când metanul arde complet în oxigen? Urmărește carbonul și hidrogenul în ecuația reacției.", 16))
+	simulate_button = _button("Echilibrează reacția")
+	LabTheme.accent(simulate_button)
+	simulate_button.pressed.connect(func(): _show_step(simulation))
+	intro.add_child(simulate_button)
+	simulation = VBoxContainer.new()
+	simulation.add_theme_constant_override("separation", 12)
+	add_child(simulation)
+	simulation.add_child(_label("2/3 · Reacția", 15, LabTheme.CYAN))
 	var title := _label("Arderea completă a metanului", 28)
 	title.add_theme_constant_override("line_spacing", -4)
-	add_child(title)
-	add_child(_label("Echilibrează reacția schimbând coeficienții. Alege cei mai mici coeficienți întregi pozitivi.", 16, LabTheme.MUTED))
+	simulation.add_child(title)
+	simulation.add_child(_label("Echilibrează reacția schimbând coeficienții. Alege cei mai mici coeficienți întregi pozitivi.", 16, LabTheme.MUTED))
 
 	var workbench := _panel()
 	workbench.add_child(_label("Reactanți", 16, LabTheme.CYAN))
@@ -47,6 +75,10 @@ func _ready() -> void:
 		_add_coefficient_row(workbench, index)
 	workbench.add_child(HSeparator.new())
 	workbench.add_child(_label("Atomi în reactanți și produși", 14, LabTheme.MUTED))
+	balance_meter.max_value = Combustion.ELEMENTS.size()
+	balance_meter.show_percentage = false
+	balance_meter.custom_minimum_size.y = 8
+	workbench.add_child(balance_meter)
 	var atoms := HBoxContainer.new()
 	workbench.add_child(atoms)
 	for element in Combustion.ELEMENTS:
@@ -58,7 +90,7 @@ func _ready() -> void:
 
 	var actions := HBoxContainer.new()
 	actions.add_theme_constant_override("separation", 8)
-	add_child(actions)
+	simulation.add_child(actions)
 	verify_button = _button("Verifică și simulează")
 	verify_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	LabTheme.accent(verify_button)
@@ -71,7 +103,7 @@ func _ready() -> void:
 	reset_button.pressed.connect(_reset)
 	actions.add_child(reset_button)
 	feedback = _label("", 16, LabTheme.VIOLET)
-	add_child(feedback)
+	simulation.add_child(feedback)
 
 	var observation := _panel()
 	result = observation.get_parent() as PanelContainer
@@ -85,7 +117,29 @@ func _ready() -> void:
 	observation.add_child(phase_button)
 	observation.add_child(_label("Aceiași atomi formează dioxid de carbon și apă. Arderea completă eliberează energie sub formă de căldură.", 16))
 	observation.add_child(_label("Desenul arată legăturile înainte și după reacție, în 2D.", 14, LabTheme.MUTED))
+	quiz_button = _button("Începe testul")
+	LabTheme.accent(quiz_button)
+	observation.add_child(quiz_button)
+	quiz = MethaneQuiz.new()
+	add_child(quiz)
+	quiz_button.pressed.connect(func(): _show_step(quiz))
+	quiz.restart_lesson.connect(_restart_lesson)
+	simulation.hide()
+	quiz.hide()
 	_refresh()
+
+func _show_step(page: Control) -> void:
+	for step in [intro, simulation, quiz]:
+		step.visible = step == page
+	_reveal(back)
+
+func _restart_lesson() -> void:
+	_reset()
+	quiz.restart()
+	_show_step(intro)
+
+func refresh_language() -> void:
+	quiz.refresh_language()
 
 func _add_coefficient_row(parent: VBoxContainer, index: int) -> void:
 	var row := HBoxContainer.new()
@@ -120,7 +174,7 @@ func _step_button(row: HBoxContainer, value: String, formula: String, index: int
 func _panel() -> VBoxContainer:
 	var panel := PanelContainer.new()
 	panel.theme_type_variation = &"MissionPanel"
-	add_child(panel)
+	simulation.add_child(panel)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 8)
 	panel.add_child(column)
@@ -146,10 +200,14 @@ func _button(value: String, font_size: int = 16) -> Button:
 	return button
 
 func apply_text_size(enabled: bool) -> void:
+	molecule.large_text = enabled
+	molecule.queue_redraw()
+	quiz.apply_text_size(enabled)
 	for control: Control in font_sizes:
 		control.add_theme_font_size_override("font_size", int(font_sizes[control]) + (3 if enabled else 0))
 
 func apply_palette(palette: Dictionary) -> void:
+	molecule.apply_palette(palette)
 	diagram.apply_palette(palette)
 
 func set_motion(enabled: bool) -> void:
@@ -172,8 +230,10 @@ func _refresh() -> void:
 		increase_buttons[index].disabled = coefficients[index] >= Combustion.MAX_COEFFICIENT
 	var before := Combustion.atom_counts(coefficients, false)
 	var after := Combustion.atom_counts(coefficients, true)
+	balance_meter.value = 0
 	for index in atom_labels.size():
 		var equal := before[index] == after[index]
+		balance_meter.value += int(equal)
 		atom_labels[index].text = "%s  %d %s %d" % [Combustion.ELEMENTS[index], before[index], "=" if equal else "≠", after[index]]
 		LabTheme.label_color(atom_labels[index], LabTheme.CYAN if equal else LabTheme.VIOLET)
 	feedback.hide()
@@ -232,3 +292,4 @@ func _reveal(control: Control) -> void:
 		ancestor = ancestor.get_parent()
 	if ancestor:
 		ancestor.ensure_control_visible(control)
+

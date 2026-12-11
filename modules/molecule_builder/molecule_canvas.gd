@@ -2,12 +2,17 @@ extends Control
 ## Mouse input also receives Godot's emulated single-touch pointer.
 signal feedback(message: String)
 signal view_changed
+signal selection_changed(id: int)
 const LabTheme = preload("res://scripts/ui/lab_theme.gd")
 const Art = preload("res://scripts/ui/molecule_art.gd")
 const Words = preload("res://scripts/data/words.gd")
 var graph: RefCounted
 var tool := "C"
-var selected := -1
+var selected := -1:
+	set(value):
+		if selected != value:
+			selected = value
+			selection_changed.emit(value)
 var dragging := -1
 var drag_point := Vector2.ZERO
 var press_point := Vector2.ZERO
