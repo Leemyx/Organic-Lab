@@ -1,10 +1,25 @@
 # Organic Lab
 
-Joc educațional de chimie pentru clasele VII–XII. Apăsați **Începe aventura** pentru [harta cu șase zone](docs/adventure.png). Aventura este în română, cu date PubChem în engleză. Laboratoarele inițiale își păstrează opțiunile de limbă. Exporturile mai vechi trebuie regenerate pentru a include aventura.
+La pornire, alegeți o clasă. Apăsați **Începe**. Clasele VII–IX deschid harta de chimie anorganică. X–XII deschid meniul separat de chimie organică. Folosiți butonul Înapoi pentru a reveni la alegerea clasei.
+
+În meniul de organică, **Perechi ascunse** are trei runde pentru fiecare clasă. Întoarceți câte o carte din fiecare coloană și potriviți cele patru perechi. **Fabrica de molecule** deschide misiunile de construcție, iar **Proba misterioasă** folosește indicii pentru identificarea unei substanțe. **Laboratorul metanului** deschide simularea arderii complete. Aceste ultime trei activități sunt comune liceului. **Teste** deschide direct cele șase teste ale clasei.
+
+Fiecare clasă are șase teste de câte zece exerciții. Alegeți tema din lista de deasupra întrebării. Aplicația salvează local recordul fiecărui test. O parte dintre exerciții sunt variante de calcul generate după același model.
+
+| Ramură | Clasă | Exerciții |
+| --- | --- | --- |
+| Organică | X | Pregătire prin legături, geometrie și calcule |
+| Organică | XI | Hidrocarburi, izomeri și derivați |
+| Organică | XII | Biomolecule și polimeri |
+| Anorganică | VII | Atom, substanțe, valență și amestecuri |
+| Anorganică | VIII | Reacții, mol, clase de compuși și soluții |
+| Anorganică | IX | Ioni, metale și nemetale |
+
+Selecția urmează teme din curriculumul Republicii Moldova pentru [gimnaziu](https://mec.gov.md/sites/default/files/chimie_gimnaziu_ro.pdf) și [liceu](https://mec.gov.md/sites/default/files/chimie_liceu_ro.pdf). Este o selecție de consolidare. Studiul sistematic al organicii începe în XI. Resursele comune din meniul de organică permit aprofundarea independent de clasa de liceu selectată.
 
 ## Aventura
 
-Din butonul cu clasa alegeți ramura, dificultatea, tema și cronometrul. Modul automat adaugă treptat teme noi. Puteți selecta o temă din orice clasă. Satul și regatul au ramuri fixe. În modul mixt, introducerea despre carbon este disponibilă și claselor VII–VIII. Constructorul și fabrica folosesc seturi proprii pentru ramura, clasa și dificultatea selectate.
+Alegeți clasa înainte de a apăsa **Începe**. Harta și recapitularea folosesc temele clasei. În setările aventurii puteți schimba dificultatea și cronometrul. Stelele zonelor comune și jurnalul de rezultate sunt comune claselor. Aventura și exercițiile pe clase sunt în română. Laboratoarele inițiale își păstrează opțiunile de limbă.
 
 Fiecare zonă are trei niveluri. O stea nouă valorează 25 XP. La 5, 20 și 118 elemente descoperite primiți stele suplimentare. În jurnal găsiți recapitularea, notițele și rezultatele locale din ultimele șapte zile, în limita ultimelor 200 de runde. Duelurile folosesc două echipe pe același dispozitiv. Progresul aventurii este în secțiunea `progress` din același fișier local, separat de planșe și de caietul dosarului.
 

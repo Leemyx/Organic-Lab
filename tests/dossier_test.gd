@@ -55,6 +55,8 @@ func _run() -> void:
 	var scene = main_scene.instantiate()
 	scene.progress.path = path
 	root.add_child(scene)
+	scene._select_grade(11)
+	scene._enter_course()
 	TranslationServer.set_locale("ro")
 	scene.preferences.reduced_motion = true
 	scene._apply_motion()
@@ -110,7 +112,7 @@ func _run() -> void:
 	var reopened = main_scene.instantiate()
 	reopened.progress.path = path
 	root.add_child(reopened)
-	reopened.continue_button.pressed.emit()
+	reopened._continue_activity()
 	assert(reopened.investigation.visible and reopened.investigation.step == 3)
 	assert(reopened.investigation.notes.text == "Rămân două poziții ale dublei.")
 	reopened.builder.open_board("but_2_ene")

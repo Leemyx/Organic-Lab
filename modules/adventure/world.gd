@@ -65,9 +65,11 @@ const MORE_USES = {
 var collection = false
 
 func map_page():
-	page("Salut, explorator!\nNivel %d   ·   %d XP"%[shell.progress.level(),shell.progress.xp()],shell.show_home)
+	page("Chimie anorganică\nNivel %d   ·   %d XP"%[shell.progress.level(),shell.progress.xp()],shell._choose_class)
 	on_map = true
 	bar(shell.progress.xp()%75,75)
+	if course_grade:
+		button("60 de exerciții · 6 teste",shell.open_exercises,1)
 	var links = grid()
 	button("Clasa %d · "%data.grade+BRANCH[data.branch],settings,1,links)
 	button("Jurnal și trofee",journal,3,links)
@@ -77,6 +79,7 @@ func map_page():
 	label_for("Harta aventurii",24)
 	var g = grid()
 	for i in 6:
+		if not area_available(i): continue
 		var tile = add_item(PanelContainer.new(),g)
 		tile.size_flags_horizontal = SIZE_EXPAND_FILL
 		var s = style(i)
@@ -86,6 +89,7 @@ func map_page():
 		illustration(i,v)
 		button(AREAS[i]+"\n"+"★".repeat(stars(i))+"☆".repeat(3-stars(i)),enter.bind(i),5,v).custom_minimum_size.y = 77
 	for i in 2:
+		if course_grade and i+1 != data.branch: continue
 		label_for(BRANCH[i+1]+"   %d / %d"%[data.right[i],data.total[i]])
 		bar(data.right[i],max(1,data.total[i]))
 
@@ -112,12 +116,8 @@ func change(i,key,offset):
 
 func settings():
 	page("Traseul meu",map_page)
-	select_option("Clasa",range(7,13),data.grade-7,change.bind("grade",7))
-	select_option("Ramura",BRANCH,data.branch,change.bind("branch",0))
 	select_option("Dificultate",["Începător","Intermediar","Avansat"],data.difficulty,change.bind("difficulty",0))
-	select_option("Explorează orice clasă",["Automat"]+Book.TOPICS,data.topic+1,change.bind("topic",-1))
 	select_option("Cronometru",["Fără limită","Cu timp"],int(data.timed),func(i): data.timed = i==1; save())
-	label_for("Satul și regatul au ramuri proprii. Celelalte zone folosesc selecția ta.")
 	button("Pornește",map_page,1)
 
 func enter(i):
@@ -150,8 +150,8 @@ func lobby():
 	if 4 in modes: label_for("Duel local · două echipe răspund pe rând, pe același dispozitiv.",15)
 	if area==0: button("Atlas molecular",shell._open_atlas,3)
 	if area==1: button("Tabel periodic",periodic.bind(false),1)
-	if area==2: button("Atelier liber",shell._open_workbench.bind(false),1)
-	if area==3: button("Laboratorul metanului",shell.show_module.bind(shell.Catalog.LAB_INDEX),0)
+	if area==2 and data.branch==1: button("Atelier liber",shell._open_workbench.bind(false),1)
+	if area==3 and data.branch==1: button("Laboratorul metanului",shell.show_module.bind(shell.Catalog.LAB_INDEX),0)
 
 func spin():
 	page("Roata norocului",lobby)
@@ -204,9 +204,11 @@ func queue_redraw_children():
 func journal():
 	page("Jurnalul meu",map_page)
 	button("Colecția mea · %d / 118"%data.found.size(),periodic.bind(true),1)
-	if data.errors.size():
-		button("Recapitulare · %d greșeli"%data.errors.size(),review,0)
+	var count = course_errors().size()
+	if count:
+		button("Recapitulare · %d greșeli"%count,review,0)
 	for i in 6:
+		if not area_available(i): continue
 		if stars(i)>0: label_for("★ "+AREAS[i]+" · "+str(stars(i))+"/3")
 	if data.found.size()>=5: label_for("★ Colecționar")
 	if data.get("treasure",false): label_for("★ Vânător de comori")

@@ -19,7 +19,6 @@ const Notebook = preload("res://scripts/data/lab_notebook.gd")
 const Investigation = preload("res://modules/detective/investigation.gd")
 const HydrogenationPage = preload("res://modules/chemistry_lab/hydrogenation_page.gd")
 const MoleculeAtlas = preload("res://modules/atlas/molecule_atlas.gd")
-const StartupIntro = preload("res://scripts/ui/startup_intro.gd")
 const NAVIGATE_SOUND = preload("res://assets/audio/navigate.wav")
 const CORRECT_SOUND = preload("res://assets/audio/correct.wav")
 const RETRY_SOUND = preload("res://assets/audio/retry.wav")
@@ -27,7 +26,6 @@ const BACK_REPEAT_MS := 200
 var background: ColorRect
 var backdrop: LabBackdrop
 var hero_art: LabBackdrop
-var hero_title: Label
 var language_picker: OptionButton
 var palette_picker: OptionButton
 var animation_picker: OptionButton
@@ -39,19 +37,15 @@ var detective: Detective
 var challenge: Challenge
 var investigation: Investigation
 var hydrogenation: HydrogenationPage
+var pairs := preload("res://modules/challenge/pairs.gd").new()
+var play_menu := VBoxContainer.new()
+var tests_button: Button
+var pair_button: HomeCard
 var topic_quiz := preload("res://modules/challenge/topic_quiz.gd").new()
 var adventure := preload("res://modules/adventure/world.gd").new()
 var atlas: MoleculeAtlas
-var atlas_button: HomeCard
-var atlas_home_scroll := 0
-var startup_intro: StartupIntro
 var activity_return: Control
 var activity_scroll := 0
-var continue_button: Button
-var workshop_button: Button
-var extras_button: Button
-var practice_grid := GridContainer.new()
-var case_grid := GridContainer.new()
 var home_origin: Control
 var home_scroll := 0
 var preferences = Preferences.new()
@@ -59,7 +53,6 @@ var progress := Progress.new()
 var notebook := Notebook.new()
 var notebook_timer: Timer
 var progress_page: ProgressPage
-var progress_button: HomeCard
 var reward_notice: RewardNotice
 var sound_player: AudioStreamPlayer
 var settings_page: VBoxContainer
@@ -176,8 +169,14 @@ func _ready() -> void:
 	hydrogenation.back_requested.connect(_go_back)
 	hydrogenation.answer_checked.connect(_play_feedback)
 	content.add_child(hydrogenation)
+	pairs.hide()
+	pairs.back_requested.connect(show_home)
+	pairs.matched.connect(_play_feedback)
+	content.add_child(pairs)
 	topic_quiz.hide()
-	topic_quiz.back_requested.connect(show_home)
+	topic_quiz.records = progress.adventure
+	topic_quiz.back_requested.connect(_leave_quiz)
+	topic_quiz.course_finished.connect(_save_course_score)
 	topic_quiz.answered.connect(_play_feedback)
 	content.add_child(topic_quiz)
 	atlas = MoleculeAtlas.new()
@@ -190,14 +189,12 @@ func _ready() -> void:
 	progress_page.back_requested.connect(show_home)
 	content.add_child(progress_page)
 	_refresh_progress()
-	_refresh_continue()
 	current_page = home
 	_apply_text_size()
 	_apply_palette()
 	_apply_motion()
 	resized.connect(_update_width)
 	_update_width()
-	_play_startup.call_deferred()
 
 func _update_width() -> void:
 	if is_instance_valid(content):
@@ -216,12 +213,176 @@ func _update_width() -> void:
 		content.custom_minimum_size.x = minf(900.0 if current_page == home else 520.0, maxf(100.0, size.x - insets.x - insets.z - 12))
 		var compact := content.custom_minimum_size.x < 350.0
 		var available_height := size.y - insets.y - insets.w
-		hero_art.custom_minimum_size = Vector2(58 if compact else 90, 70 if compact else 90)
-		practice_grid.columns = 2 if content.custom_minimum_size.x >= 620 else 1
-		case_grid.columns = practice_grid.columns
-		font_sizes[hero_title] = 28 if compact else 33
-		hero_title.add_theme_font_size_override("font_size", int(font_sizes[hero_title]) + (3 if preferences.large_text else 0))
+		hero_art.custom_minimum_size = Vector2(58 if compact else 68, 62 if compact else 70)
+		_fit_chooser(available_height)
 		builder.fit_board(available_height)
+
+const COURSES := {
+	7: ["Atomul și substanțele", "Fenomene, amestecuri, sistemul periodic, valență și legături."],
+	8: ["Reacții și soluții", "Ecuații, moli, oxizi, acizi, baze, săruri și partea de masă."],
+	9: ["Ioni, metale și nemetale", "Disociere, precipitare, oxidare, aliaje și duritatea apei."],
+	10: ["Pregătire pentru organică", "Aplică noțiunile despre legături, geometrie și moli la compușii carbonului."],
+	11: ["Hidrocarburi și derivați", "Denumiri, izomerie, adiție și grupe funcționale."],
+	12: ["Biomolecule și polimeri", "Aminoacizi, proteine, glucide, grăsimi și macromolecule."]
+}
+var organic := VBoxContainer.new()
+var chooser := VBoxContainer.new()
+var grade_titles: Array[Label] = []
+var grade_art: Array[Control] = []
+var chooser_title: Label
+
+func _fit_chooser(height: float) -> void:
+	var space := clampf((height - 590.0) / 420.0, 0.0, 1.0)
+	home.custom_minimum_size.y = height
+	course_detail.visible = height > 740
+	for card in play_menu.get_children():
+		card.subtitle.visible = height >= 650
+	play_menu.add_theme_constant_override("separation", 8 if height < 650 else 14)
+	chooser.add_theme_constant_override("separation", roundi(14 + 16 * space))
+	course_action.custom_minimum_size.y = roundf(56 + 20 * space)
+	for choice in grade_buttons:
+		choice.custom_minimum_size.y = roundf(50 + 34 * space)
+	var room := space * clampf((content.custom_minimum_size.x - 290) / 145, 0, 1.5)
+	for title in grade_titles:
+		font_sizes[title] = roundi(22 + 10 * room)
+		title.add_theme_font_size_override("font_size", font_sizes[title] + (3 if preferences.large_text else 0))
+	for art in grade_art:
+		var factor := 1.0 + 1.45 * room
+		art.custom_minimum_size = Vector2(58, 54) * factor
+		art.queue_redraw()
+	font_sizes[chooser_title] = roundi(28 + 10 * space)
+	chooser_title.add_theme_font_size_override("font_size", font_sizes[chooser_title] + (3 if preferences.large_text else 0))
+
+var grade_buttons: Array[Button] = []
+var course_action: Button
+var course_title: Label
+var course_detail: Label
+var active_grade := 0
+
+func _grade_group(title: String, detail: String, names: Array, group: ButtonGroup) -> void:
+	var upper := grade_buttons.size() > 0
+	var ink := Color("392761") if upper else Color("103e44")
+	var tint := Color("ded5ff") if upper else Color("a9f2df")
+	var panel := PanelContainer.new()
+	var surface := LabTheme.panel(tint, tint, 24)
+	surface.set_content_margin_all(16)
+	panel.add_theme_stylebox_override("panel", surface)
+	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	chooser.add_child(panel)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 14)
+	panel.add_child(column)
+	var heading := HBoxContainer.new()
+	heading.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_child(heading)
+	var copy := VBoxContainer.new()
+	copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	copy.alignment = BoxContainer.ALIGNMENT_CENTER
+	heading.add_child(copy)
+	var heading_label := _label(title, 22)
+	grade_titles.append(heading_label)
+	for label in [_label(detail, 13), heading_label]:
+		label.add_theme_color_override("font_color", ink)
+		copy.add_child(label)
+	var art := Control.new()
+	art.custom_minimum_size = Vector2(58, 54)
+	art.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	art.draw.connect(_draw_course.bind(art, upper, ink))
+	grade_art.append(art)
+	heading.add_child(art)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	column.add_child(row)
+	var normal := LabTheme.panel(Color(1,1,1,0.66), Color.TRANSPARENT, 14)
+	normal.set_content_margin_all(4)
+	var selected := normal.duplicate() as StyleBoxFlat
+	selected.bg_color = ink
+	var hover := normal.duplicate() as StyleBoxFlat
+	hover.bg_color = Color.WHITE
+	for numeral in names:
+		var choice := _button(numeral)
+		choice.custom_minimum_size.y = 50
+		font_sizes[choice] = 18
+		choice.add_theme_stylebox_override("normal", normal)
+		choice.add_theme_stylebox_override("hover", hover)
+		choice.add_theme_stylebox_override("pressed", selected)
+		choice.add_theme_stylebox_override("hover_pressed", selected)
+		for state in ["font_color","font_hover_color","font_focus_color"]:
+			choice.add_theme_color_override(state, ink)
+		for state in ["font_pressed_color","font_hover_pressed_color"]:
+			choice.add_theme_color_override(state, Color.WHITE)
+		choice.toggle_mode = true
+		choice.button_group = group
+		choice.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		choice.pressed.connect(_select_grade.bind(7 + grade_buttons.size()))
+		choice.accessibility_name = "Clasa a %s-a" % numeral
+		row.add_child(choice)
+		grade_buttons.append(choice)
+
+func _draw_course(art: Control, upper: bool, ink: Color) -> void:
+	art.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE * art.custom_minimum_size.x / 58.0)
+	art.draw_circle(Vector2(29,27), 26, Color(1,1,1,0.48), true, -1, true)
+	if upper:
+		var points := [Vector2(9,32),Vector2(24,20),Vector2(40,32),Vector2(50,13),Vector2(25,44)]
+		for pair in [[0,1],[1,2],[2,3],[2,4]]:
+			art.draw_line(points[pair[0]],points[pair[1]],ink,3,true)
+		for i in points.size():
+			var radius := 8 if i in [1,2] else 5
+			art.draw_circle(points[i],radius,ink,true,-1,true)
+			art.draw_circle(points[i],radius-2,Color("a18aff") if radius==8 else Color.WHITE,true,-1,true)
+	else:
+		var outline := PackedVector2Array([Vector2(23,10),Vector2(23,23),Vector2(12,41),Vector2(46,41),Vector2(35,23),Vector2(35,10)])
+		art.draw_colored_polygon(PackedVector2Array([Vector2(19,29),Vector2(38,28),Vector2(46,41),Vector2(12,41)]),Color("32cfac"))
+		art.draw_polyline(outline,ink,2.5,true)
+		art.draw_line(Vector2(19,10),Vector2(39,10),ink,3,true)
+		for point in [Vector2(27,34),Vector2(31,25),Vector2(44,16)]:
+			art.draw_circle(point,2,ink,true,-1,true)
+
+func _select_grade(grade: int) -> void:
+	active_grade = grade
+	grade_buttons[grade - 7].button_pressed = true
+	course_action.disabled = false
+
+func _enter_course() -> void:
+	if active_grade == 0: return
+	if active_grade <= 9:
+		adventure.select_course(active_grade)
+		_open_map()
+		return
+	chooser.hide()
+	organic.show()
+	course_title.text = "Organică · %s" % grade_buttons[active_grade - 7].text
+	course_detail.text = COURSES[active_grade][0]
+	scroller.scroll_vertical = 0
+
+func _choose_class() -> void:
+	organic.hide()
+	chooser.show()
+	_update_width()
+	if current_page != home:
+		show_home()
+	scroller.scroll_vertical = 0
+
+func _open_map() -> void:
+	_navigate(adventure)
+	adventure.map_page()
+
+func open_exercises() -> void:
+	topic_quiz.open_set(active_grade)
+	_navigate(topic_quiz)
+
+func _leave_quiz() -> void:
+	if active_grade in [7, 8, 9]:
+		_open_map()
+	else:
+		show_home()
+
+func _save_course_score(_grade: int, score: int) -> void:
+	var key := topic_quiz.record_key()
+	if score > progress.adventure.get(key, -1):
+		progress.adventure[key] = score
+		progress.save_adventure()
+		topic_quiz.refresh_records()
 
 func _build_home() -> void:
 	var bar := HBoxContainer.new()
@@ -240,94 +401,107 @@ func _build_home() -> void:
 	settings_button.custom_minimum_size.y = 48
 	settings_button.pressed.connect(show_settings)
 	bar.add_child(settings_button)
-	var world_entry := _button("Începe aventura")
-	LabTheme.accent(world_entry)
-	world_entry.pressed.connect(func(): _navigate(adventure); adventure.map_page())
-	home.add_child(world_entry)
-
-	var panel := PanelContainer.new()
-	panel.theme_type_variation = &"MissionPanel"
-	
-	home.add_child(panel)
-	var lesson := VBoxContainer.new()
-	lesson.add_theme_constant_override("separation", 12)
-	panel.add_child(lesson)
-	var lead := HBoxContainer.new()
-	lesson.add_child(lead)
-	lead.add_theme_constant_override("separation", 12)
-	var copy := VBoxContainer.new()
-	copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	copy.alignment = BoxContainer.ALIGNMENT_CENTER
-	copy.add_theme_constant_override("separation", 8)
-	lead.add_child(copy)
-	copy.add_child(_label("Laborator interactiv", 15, LabTheme.CYAN))
-	hero_title = _label("Metanul", 33)
-	copy.add_child(hero_title)
-	copy.add_child(_label("Structură, reacție și test.", 15, LabTheme.MUTED))
-	hero_art = LabBackdrop.new()
-	hero_art.hero = true
-	hero_art.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	hero_art.set_home_animation(preferences.home_animation)
-	lead.add_child(hero_art)
-	var lab_card := _button("Deschide lecția")
-	LabTheme.accent(lab_card)
-	lab_card.pressed.connect(show_module.bind(Catalog.LAB_INDEX))
-	lesson.add_child(lab_card)
-	continue_button = _button("Continuă")
-	continue_button.pressed.connect(_continue_activity)
-	home.add_child(continue_button)
-
-	var quiz_entry := _home_card("Test pe teme", "13 teme · 30 de întrebări", LabGlyph.Glyph.MISSIONS, false, true)
-	quiz_entry.pressed.connect(func(): topic_quiz.restart(); _navigate(topic_quiz))
-	home.add_child(_label("Exersează", 23))
-	home.add_child(quiz_entry)
-	home.add_child(_label("Explorează chimia", 23))
-	var tabs := HBoxContainer.new()
-	home.add_child(tabs)
-	var group := ButtonGroup.new()
-	workshop_button = _button("Molecule")
-	extras_button = _button("Investigații și teste")
-	for tab: Button in [workshop_button, extras_button]:
-		tab.toggle_mode = true
-		tab.button_group = group
-		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tabs.add_child(tab)
-	workshop_button.button_pressed = true
-	for grid in [practice_grid, case_grid]:
-		grid.add_theme_constant_override("h_separation", 10)
-		grid.add_theme_constant_override("v_separation", 8)
-		home.add_child(grid)
-	case_grid.hide()
-	workshop_button.toggled.connect(practice_grid.set_visible)
-	extras_button.toggled.connect(case_grid.set_visible)
-	var start := _home_card("Atelier liber", "Compune structuri proprii.", LabGlyph.Glyph.MOLECULE)
-	start.pressed.connect(_open_workbench.bind(false))
-	module_buttons.append(start)
-	module_buttons.append(lab_card)
-	var missions := _home_card("Misiuni", "Construcții ghidate.", LabGlyph.Glyph.MISSIONS)
+	chooser.add_theme_constant_override("separation", 14)
+	chooser.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	home.add_child(chooser)
+	chooser_title = _label("Alege clasa", 28)
+	chooser.add_child(chooser_title)
+	var grades_group := ButtonGroup.new()
+	_grade_group("Anorganică", "GIMNAZIU", ["VII","VIII","IX"], grades_group)
+	_grade_group("Organică", "LICEU", ["X","XI","XII"], grades_group)
+	course_action = _button("Începe")
+	course_action.disabled = true
+	LabTheme.accent(course_action)
+	course_action.pressed.connect(_enter_course)
+	chooser.add_child(course_action)
+	organic.add_theme_constant_override("separation", 12)
+	organic.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	home.add_child(organic)
+	organic.hide()
+	var heading := HBoxContainer.new()
+	organic.add_child(heading)
+	var change := _button("←")
+	change.theme_type_variation = &"CompactButton"
+	change.autowrap_mode = TextServer.AUTOWRAP_OFF
+	change.custom_minimum_size = Vector2(52,48)
+	change.tooltip_text = "Schimbă clasa"
+	change.accessibility_name = change.tooltip_text
+	change.pressed.connect(_choose_class)
+	heading.add_child(change)
+	course_title = _label("", 20)
+	course_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	course_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	course_detail = _label("", 17, LabTheme.MUTED)
+	heading.add_child(course_title)
+	organic.add_child(course_detail)
+	play_menu.add_theme_constant_override("separation", 12)
+	play_menu.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	organic.add_child(play_menu)
+	pair_button = _home_card("Perechi ascunse", "Potrivește cărțile.", LabGlyph.Glyph.ATLAS)
+	pair_button.pressed.connect(func(): pairs.start(active_grade); _navigate(pairs))
+	_style_game(pair_button, "ded5ff")
+	var missions := _home_card("Fabrica de molecule", "Leagă atomii între ei.", LabGlyph.Glyph.MOLECULE)
 	missions.pressed.connect(_open_workbench.bind(true))
-	practice_grid.add_child(missions)
-	atlas_button = _home_card("Atlas molecular", "Explorează molecule și legăturile lor.", LabGlyph.Glyph.ATLAS)
-	atlas_button.pressed.connect(_open_atlas)
-	practice_grid.add_child(atlas_button)
-	practice_grid.move_child(atlas_button, 0)
-	practice_grid.add_child(start)
-	var dossier := _home_card("Dosarul C₄H₈", "Aceeași formulă. Care structuri rămân posibile?", LabGlyph.Glyph.SEARCH)
-	dossier.pressed.connect(_open_investigation.bind(false))
-	case_grid.add_child(dossier)
-	var present := _home_card("Mod prezentare", "Prezintă dosarul C₄H₈ în clasă.", LabGlyph.Glyph.SEARCH)
-	present.pressed.connect(_open_investigation.bind(true))
-	case_grid.add_child(present)
-	for index in range(Catalog.DETECTIVE_INDEX, Catalog.MODULES.size()):
-		var module := Catalog.MODULES[index]
-		var glyph := LabGlyph.Glyph.SEARCH if index == Catalog.DETECTIVE_INDEX else LabGlyph.Glyph.TIMER
-		var entry := _home_card(module.title, module.short, glyph)
-		entry.pressed.connect(show_module.bind(index))
-		case_grid.add_child(entry)
-		module_buttons.append(entry)
-	progress_button = _home_card("Progres", "", LabGlyph.Glyph.PROGRESS)
-	progress_button.pressed.connect(show_progress)
-	home.add_child(progress_button)
+	_style_game(missions, "a9f2df")
+	var mystery := _home_card("Proba misterioasă", "Urmărește indiciile.", LabGlyph.Glyph.SEARCH)
+	mystery.pressed.connect(show_module.bind(Catalog.DETECTIVE_INDEX))
+	_style_game(mystery, "ffdcad")
+	var lab := _home_card("Laboratorul metanului", "Simulează reacția.", LabGlyph.Glyph.FLASK)
+	lab.pressed.connect(show_module.bind(Catalog.LAB_INDEX))
+	_style_game(lab, "bfdefe")
+	module_buttons.assign([missions, lab, mystery])
+	tests_button = _button("Teste")
+	tests_button.pressed.connect(open_exercises)
+	organic.add_child(tests_button)
+
+func _style_game(card: HomeCard, tint: String) -> void:
+	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	play_menu.add_child(card)
+	var layout := card.symbol.get_parent()
+	card.symbol.hide()
+	var icon := Control.new() if card.glyph != LabGlyph.Glyph.FLASK else LabBackdrop.new()
+	if card.glyph == LabGlyph.Glyph.FLASK:
+		hero_art = icon
+		hero_art.hero = true
+		hero_art.set_home_animation(preferences.home_animation)
+	else:
+		icon.draw.connect(_draw_game.bind(icon, card.glyph))
+	icon.custom_minimum_size = Vector2(68,70)
+	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layout.add_child(icon)
+	layout.move_child(icon, 0)
+	var color := Color(tint)
+	for state in ["normal", "hover", "pressed"]:
+		var shade := color.lightened(0.15) if state == "hover" else color.darkened(0.08) if state == "pressed" else color
+		var surface := LabTheme.panel(shade, shade, 22)
+		surface.set_content_margin_all(0)
+		card.add_theme_stylebox_override(state, surface)
+	card.headline.add_theme_color_override("font_color",Color("19273b"))
+	card.subtitle.add_theme_color_override("font_color",Color("344358"))
+
+func _draw_game(icon: Control, glyph: int) -> void:
+	var ink := Color("263052")
+	icon.draw_circle(Vector2(34,35),32,Color(1,1,1,0.43),true,-1,true)
+	if glyph == LabGlyph.Glyph.MOLECULE:
+		icon.draw_set_transform(Vector2(5,8))
+		_draw_course(icon, true, ink)
+		return
+	if glyph == LabGlyph.Glyph.ATLAS:
+		for i in 2:
+			icon.draw_set_transform(Vector2(24+20*i,35),-0.28 if i==0 else 0.21)
+			var paper := LabTheme.panel(Color("a58eff") if i==0 else Color.WHITE,ink,6)
+			paper.set_border_width_all(2)
+			icon.draw_style_box(paper,Rect2(-15,-22,30,44))
+			for x in [-6,6]: icon.draw_circle(Vector2(x,-3),2,ink,true,-1,true)
+			icon.draw_arc(Vector2(0,0),6,0.4,PI-0.4,16,ink,2,true)
+	else:
+		icon.draw_line(Vector2(41,42),Vector2(57,58),ink,8,true)
+		icon.draw_circle(Vector2(29,30),21,ink,true,-1,true)
+		icon.draw_circle(Vector2(29,30),17,Color("91e7e9"),true,-1,true)
+		icon.draw_arc(Vector2(29,30),13,3.4,4.6,16,Color.WHITE,3,true)
+		for x in [24,34]: icon.draw_circle(Vector2(x,29),2,ink,true,-1,true)
+		icon.draw_circle(Vector2(29,36),3,ink,true,-1,true)
 
 func _home_card(heading: String, detail: String, glyph: int, tall := false, featured := false) -> HomeCard:
 	var card := HomeCard.new()
@@ -526,6 +700,7 @@ func _apply_motion() -> void:
 	builder.set_motion(not preferences.reduced_motion)
 	chemistry_lab.set_motion(not preferences.reduced_motion)
 	hydrogenation.set_motion(not preferences.reduced_motion)
+	pairs.motion = not preferences.reduced_motion
 	reward_notice.motion = not preferences.reduced_motion
 
 func _set_motion(enabled: bool) -> void:
@@ -574,6 +749,7 @@ func _apply_text_size() -> void:
 	investigation.apply_text_size(preferences.large_text or investigation.presentation)
 	hydrogenation.apply_text_size(preferences.large_text)
 	atlas.apply_text_size(preferences.large_text)
+	pairs.apply_text_size(preferences.large_text)
 	topic_quiz.apply_text_size(preferences.large_text)
 	reward_notice.apply_text_size(preferences.large_text)
 
@@ -589,21 +765,11 @@ func _record_timed(score: int) -> void:
 	_record_activity(Progress.TIMED, floori(score / 20.0))
 
 func _refresh_progress() -> void:
-	progress_button.detail = Words.say("Nivel %d · %d XP") % [progress.level(), progress.xp()]
-	progress_button.refresh_copy()
 	progress_page.refresh(progress)
 
 func _save_preferences() -> void:
 	var result: Error = preferences.save_preferences()
 	settings_status.text = "Preferințe salvate." if result == OK else "Salvarea a eșuat. Preferințele se aplică doar acum."
-
-func _play_startup() -> void:
-	if get_tree().current_scene != self or DisplayServer.get_name() == "headless":
-		return
-	startup_intro = StartupIntro.new()
-	add_child(startup_intro)
-	startup_intro.dismissed.connect(func(): startup_intro = null)
-	startup_intro.play(LabTheme.PALETTES[preferences.palette], preferences.reduced_motion)
 
 func _open_investigation(demo: bool) -> void:
 	selected_module = -1
@@ -616,7 +782,6 @@ func _open_investigation(demo: bool) -> void:
 
 func _open_atlas() -> void:
 	selected_module = -1
-	atlas_home_scroll = scroller.scroll_vertical
 	_navigate(atlas)
 
 func _open_linked_workshop(id: String) -> void:
@@ -635,6 +800,12 @@ func _open_reaction() -> void:
 	_navigate(hydrogenation)
 
 func _go_back() -> void:
+	if current_page == topic_quiz:
+		_leave_quiz()
+		return
+	if current_page == home and organic.visible:
+		_choose_class()
+		return
 	if current_page == adventure and not adventure.on_map:
 		adventure.map_page()
 		return
@@ -657,10 +828,6 @@ func _continue_activity() -> void:
 		builder.open_board(notebook.last_activity.trim_prefix("board:"))
 		show_module(0)
 
-func _refresh_continue() -> void:
-	continue_button.visible = notebook.last_activity == "case" or notebook.last_activity.begins_with("board:")
-	continue_button.text = "Continuă dosarul" if notebook.last_activity == "case" else "Continuă planșa"
-
 func _bookmark_board(id: String) -> void:
 	if current_page == builder and activity_return != investigation:
 		_bookmark("board:" + id)
@@ -669,7 +836,6 @@ func _bookmark(activity: String) -> void:
 	if notebook.last_activity != activity:
 		notebook.last_activity = activity
 		_mark_notebook_dirty()
-	_refresh_continue()
 
 func _record_board(id: String, snapshot: Dictionary) -> void:
 	notebook.boards[id] = snapshot
@@ -707,7 +873,7 @@ func _navigate(page: Control) -> void:
 	if current_page == home:
 		home_origin = get_viewport().gui_get_focus_owner()
 		home_scroll = scroller.scroll_vertical
-	for screen in [home, settings_page, builder, chemistry_lab, detective, challenge, progress_page, investigation, hydrogenation, atlas, topic_quiz, adventure]:
+	for screen in [home, settings_page, builder, chemistry_lab, detective, challenge, progress_page, investigation, hydrogenation, atlas, topic_quiz, pairs, adventure]:
 		screen.hide()
 		screen.modulate.a = 1.0
 	current_page = page
@@ -763,37 +929,25 @@ func _open_workbench(mission_mode: bool) -> void:
 
 func show_home() -> void:
 	var was_settings := current_page == settings_page
-	var was_progress := current_page == progress_page
-	var was_atlas := current_page == atlas
 	activity_return = null
 	_navigate(home)
 	if is_instance_valid(home_origin) and home_origin.is_visible_in_tree() and home.is_ancestor_of(home_origin):
 		home_origin.grab_focus()
 		_restore_activity_scroll.call_deferred(home, home_scroll)
-	elif selected_module >= 0 and module_buttons[selected_module].is_visible_in_tree():
+	elif selected_module >= 0 and selected_module < module_buttons.size() and module_buttons[selected_module].is_visible_in_tree():
 		module_buttons[selected_module].grab_focus()
 	selected_module = -1
 	if was_settings:
 		settings_button.grab_focus()
-	elif was_progress:
-		progress_button.grab_focus()
-	elif was_atlas:
-		atlas_button.grab_focus()
-		_restore_activity_scroll.call_deferred(home, atlas_home_scroll)
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel") and (current_page != home or startup_intro != null):
-		if startup_intro != null:
-			startup_intro.close()
-		else:
-			_go_back()
+	if event.is_action_pressed("ui_cancel") and (current_page != home or organic.visible):
+		_go_back()
 		get_viewport().set_input_as_handled()
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
-		if is_instance_valid(startup_intro):
-			startup_intro.close()
-		elif is_instance_valid(current_page) and current_page != home:
+		if is_instance_valid(current_page) and (current_page != home or organic.visible):
 			last_back_to_home = Time.get_ticks_msec()
 			_go_back()
 		elif Time.get_ticks_msec() - last_back_to_home >= BACK_REPEAT_MS:

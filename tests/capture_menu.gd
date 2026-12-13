@@ -42,6 +42,13 @@ func _capture() -> void:
 			scene.animation_picker.select(index)
 			scene._set_home_animation(index)
 			suffix += "-" + id
+	if "--organic" in args:
+		scene._select_grade(11)
+		scene._enter_course()
+		suffix += "-organic"
+	if "--pairs" in args:
+		scene.pair_button.pressed.emit()
+		suffix += "-pairs"
 	if "--settings" in args:
 		scene.show_settings()
 		suffix += "-settings"
@@ -91,7 +98,7 @@ func _capture() -> void:
 			scene.hydrogenation.verify_button.pressed.emit()
 			suffix += "-solved"
 	if "--atlas" in args:
-		scene.atlas_button.pressed.emit()
+		scene._open_atlas()
 		suffix += "-atlas"
 		if "--atlas-c4h8" in args:
 			scene.atlas.filter_picker.select(1)

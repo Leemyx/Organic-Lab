@@ -1,5 +1,6 @@
 extends "res://scripts/ui/activity_page.gd"
 signal back_requested
+signal course_finished(grade: int, score: int)
 signal answered(correct: bool)
 
 const TOPICS := ["Alcani", "Alchene", "Alchine", "Cicloalcani", "Alcooli", "Aldehide", "Cetone", "Acizi carboxilici", "Esteri", "Eteri", "Arene", "Amine", "Amide"]
@@ -19,6 +20,11 @@ const DESCRIPTIONS := [
 ]
 const MIN_C := [1, 2, 2, 3, 1, 1, 3, 1, 2, 2, 6, 1, 1]
 const DIGITS := "₀₁₂₃₄₅₆₇₈₉"
+const Bank = preload("res://modules/challenge/course_bank.gd")
+var records := {}
+var rows: Array = []
+var grade := 0
+var subtitle: Label
 var picker := OptionButton.new()
 var prompt: Label
 var counter: Label
@@ -36,7 +42,7 @@ func _ready() -> void:
 	add_theme_constant_override("separation", 18)
 	_back_button(back_requested.emit)
 	_label(self, "Antrenează-ți cunoștințele", 30)
-	_label(self, "Alege o temă și rezolvă 30 de întrebări.", 16, LabTheme.MUTED)
+	subtitle = _label(self, "Alege o temă și rezolvă 30 de întrebări.", 16, LabTheme.MUTED)
 	picker.custom_minimum_size.y = 56
 	for topic in TOPICS:
 		picker.add_item(topic)
@@ -55,11 +61,36 @@ func _ready() -> void:
 	picker.item_selected.connect(func(_topic: int): restart())
 	restart()
 
+func record_key() -> String:
+	return "course_%d_%d" % [grade, picker.selected]
+
+func refresh_records() -> void:
+	if not grade: return
+	var best: int = records.get(record_key(), -1)
+	subtitle.text = "Clasa a %d-a · Test %d din 6" % [grade, picker.selected + 1]
+	if best >= 0:
+		subtitle.text += " · Record %d/10" % best
+
+func open_set(selected_grade: int) -> void:
+	grade = selected_grade
+	picker.clear()
+	picker.fit_to_longest_item = false
+	for topic in (Bank.TOPICS[grade] if grade else TOPICS):
+		picker.add_item(topic)
+	picker.select(0)
+	subtitle.text = "Alege o temă și rezolvă 30 de întrebări."
+	restart()
+
 func restart() -> void:
 	index = 0
 	score = 0
 	questions.clear()
-	for n in 30:
+	if grade:
+		rows = Bank.build(grade, picker.selected)
+		refresh_records()
+	var count: int = 30 if grade == 0 else rows.size()
+	progress_bar.max_value = count
+	for n in count:
 		questions.append(n)
 	questions.shuffle()
 	_question()
@@ -80,6 +111,15 @@ func _formula(n: int, h: int, oxygen: int, nitrogen: int) -> String:
 
 func _question() -> void:
 	var question_id: int = questions[index]
+	progress_bar.value = index
+	if grade:
+		var row: Array = rows[question_id]
+		counter.text = "Exercițiul %d / %d" % [index + 1, questions.size()]
+		prompt.text = row[0]
+		solution = row[1]
+		explanation = row[5]
+		_display(row.slice(1, 5))
+		return
 	var n: int = MIN_C[picker.selected] + question_id % 10
 	var kind := floori(question_id / 10.0)
 	var rule: Array = RULES[picker.selected]
@@ -87,7 +127,6 @@ func _question() -> void:
 	var formula := _formula(n, h, rule[2], rule[3])
 	var options: Array[String] = []
 	counter.text = "%s  ·  %d / 30" % [tr(TOPICS[picker.selected]), index + 1]
-	progress_bar.value = index
 	explanation = "Formula generală pentru %s este %s. Pentru n = %d, numărul atomilor de hidrogen este 2 × %d %s %d = %d. Rezultă %s." % [DESCRIPTIONS[picker.selected], rule[0], n, n, "+" if rule[1] >= 0 else "−", absi(rule[1]), h, formula]
 	if kind == 0:
 		solution = formula
@@ -102,6 +141,9 @@ func _question() -> void:
 		options = [str(n), str(n + 1), str(n + 2), str(n + 3)]
 		prompt.text = "Câți atomi de carbon are un compus %s cu formula %s?" % [DESCRIPTIONS[picker.selected], formula]
 		explanation = "Indicele carbonului din formula %s arată că molecula are %d atomi de carbon. Indicele 1 nu se scrie." % [formula, n]
+	_display(options)
+
+func _display(options: Array) -> void:
 	options.shuffle()
 	for i in choices.size():
 		choices[i].text = options[i]
@@ -120,16 +162,22 @@ func _choose(i: int) -> void:
 	feedback.text = ("Corect!" if correct else "Răspuns corect: %s" % solution) + "\n" + explanation
 	advance.text = "Întrebarea următoare"
 	if index + 1 == questions.size():
-		feedback.text += "\nRezultat: %d / 30" % score
-		advance.text = "Reia testul"
+		feedback.text += "\nRezultat: %d / %d" % [score, questions.size()]
+		advance.text = "Testul următor" if grade and picker.selected < picker.item_count - 1 else "Reia testul"
+		if grade:
+			course_finished.emit(grade, score)
 	progress_bar.value = index + 1
 	feedback.show()
 	advance.show()
 	_reveal(advance)
 
 func _advance() -> void:
+	if not advance.visible:
+		return
 	index += 1
 	if index == questions.size():
+		if grade and picker.selected < picker.item_count - 1:
+			picker.select(picker.selected + 1)
 		restart()
 	else:
 		_question()

@@ -30,6 +30,15 @@ func _run() -> void:
 	scene.preferences.sound_enabled = true
 	scene.preferences.reduced_motion = true
 	scene._apply_motion()
+	await process_frame
+	await process_frame
+	await _click_scrolled(scene.scroller, scene.grade_buttons[1])
+	await _click_scrolled(scene.scroller, scene.course_action)
+	check(scene.adventure.visible and scene.adventure.course_grade == 8, "Grade VIII opens the inorganic map")
+	scene._go_back()
+	await _click_scrolled(scene.scroller, scene.grade_buttons[4])
+	await _click_scrolled(scene.scroller, scene.course_action)
+	check(scene.organic.is_visible_in_tree() and not scene.adventure.visible, "Grade XI opens organic lessons")
 	scene.show_module(0)
 	await process_frame
 	await process_frame
@@ -174,7 +183,6 @@ func _test_detective(scene: Control) -> void:
 	scene._apply_text_size()
 	scene.show_home()
 	var scroller: ScrollContainer = scene.scroller
-	await _click_scrolled(scroller, scene.extras_button)
 	var entry: Button = scene.module_buttons[scene.Catalog.DETECTIVE_INDEX]
 	await _click_scrolled(scroller, entry)
 	var detective = scene.detective
@@ -217,8 +225,7 @@ func _test_dossier(scene: Control) -> void:
 
 func _test_atlas(scene: Control) -> void:
 	scene.show_home()
-	await _click_scrolled(scene.scroller, scene.workshop_button)
-	await _click_scrolled(scene.scroller, scene.atlas_button)
+	scene._open_atlas()
 	var atlas = scene.atlas
 	check(atlas.visible and atlas.size.x <= 312, "Atlas opens through the menu and fits a small viewport")
 	atlas.filter_picker.select(1)
@@ -253,9 +260,7 @@ func _click_scrolled(scroller: ScrollContainer, control: Control) -> void:
 func _test_challenge(scene: Control) -> void:
 	scene.show_home()
 	var scroller: ScrollContainer = scene.scroller
-	await _click_scrolled(scroller, scene.extras_button)
-	var entry: Button = scene.module_buttons[scene.Catalog.CHALLENGE_INDEX]
-	await _click_scrolled(scroller, entry)
+	scene.show_module(scene.Catalog.CHALLENGE_INDEX)
 	var challenge = scene.challenge
 	check(challenge.intro.is_visible_in_tree(), "Timed challenges open through the menu")
 	if not challenge.intro.is_visible_in_tree():

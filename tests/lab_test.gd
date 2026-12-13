@@ -25,6 +25,8 @@ func _run() -> void:
 	var scene = load("res://scenes/main.tscn").instantiate()
 	scene.progress.path = ""
 	root.add_child(scene)
+	scene._select_grade(11)
+	scene._enter_course()
 	var lab: Lab = scene.chemistry_lab
 	scene.preferences.path = "user://test_lab_preferences.cfg"
 	scene._set_language(0)

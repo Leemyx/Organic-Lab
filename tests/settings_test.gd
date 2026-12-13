@@ -43,6 +43,8 @@ func _run() -> void:
 	var scene = load("res://scenes/main.tscn").instantiate()
 	scene.progress.path = ""
 	root.add_child(scene)
+	scene._select_grade(11)
+	scene._enter_course()
 	await process_frame
 	scene.preferences.path = file
 	var board = scene.builder
@@ -99,7 +101,7 @@ func _run() -> void:
 		await process_frame
 		check(scene.content.size.x <= dimensions.x - 48, "Large text fits viewport")
 		check(scene.hero_art.size.x < scene.home.size.x / 2 and scene.hero_art.clip_contents, "Lesson illustration fits beside the title")
-		check(scene.practice_grid.columns == (2 if scene.home.size.x >= 620 else 1), "Activities fit the available width")
+		check(scene.play_menu.size.x <= scene.home.size.x, "Activities fit the available width")
 		check(scene.hero_art.size.y <= dimensions.y * 0.40, "Open artwork leaves space for the activities")
 		scene.show_settings()
 		await process_frame
@@ -124,7 +126,7 @@ func _run() -> void:
 		scene.palette_picker.item_selected.emit(row)
 		var palette: Dictionary = LabTheme.PALETTES[id]
 		check(scene.background.color == palette.background and scene.hero_art.palette.motif == palette.motif, "Theme changes the atmosphere")
-		check(scene.module_buttons[0].get_theme_stylebox("normal").bg_color == palette.surface, "Theme changes the cards")
+		check(scene.tests_button.get_theme_stylebox("normal").bg_color == palette.surface, "Theme changes the test button")
 		check(board.canvas.board_style.bg_color == palette.board and board.graph.atoms.size() == 1, "Theme preserves the current molecule")
 		check(restored.load_preferences() == OK and restored.palette == id, "New theme persists from the picker")
 	check(not scene.backdrop.is_processing(), "Background animation stays idle in modules")

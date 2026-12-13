@@ -8,12 +8,14 @@ func _run() -> void:
 	var scene = load("res://scenes/main.tscn").instantiate()
 	scene.progress.path = ""
 	root.add_child(scene)
+	scene._select_grade(11)
+	scene._enter_course()
 	await process_frame
 	assert(not quit_on_go_back)
 	assert(scene.home.visible)
 	assert(not scene.challenge.visible)
-	assert(scene.module_buttons.size() == 4)
-	for index in 4:
+	assert(scene.module_buttons.size() == 3 and scene.play_menu.get_child_count() == 4)
+	for index in scene.module_buttons.size():
 		scene.module_buttons[index].pressed.emit()
 		if index == 0:
 			assert(scene.builder.visible and not scene.home.visible)
@@ -24,9 +26,6 @@ func _run() -> void:
 		elif index == scene.Catalog.DETECTIVE_INDEX:
 			assert(scene.detective.visible and not scene.home.visible)
 			scene.detective.back_button.pressed.emit()
-		else:
-			assert(scene.challenge.visible and not scene.home.visible)
-			scene.challenge.back_button.pressed.emit()
 		assert(scene.home.visible and not scene.challenge.visible)
 	scene.show_module(0)
 	scene._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
@@ -38,5 +37,7 @@ func _run() -> void:
 		await process_frame
 		await process_frame
 		assert(scene.content.size.x <= dimensions.x)
+		if dimensions.y >= 640:
+			assert(absf(scene.course_action.get_global_rect().end.y - (dimensions.y - 24)) < 4, str(scene.course_action.get_global_rect()))
 	print("PASS: startup, module navigation, return buttons, Android back, responsive widths")
 	quit()

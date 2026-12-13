@@ -114,14 +114,35 @@ func bar(value,maximum):
 		p.add_theme_stylebox_override(part,s)
 	add_item(p)
 
+const COURSE_TOPICS = {7:[0,1], 8:[2], 9:[3], 10:[4], 11:[4,5], 12:[5,6]}
+var course_grade := 0
+
+func area_available(index: int) -> bool:
+	if not course_grade: return true
+	if index == 0: return data.branch == 1
+	if index == 1: return data.branch == 2
+	return index != 3 or course_grade != 7
+
+func select_course(grade: int):
+	course_grade = grade
+	data.grade = grade
+	data.branch = 1 if grade >= 10 else 2
+	data.topic = -1
+
+func course_errors():
+	if not course_grade: return data.errors
+	var pool = chapters(data.branch)
+	return data.errors.filter(func(row): return row[0] in pool and (course_grade != 7 or row[1] != 7))
+
 func chapters(branch):
+	if course_grade:
+		return COURSE_TOPICS[course_grade]
 	var result = []
 	for i in Book.TOPICS.size():
 		if branch and branch != (1 if i>=4 else 2): continue
 		if data.topic == i: return [i]
 		if Book.GRADES[i]<=data.grade: result.append(i)
 	if result.is_empty(): return [4 if branch==1 else 0]
-	if branch==0 and data.topic<0 and 4 not in result: result.append(4)
 	return result
 
 func stars(i):

@@ -54,7 +54,7 @@ func start(which,back):
 	var topics = chapters(branch)
 	daily_key = day()
 	if mode==8:
-		deck = data.errors.duplicate(true)
+		deck = course_errors().duplicate(true)
 	elif mode==9:
 		var seed_day = abs(daily_key.hash())
 		var t = topics[seed_day%topics.size()]
@@ -63,6 +63,7 @@ func start(which,back):
 		deck = [[topics.pick_random(),2,0]]
 	else:
 		var length = 2 if mode in [6,7] else (6 if mode==4 else 4+tier)
+		topics = topics.duplicate()
 		topics.shuffle()
 		var offset = randi_range(0,3)
 		var candidates = []
@@ -85,7 +86,7 @@ func start(which,back):
 			if kind in [6,7]:
 				idx = min(2,difficulty+int(data.grade>=10))+i
 				# Practical rounds use their own branch-specific targets.
-				t = (4 if t>=4 else 1) if kind==6 else (4 if t>=4 else 2)
+				if not course_grade: t = (4 if t>=4 else 1) if kind==6 else (4 if t>=4 else 2)
 			deck.append([t,kind,idx])
 		deck.shuffle()
 	question()

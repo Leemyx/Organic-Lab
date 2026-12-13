@@ -56,12 +56,12 @@ func _run() -> void:
 	var scene = load("res://scenes/main.tscn").instantiate()
 	scene.progress.path = ""
 	root.add_child(scene)
+	scene._select_grade(11)
+	scene._enter_course()
 	scene.preferences.path = "user://test_challenge_preferences.cfg"
 	scene._set_language(0)
 	scene._set_motion(true)
-	var entry: Button = scene.module_buttons[scene.Catalog.CHALLENGE_INDEX]
-	scene.extras_button.button_pressed = true
-	entry.pressed.emit()
+	scene.show_module(scene.Catalog.CHALLENGE_INDEX)
 	var challenge: Challenge = scene.challenge
 	assert(challenge.visible and challenge.intro.visible and not challenge.is_processing())
 	challenge.start_button.pressed.emit()
@@ -73,13 +73,13 @@ func _run() -> void:
 	challenge.notification(Node.NOTIFICATION_APPLICATION_RESUMED)
 	assert(challenge.is_processing())
 	scene._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
-	assert(scene.home.visible and entry.has_focus() and not challenge.is_processing())
+	assert(scene.home.visible and not challenge.is_processing())
 	scene._set_language(1)
 	assert(challenge.round_length.text == "6 questions · 45 seconds")
 	scene._set_language(2)
 	scene._set_palette(1)
 	scene._set_large_text(true)
-	entry.pressed.emit()
+	scene.show_module(scene.Catalog.CHALLENGE_INDEX)
 	assert(challenge.play.visible and challenge.is_processing() and challenge.round_state.question_index == 0)
 	assert(challenge.counter.text == "Вопрос 1 из 6")
 	assert(challenge.prompt.tr(challenge.prompt.text) == "Выбери молекулярную формулу.")
@@ -116,7 +116,7 @@ func _run() -> void:
 	challenge.next_button.pressed.emit()
 	assert(challenge.practice_index == 0)
 	scene.show_home()
-	entry.pressed.emit()
+	scene.show_module(scene.Catalog.CHALLENGE_INDEX)
 	assert(challenge.practicing and challenge.practice_hint.visible and challenge.choices[wrong].disabled)
 	challenge.choices[first.correct].pressed.emit()
 	assert(challenge.practice_recovered == 1 and challenge.review.visible and not challenge.practice_hint.visible)

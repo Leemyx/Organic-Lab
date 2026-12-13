@@ -4,7 +4,7 @@ $projectRoot = Split-Path $PSScriptRoot -Parent
 $env:APPDATA = Join-Path $projectRoot '.tools\appdata'
 New-Item -ItemType Directory -Force $env:APPDATA | Out-Null
 $failed = $false
-foreach ($test in @('smoke_test', 'settings_test', 'builder_test', 'validator_test', 'lab_test', 'detective_test', 'dossier_test', 'challenge_test', 'topic_quiz_test', 'progress_test', 'effects_test', 'adventure_test', 'input_test')) {
+foreach ($test in @('smoke_test', 'settings_test', 'builder_test', 'validator_test', 'lab_test', 'detective_test', 'dossier_test', 'challenge_test', 'topic_quiz_test', 'courses_test', 'progress_test', 'effects_test', 'adventure_test', 'input_test')) {
     $arguments = @('--path', $projectRoot, '--script', "tests/$test.gd", '--quit-after', '300')
     # Touch-to-mouse emulation requires a real display server.
     if ($test -ne 'input_test') { $arguments = @('--headless') + $arguments }

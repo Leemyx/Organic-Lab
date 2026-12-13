@@ -9,6 +9,8 @@ func _run() -> void:
 	var scene = load("res://scenes/main.tscn").instantiate()
 	scene.progress.path = ""
 	root.add_child(scene)
+	scene._select_grade(11)
+	scene._enter_course()
 	scene.preferences.path = directory.get_current_dir().path_join("preferences.cfg")
 	scene._set_language(0)
 	for clip: AudioStreamWAV in [scene.NAVIGATE_SOUND, scene.CORRECT_SOUND, scene.RETRY_SOUND]:

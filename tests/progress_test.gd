@@ -38,6 +38,8 @@ func _run() -> void:
 	var scene = load("res://scenes/main.tscn").instantiate()
 	scene.progress.path = path
 	root.add_child(scene)
+	scene._select_grade(11)
+	scene._enter_course()
 	scene.preferences.path = directory.get_current_dir().path_join("preferences.cfg")
 	scene._set_motion(true)
 	scene._set_language(0)
@@ -70,7 +72,7 @@ func _run() -> void:
 		challenge.next_button.pressed.emit()
 	assert(scene.progress.stars_for(Progress.TIMED) == 3 and scene.progress.xp() == 150)
 	scene.show_home()
-	scene.progress_button.pressed.emit()
+	scene.show_progress()
 	assert(scene.progress_page.visible and scene.progress_page.level_label.text == "Nivel 3 · 150 XP")
 	assert(scene.progress_page.achievement_labels[2].text.begins_with("✓"))
 	assert(scene.progress_page.achievement_labels[3].text.begins_with("✓"))
@@ -83,7 +85,7 @@ func _run() -> void:
 	assert(scene.progress_page.size.x <= 312 and scene.progress_page.level_label.text == "Уровень 3 · 150 XP")
 	assert(scene.progress_page.level_label.get_theme_font_size("font_size") == 27)
 	scene.progress_page.back_button.pressed.emit()
-	assert(scene.home.visible and scene.progress_button.has_focus())
+	assert(scene.home.visible and not scene.progress_page.visible)
 	scene.free()
 	var restarted = load("res://scenes/main.tscn").instantiate()
 	restarted.progress.path = path

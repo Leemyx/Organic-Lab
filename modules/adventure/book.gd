@@ -1,7 +1,7 @@
 extends RefCounted
 # Each chapter has a minimum grade, four formula/name/clue cards and reasoning tasks.
 const TOPICS = ["Atomi și elemente", "Molecule și legături", "Oxizi, acizi, baze și săruri", "Metale și calcule", "Carbon și hidrocarburi", "Grupe funcționale", "Izomeri și polimeri"]
-const GRADES = [7,7,8,9,9,11,12]
+const GRADES = [7,7,8,9,10,11,12]
 const CARDS = [
 [
 ["Na","Sodiu · metal alcalin","Am 11 protoni. Atomul neutru are distribuția 2, 8, 1."],
