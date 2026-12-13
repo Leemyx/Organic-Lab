@@ -70,7 +70,7 @@ func refresh(progress: Progress) -> void:
 	var lab := progress.stars_for(Progress.LAB)
 	var detective := progress.stars_for(Progress.DETECTIVE)
 	var timed := progress.stars_for(Progress.TIMED)
-	var maximum_stars := mission_count + 6
+	var maximum_stars := mission_count + 6 + 21
 	var maximum_level := 1 + floori(maximum_stars * Progress.XP_PER_STAR / float(Progress.XP_PER_LEVEL))
 	level_label.text = Words.say("Nivel %d · %d XP") % [progress.level(), progress.xp()]
 	stars_label.text = Words.say("%d / %d stele") % [progress.total_stars(), maximum_stars]

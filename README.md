@@ -1,6 +1,14 @@
 # Organic Lab
 
-Joc educațional de chimie organică pentru clasa a XI-a, cu interfață în română, engleză și rusă. Proiectul include APK pentru Android, export web pentru Safari și un preset iOS pentru export pe Mac.
+Joc educațional de chimie pentru clasele VII–XII. Apăsați **Începe aventura** pentru [harta cu șase zone](docs/adventure.png). Aventura este în română, cu date PubChem în engleză. Laboratoarele inițiale își păstrează opțiunile de limbă. Exporturile mai vechi trebuie regenerate pentru a include aventura.
+
+## Aventura
+
+Din butonul cu clasa alegeți ramura, dificultatea, tema și cronometrul. Modul automat adaugă treptat teme noi. Puteți selecta o temă din orice clasă. Satul și regatul au ramuri fixe. În modul mixt, introducerea despre carbon este disponibilă și claselor VII–VIII. Constructorul și fabrica folosesc seturi proprii pentru ramura, clasa și dificultatea selectate.
+
+Fiecare zonă are trei niveluri. O stea nouă valorează 25 XP. La 5, 20 și 118 elemente descoperite primiți stele suplimentare. În jurnal găsiți recapitularea, notițele și rezultatele locale din ultimele șapte zile, în limita ultimelor 200 de runde. Duelurile folosesc două echipe pe același dispozitiv. Progresul aventurii este în secțiunea `progress` din același fișier local, separat de planșe și de caietul dosarului.
+
+Datele din [PubChem Periodic Table](https://pubchem.ncbi.nlm.nih.gov/rest/pug/periodictable/CSV) sunt incluse în proiect pentru acces offline. Repere pentru alegerea temelor sunt [curriculumul de chimie](https://www.mec.gov.md/sites/default/files/curric_chimia_tipar.pdf) și [recomandările metodologice MEC](https://old.mec.gov.md/sites/default/files/_13_chimie_repere_metodologice_2020-2021_ro_final.pdf). Repartizarea în joc este orientativă.
 
 ## Starea actuală
 
@@ -35,7 +43,7 @@ $env:APPDATA = Join-Path $PWD '.tools\appdata'
 powershell -ExecutionPolicy Bypass -File tests/run_tests.ps1
 ```
 
-Runnerul verifică unsprezece suite și cere mesajul `PASS` de la fiecare. Testul de interacțiune deschide pentru scurt timp o fereastră reală pentru clicuri și emularea atingerilor. Rezultatul final așteptat este `ALL TESTS PASSED`. În utilizarea normală, Godot folosește directoarele obișnuite ale utilizatorului.
+Runnerul verifică treisprezece suite și cere mesajul `PASS` de la fiecare. Testul de interacțiune deschide pentru scurt timp o fereastră reală pentru clicuri și emularea atingerilor. Rezultatul final așteptat este `ALL TESTS PASSED`. În utilizarea normală, Godot folosește directoarele obișnuite ale utilizatorului.
 
 ## Dosarul C₄H₈
 

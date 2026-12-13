@@ -40,6 +40,7 @@ var challenge: Challenge
 var investigation: Investigation
 var hydrogenation: HydrogenationPage
 var topic_quiz := preload("res://modules/challenge/topic_quiz.gd").new()
+var adventure := preload("res://modules/adventure/world.gd").new()
 var atlas: MoleculeAtlas
 var atlas_button: HomeCard
 var atlas_home_scroll := 0
@@ -127,6 +128,9 @@ func _ready() -> void:
 	home = VBoxContainer.new()
 	home.add_theme_constant_override("separation", 14)
 	content.add_child(home)
+	adventure.hide()
+	content.add_child(adventure)
+	adventure.setup(self)
 	_build_home()
 	_build_settings()
 	builder = Builder.new()
@@ -236,6 +240,10 @@ func _build_home() -> void:
 	settings_button.custom_minimum_size.y = 48
 	settings_button.pressed.connect(show_settings)
 	bar.add_child(settings_button)
+	var world_entry := _button("Începe aventura")
+	LabTheme.accent(world_entry)
+	world_entry.pressed.connect(func(): _navigate(adventure); adventure.map_page())
+	home.add_child(world_entry)
 
 	var panel := PanelContainer.new()
 	panel.theme_type_variation = &"MissionPanel"
@@ -627,6 +635,9 @@ func _open_reaction() -> void:
 	_navigate(hydrogenation)
 
 func _go_back() -> void:
+	if current_page == adventure and not adventure.on_map:
+		adventure.map_page()
+		return
 	if activity_return != null and current_page in [builder, hydrogenation]:
 		var previous := activity_return
 		activity_return = null
@@ -696,10 +707,11 @@ func _navigate(page: Control) -> void:
 	if current_page == home:
 		home_origin = get_viewport().gui_get_focus_owner()
 		home_scroll = scroller.scroll_vertical
-	for screen in [home, settings_page, builder, chemistry_lab, detective, challenge, progress_page, investigation, hydrogenation, atlas, topic_quiz]:
+	for screen in [home, settings_page, builder, chemistry_lab, detective, challenge, progress_page, investigation, hydrogenation, atlas, topic_quiz, adventure]:
 		screen.hide()
 		screen.modulate.a = 1.0
 	current_page = page
+	background.color = Color("ffdfd2") if page == adventure else LabTheme.PALETTES[preferences.palette].background
 	_update_width()
 	backdrop.set_active(page == home)
 	scroller.follow_focus = page in [detective, challenge, progress_page, investigation, hydrogenation, atlas]
@@ -708,7 +720,7 @@ func _navigate(page: Control) -> void:
 	if not preferences.reduced_motion:
 		page.modulate.a = 0.20
 		transition = create_tween()
-		transition.tween_property(page, "modulate:a", 1.0, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		transition.tween_property(page, "modulate:a", 1.0, 0.16).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 func show_settings() -> void:
 	selected_module = -1

@@ -4,6 +4,7 @@ const DossierWords = preload("res://scripts/data/dossier_words.gd")
 const AtlasWords = preload("res://modules/atlas/atlas_words.gd")
 ## Romanian source text is also the default and fallback.
 const MESSAGES := {
+	"Începe aventura": ["Start adventure", "Начать приключение"],
 	"Structură, reacție și test.": ["Structure, reaction and quiz.", "Строение, реакция и тест."],
 	"Învață chimia organică": ["Learn organic chemistry", "Изучай органическую химию"],
 	"Exersează": ["Practice", "Практика"],
