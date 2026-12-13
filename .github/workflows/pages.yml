@@ -39,6 +39,7 @@ jobs:
           install -D -m755 Godot_v4.5-stable_linux.x86_64 ~/.local/bin/godot
           curl -fsSL --retry 3 "${url}_export_templates.tpz" -o templates.zip
           echo '375d83b661794f91746d2dec9b569a99d4d24f85a70c4ec0068aafb18b551d53  templates.zip' | sha256sum -c -
+          mkdir -p ~/.local/share/godot/export_templates/4.5.stable
           unzip -jq templates.zip templates/web_nothreads_release.zip -d ~/.local/share/godot/export_templates/4.5.stable
           echo 4.5.stable > ~/.local/share/godot/export_templates/4.5.stable/version.txt
       - name: Import and check the game
