@@ -1,5 +1,13 @@
 # Organic Lab
 
+## Publicare pe GitHub Pages
+
+La fiecare push pe `main`, [Publish Organic Lab](https://github.com/Leemyx/Organic-Lab/actions/workflows/pages.yml) testează jocul, generează exportul web cu Godot 4.5 și îl publică prin GitHub Actions. Un commit păstrat doar local nu declanșează publicarea. Nu este necesar un push separat pe `gh-pages`.
+
+[Site-ul](https://leemyx.github.io/Organic-Lab/) și [joc.html](https://leemyx.github.io/Organic-Lab/joc.html) folosesc același pachet. [Versiunea publicată](https://leemyx.github.io/Organic-Lab/version.txt) indică identificatorul commitului. Pentru relansare manuală, selectați **Actions → Publish Organic Lab → Run workflow → main**.
+
+## Jocul
+
 La pornire, alegeți o clasă. Apăsați **Începe**. Clasele VII–IX deschid harta de chimie anorganică. X–XII deschid meniul separat de chimie organică. Folosiți butonul Înapoi pentru a reveni la alegerea clasei.
 
 În meniul de organică, **Perechi ascunse** are trei runde pentru fiecare clasă. Întoarceți câte o carte din fiecare coloană și potriviți cele patru perechi. **Fabrica de molecule** deschide misiunile de construcție, iar **Proba misterioasă** folosește indicii pentru identificarea unei substanțe. **Laboratorul metanului** deschide simularea arderii complete. Aceste ultime trei activități sunt comune liceului. **Teste** deschide direct cele șase teste ale clasei.

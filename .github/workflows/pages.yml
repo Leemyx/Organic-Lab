@@ -1,0 +1,72 @@
+name: Publish Organic Lab
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: organic-lab-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/cache@v5
+        id: godot
+        with:
+          path: |
+            ~/.local/bin/godot
+            ~/.local/share/godot/export_templates/4.5.stable
+          key: godot-4.5-stable-linux-x64-web-nothreads-v1
+      - name: Install Godot and the web export template
+        if: steps.godot.outputs.cache-hit != 'true'
+        working-directory: ${{ runner.temp }}
+        run: |
+          url=https://github.com/godotengine/godot/releases/download/4.5-stable/Godot_v4.5-stable
+          curl -fsSL --retry 3 "${url}_linux.x86_64.zip" -o editor.zip
+          echo 'c7316e1fd782ad276a4d985a7673b5976eaaa8d90561a2bea5289210dc53e9ba  editor.zip' | sha256sum -c -
+          unzip -q editor.zip
+          install -D -m755 Godot_v4.5-stable_linux.x86_64 ~/.local/bin/godot
+          curl -fsSL --retry 3 "${url}_export_templates.tpz" -o templates.zip
+          echo '375d83b661794f91746d2dec9b569a99d4d24f85a70c4ec0068aafb18b551d53  templates.zip' | sha256sum -c -
+          unzip -jq templates.zip templates/web_nothreads_release.zip -d ~/.local/share/godot/export_templates/4.5.stable
+          echo 4.5.stable > ~/.local/share/godot/export_templates/4.5.stable/version.txt
+      - name: Import and check the game
+        run: |
+          ~/.local/bin/godot --headless --import
+          for test in smoke_test courses_test; do
+            ~/.local/bin/godot --headless --script "tests/$test.gd" --quit-after 300 2>&1 | tee "$RUNNER_TEMP/$test.log"
+            grep -q 'PASS:' "$RUNNER_TEMP/$test.log"
+            if grep -Eq 'SCRIPT ERROR|ERROR:|FAIL:' "$RUNNER_TEMP/$test.log"; then exit 1; fi
+          done
+      - name: Export the web game
+        run: |
+          mkdir -p builds/web
+          ~/.local/bin/godot --headless --export-release "Web (Safari)" builds/web/index.html
+          python3 scripts/prepare_pages.py builds/web
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: builds/web
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - id: publish
+        uses: actions/deploy-pages@v5
