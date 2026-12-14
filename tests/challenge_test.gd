@@ -56,8 +56,7 @@ func _run() -> void:
 	var scene = load("res://scenes/main.tscn").instantiate()
 	scene.progress.path = ""
 	root.add_child(scene)
-	scene._select_grade(11)
-	scene._enter_course()
+	scene._domain(scene.Catalog.ORGANIC)
 	scene.preferences.path = "user://test_challenge_preferences.cfg"
 	scene._set_language(0)
 	scene._set_motion(true)

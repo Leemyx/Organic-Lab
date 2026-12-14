@@ -65,19 +65,20 @@ const MORE_USES = {
 var collection = false
 
 func map_page():
-	if course_grade>=10:
+	if domain==Catalog.ORGANIC:
 		shell.show_home()
 		return
-	page("Chimie anorganică\nNivel %d   ·   %d XP"%[shell.progress.level(),shell.progress.xp()],shell._choose_class)
+	page("Chimie anorganică\nNivel %d   ·   %d XP"%[shell.progress.level(),shell.progress.xp()],shell._landing)
 	on_map = true
 	bar(shell.progress.xp()%75,75)
-	if course_grade:
-		button("Traseu de învățare",shell.open_exercises.call_deferred,1)
+	if domain==Catalog.INORGANIC:
+		rank_picker(body)
+		label_for(Catalog.GUIDES[rank],15)
 	var links = grid()
 	button("Jurnal și trofee",journal.call_deferred,3,links)
 	button("Personaj",dress.call_deferred,0,links)
 	daily_button(body,daily.call_deferred)
-	if course_grade in [7,8,9]:
+	if domain==Catalog.INORGANIC:
 		show_cards()
 	else:
 		label_for("Harta aventurii",24)
@@ -311,26 +312,34 @@ var route_steps=[]
 
 func route_modules():
 	route_unit=-1
-	page("Traseu de învățare",map_page)
+	page("Clasa a %d-a · Traseu"%course_grade,shell._school)
+	var completed=0
+	for unit in 6:
+		for step in 3:
+			if shell.progress.school.has(shell.topic_quiz.stage_key(course_grade,unit,step)): completed+=1
+	label_for("%d / 18 etape · %d%%"%[completed,roundi(completed*100.0/18)],16)
+	bar(completed,18)
+	if not course_errors().is_empty():
+		button("Recapitulare din jurnal · %d"%course_errors().size(),school_review.call_deferred,2)
 	label_for("Alege un modul",19)
 	var topics=Practice.B.TOPICS[course_grade]
 	for unit in topics.size():
 		var count=0
 		for step in 3:
-			if data.has(shell.topic_quiz.stage_key(course_grade,unit,step)): count+=1
-		var done=data.has(shell.topic_quiz.stage_key(course_grade,unit,2))
+			if shell.progress.school.has(shell.topic_quiz.stage_key(course_grade,unit,step)): count+=1
+		var done=shell.progress.school.has(shell.topic_quiz.stage_key(course_grade,unit,2))
 		button("%d   ·   %s   ·   %s"%[unit+1,topics[unit],"✓" if done else str(count)+"/3"],route.bind(unit).call_deferred,1 if done else [4,3,2][unit%3])
 
 func route(unit):
 	route_unit=unit
 	page(Practice.B.TOPICS[course_grade][unit],route_modules)
-	var finished=data.has(shell.topic_quiz.stage_key(course_grade,unit,2))
+	var finished=shell.progress.school.has(shell.topic_quiz.stage_key(course_grade,unit,2))
 	label_for("Două etape de exerciții și un test. Încheie fiecare etapă pentru a o deschide pe următoarea.",15)
 	route_steps=[]
 	var unlocked=true
 	for step in 3:
 		var key=shell.topic_quiz.stage_key(course_grade,unit,step)
-		var best=data.get(key,-1)
+		var best=shell.progress.school.get(key,-1)
 		var total=10 if step==2 else 5
 		var title=["Exerciții · I","Exerciții · II","Test de modul"][step]
 		var detail="Record %d/%d"%[best,total] if best>=0 else "%d întrebări"%total
@@ -346,7 +355,24 @@ func route(unit):
 				surface.set_border_width_all(2)
 				b.add_theme_stylebox_override("normal",surface)
 		b.custom_minimum_size.y=76
+		var errors=shell.progress.school.get("errors_"+key,[])
+		if not errors.is_empty():
+			button("Revizuiește greșelile · %d"%errors.size(),review_stage.bind(unit,step).call_deferred,0)
 		route_steps.append(b)
 		unlocked=finished or best>=0
 		if step<2: label_for("↓",20)
 	if finished and unit<5: button("Modulul următor",route.bind(unit+1).call_deferred,2)
+
+func review_stage(unit,step):
+	page("Greșeli · ultima încercare",route.bind(unit))
+	var key=shell.topic_quiz.stage_key(course_grade,unit,step)
+	for row in shell.progress.school["errors_"+key]:
+		label_for(row[0],18)
+		label_for("Ai ales %s · Corect %s"%[row[1],row[2]],16)
+		label_for(row[3],15)
+	button("Reia etapa",shell.begin_stage.bind(unit,step),1)
+
+func school_review():
+	area=5
+	tier=1
+	start(8,route_modules)

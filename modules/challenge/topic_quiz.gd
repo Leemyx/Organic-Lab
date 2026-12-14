@@ -25,6 +25,10 @@ const Practice=preload("res://modules/challenge/extension.gd")
 var stage:=2
 var records := {}
 var rows: Array = []
+var reserve: Array = []
+var replace_question := false
+var first_attempt := true
+var mistakes:Array=[]
 var grade := 0
 var subtitle: Label
 var picker := OptionButton.new()
@@ -91,12 +95,20 @@ func open_set(selected_grade: int,unit:=0,step:=2) -> void:
 func restart() -> void:
 	index = 0
 	score = 0
+	first_attempt = true
+	replace_question = false
+	reserve.clear()
+	mistakes.clear()
 	questions.clear()
 	if grade:
 		var pool=Practice.pool(grade,picker.selected)
 		var offset=10 if records.get("cycle_"+record_key(),0)%2 else 0
 		if stage==2: rows=pool.slice(10-offset,20-offset)
 		else: rows=pool.slice(offset+stage*5,offset+stage*5+5)
+		for row in pool:
+			if row not in rows:
+				reserve.append(row)
+		reserve.shuffle()
 		refresh_records()
 	var count: int = 30 if grade == 0 else rows.size()
 	progress_bar.max_value = count
@@ -165,18 +177,25 @@ func _choose(i: int) -> void:
 	if choices[i].disabled:
 		return
 	var correct := choices[i].text == solution
-	score += int(correct)
+	replace_question = grade != 0 and not correct
+	score += int(correct and first_attempt)
 	answered.emit(correct)
 	for button in choices:
 		button.disabled = true
 	feedback.text = ("Corect!" if correct else "Răspuns corect: %s" % solution) + "\n" + explanation
 	advance.text = "Întrebarea următoare"
-	if index + 1 == questions.size():
-		feedback.text += "\nRezultat: %d / %d" % [score, questions.size()]
+	if replace_question:
+		mistakes.append([prompt.text,choices[i].text,solution,explanation])
+		first_attempt = false
+		feedback.text += "\nRămâi la pasul %d până răspunzi corect." % (index + 1)
+		advance.text = "Încearcă altă întrebare"
+	elif index + 1 == questions.size():
+		feedback.text += ("\nCorecte din prima: %d / %d" if grade else "\nRezultat: %d / %d") % [score, questions.size()]
 		advance.text = "Înapoi la traseu" if grade else "Reia testul"
 		if grade:
+			feedback.text+="\nGreșeli: %d"%mistakes.size()
 			course_finished.emit(grade, score)
-	progress_bar.value = index + 1
+	progress_bar.value = index if replace_question else index + 1
 	feedback.show()
 	advance.show()
 	_reveal(advance)
@@ -184,7 +203,14 @@ func _choose(i: int) -> void:
 func _advance() -> void:
 	if not advance.visible:
 		return
-	index += 1
+	if replace_question:
+		var slot := questions[index]
+		reserve.append(rows[slot])
+		rows[slot] = reserve.pop_front()
+		replace_question = false
+	else:
+		index += 1
+		first_attempt = true
 	if index == questions.size():
 		if grade:
 			back_requested.emit()

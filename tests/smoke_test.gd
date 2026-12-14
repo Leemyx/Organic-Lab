@@ -8,8 +8,7 @@ func _run() -> void:
 	var scene = load("res://scenes/main.tscn").instantiate()
 	scene.progress.path = ""
 	root.add_child(scene)
-	scene._select_grade(11)
-	scene._enter_course()
+	scene._domain(scene.Catalog.ORGANIC)
 	await process_frame
 	assert(not quit_on_go_back)
 	assert(scene.home.visible)
@@ -38,6 +37,6 @@ func _run() -> void:
 		await process_frame
 		assert(scene.content.size.x <= dimensions.x)
 		if dimensions.y >= 640:
-			assert(absf(scene.course_action.get_global_rect().end.y - (dimensions.y - 24)) < 4, str(scene.course_action.get_global_rect()))
+			assert(absf(scene.sections.back().get_global_rect().end.y - (dimensions.y - 24)) < 4, str(scene.sections.back().get_global_rect()))
 	print("PASS: startup, module navigation, return buttons, Android back, responsive widths")
 	quit()

@@ -36,7 +36,7 @@ func run():
 	var d=Game.new()
 	root.add_child(d)
 	d.folder=dir.get_current_dir()
-	for grade in [10,11,12]:
+	for grade in [0,1,2]:
 		for topic in 10:
 			var seen=[]
 			for replay in 3:
@@ -57,7 +57,7 @@ func run():
 					count_h+=int(suffix) if suffix.is_valid_int() else 1
 			var expected="C%dH%d"%[n,count_h]+["","O","O2"][m.structure.count("O")]
 			assert(m.facts[0]==expected)
-	d.start(11)
+	d.start(1)
 	d.open_level(1)
 	assert(d.state.active==-1)
 	for level in 10:
@@ -70,7 +70,7 @@ func run():
 			assert(d.run_data().hints==1)
 		d.attempt(edge[0],edge[1])
 		d.attempt(edge[0],edge[1])
-		d.start(11)
+		d.start(1)
 		assert(d.state.active==level and d.run_data().links.size()==1)
 		Play.finish(d)
 		assert(d.state.best[level].stars==(1 if level==0 else 3))
@@ -84,9 +84,9 @@ func run():
 	Play.finish(d)
 	assert(d.state.best[0].stars==3)
 	d.leave(-1)
-	d.start(12)
+	d.start(2)
 	assert(d.progress_count()==0)
-	d.start(11)
+	d.start(1)
 	assert(d.progress_count()==50 and d.state.bonus)
 	print("PASS: 450 generated rounds, all candidate pairings, chains, valence, replay, persistence and rewards")
 	quit()

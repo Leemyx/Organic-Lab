@@ -46,8 +46,7 @@ func _capture() -> void:
 			scene._set_home_animation(index)
 			suffix += "-" + id
 	if "--inorganic" in args:
-		scene._select_grade(9)
-		scene._enter_course()
+		scene._domain(scene.Catalog.INORGANIC)
 		suffix+="-inorganic"
 		for view in ["dress","journal","daily"]:
 			if "--"+view in args:
@@ -61,22 +60,27 @@ func _capture() -> void:
 			var l=int(args[args.find("--game")+2])
 			var game=scene.adventure
 			game.show_levels(i)
-			if l: game.course_store().ratings[i*10+l-1]=3
+			if l: game.game_store(i).ratings[l-1]=3
 			game.begin_game(l)
 			suffix+="-"+str(i)
 	if "--organic" in args:
-		scene._select_grade(11)
-		scene._enter_course()
+		scene._domain(scene.Catalog.ORGANIC)
 		suffix += "-organic"
 	if "--boy" in args:
 		scene._organic_extra("dress")
 		scene.adventure.change_model(1)
 		suffix+="-boy"
 	if "--route" in args:
-		scene.open_exercises()
+		scene._school()
+		scene._enter_course()
 		scene.adventure.route(1)
 		suffix+="-route"
+	if "--school" in args:
+		scene._school()
+		suffix+="-school"
 	if "--stage" in args:
+		scene._school()
+		scene._enter_course()
 		scene.begin_stage(1,0)
 		suffix+="-stage"
 	if "--pairs" in args:

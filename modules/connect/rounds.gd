@@ -21,21 +21,21 @@ static func pack(rows:Array,extra=""):
 	signature.sort()
 	return {left=left,right=right,edges=edges,key=";".join(signature),extra=extra}
 
-static func mixed(grade,index):
+static func mixed(rank,index):
 	var rows=[]
 	var used=[]
 	# Pick the isomer first so a later product cannot become another valid isomer.
 	var excluded=[]
 	for topic in MIX[index]:
 		if topic!=5: continue
-		var variants=Data.pool(5,grade)
+		var variants=Data.pool(5,rank)
 		var item=variants.pick_random()
 		rows.append(["Izomer\n"+item[0],item[1],item[2]])
 		for x in variants:
 			if x[0]==item[0]: excluded.append(x[1])
 	for topic in MIX[index]:
 		if topic==5: continue
-		var options=Data.pool(topic,grade)
+		var options=Data.pool(topic,rank)
 		options.shuffle()
 		for x in options:
 			if x[1] in used or x[1] in excluded: continue
@@ -44,13 +44,13 @@ static func mixed(grade,index):
 			break
 	return pack(rows)
 
-static func make(level,grade,index,seen):
+static func make(level,rank,index,seen):
 	var puzzle
 	for attempt in 80:
 		if level==9:
-			puzzle=mixed(grade,index)
+			puzzle=mixed(rank,index)
 		else:
-			var options=Data.pool(level,grade)
+			var options=Data.pool(level,rank)
 			options.shuffle()
 			var rows=[]
 			var answers=[]
@@ -58,7 +58,7 @@ static func make(level,grade,index,seen):
 			if level==5:
 				var groups=Data.ISOMERS.duplicate()
 				groups.shuffle()
-				if grade<=10 and index<2:
+				if rank==0 and index<2:
 					groups=Data.ISOMERS.slice(0,5)
 					groups.shuffle()
 				for g in groups.slice(0,2 if index<2 else 3):
@@ -85,18 +85,18 @@ static func make(level,grade,index,seen):
 		if puzzle.key not in seen: return puzzle
 	return puzzle
 
-static func campaign(level,grade,previous=[]):
+static func campaign(level,rank,previous=[]):
 	var result=[]
 	var seen=previous.duplicate()
 	for i in 5:
-		var puzzle=make(level,grade,i,seen)
+		var puzzle=make(level,rank,i,seen)
 		seen.append(puzzle.key)
 		result.append(puzzle)
 	return result
 
-static func chain(grade):
-	var names=Data.pool(0,grade)
-	var structures=Data.pool(1,grade)
+static func chain(rank):
+	var names=Data.pool(0,rank)
+	var structures=Data.pool(1,rank)
 	var rows=[]
 	names.shuffle()
 	for x in names.slice(0,2):

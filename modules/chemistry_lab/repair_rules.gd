@@ -124,23 +124,23 @@ static func signature(g):
 	keys.sort()
 	return keys[0] if not keys.is_empty() else ""
 
-static func codes(level,grade):
+static func codes(level,rank):
 	var list=SETS[level].duplicate()
-	if grade==12:
+	if rank==2:
 		if level==7: list=["CCO","CC(=O)C","CC(=O)O","CC(=O)OC","NC(=O)N","OCC(O)CO","NCC(=O)O","CC(N)C(=O)O"]
 		if level==8: list=["OCCO","CC(=O)OCC","NCC(=O)O","CC(O)C(=O)O","NC(=O)N","OC(=O)C(=O)O","CC(N)C(=O)O","CC(=O)C(=O)O"]
-	elif grade<=10:
+	elif rank==0:
 		if level==7: list=["CO","CCO","C=O","CC=O","CC(=O)C","OC=O","CC(=O)O","OCCO"]
 		if level==9: list=["CC(C)CC","C=CC=C","CC(C)=C","CC(C)CO","OCCO","CCC(=O)O","CC(=O)OC","OCC(O)CO"]
 	return list
 
-static func targets(level,index,grade):
+static func targets(level,index,rank):
 	if level==6 and index==6: return ["CC(C)CC","CC(C)(C)C"]
 	if level==6 and index==7: return ["CCC(C)CC","CC(C)CCC","CC(C)C(C)C","CC(C)(C)CC"]
-	return [codes(level,grade)[index]]
+	return [codes(level,rank)[index]]
 
-static func start_graph(level,index,grade,rng):
-	var code=codes(level,grade)[index]
+static func start_graph(level,index,rank,rng):
+	var code=codes(level,rank)[index]
 	var g=template(code,level<4)
 	var ids=g.atoms.keys()
 	var hydrogens=ids.filter(func(id): return g.atoms[id].element=="H")

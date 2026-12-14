@@ -4,7 +4,7 @@ const Rules = preload("res://modules/organic_rules.gd")
 signal back_requested
 signal answer_checked(correct:bool)
 var back_button:Button
-var grade = 10
+var rank = 0
 var state:Dictionary
 var path = ""
 var folder = "user://"
@@ -15,24 +15,65 @@ var good = true
 var status:Label
 var accent = Color("88f1ce")
 
-func start(level:int):
-	grade = clampi(level,7,12) if level else 10
-	path = folder.path_join(name.to_snake_case()+"_"+str(grade)+".cfg")
-	var cfg = ConfigFile.new()
-	state = defaults()
-	if cfg.load(path)==OK:
-		state.merge(cfg.get_value("game","state",{}),true)
+const Catalog=preload("res://scripts/data/module_catalog.gd")
+var writable=true
+
+func start(value:int):
+	rank=clampi(value,0,2)
+	var id=name.to_snake_case()
+	path=folder.path_join("organic_%s_%s.cfg"%[id,Catalog.TIERS[rank]])
+	var legacy=folder.path_join("%s_%d.cfg"%[id,10+rank])
+	var cfg=ConfigFile.new()
+	state=defaults()
+	writable=true
+	if FileAccess.file_exists(path):
+		writable=cfg.load(path)==OK and cfg.get_value("game","state",null) is Dictionary
+		if writable: state.merge(cfg.get_value("game","state"),true)
+	if writable and not state.get("imported",false) and FileAccess.file_exists(legacy):
+		var old=ConfigFile.new()
+		if old.load(legacy)==OK:
+			var prior=old.get_value("game","state",{})
+			if prior is Dictionary:
+				var field="records" if state.has("records") else "best"
+				if not FileAccess.file_exists(path):
+					var copy=prior.duplicate()
+					copy.erase(field)
+					state.merge(copy,true)
+				merge_records(prior)
+				state.imported=true
+				persist()
 	message = ""
 	render()
+
+func merge_records(prior):
+	var field="records" if state.has("records") else "best"
+	if not prior.get(field,{}) is Dictionary: return
+	for key in prior.get(field,{}):
+		if not key is int or key<0 or key>=(80 if field=="records" else 10): continue
+		var prev=prior[field][key]
+		if not prev is Dictionary or prev.get("stars",0) not in [1,2,3]: continue
+		var metric="moves" if field=="records" else "points"
+		if not prev.get(metric) is int or prev[metric]<0: continue
+		if not state[field].has(key): state[field][key]=prev
+		else:
+			var best=state[field][key]
+			best.stars=maxi(best.stars,prev.stars)
+			if field=="records": best.moves=mini(best.moves,prev.moves)
+			else: best.points=maxi(best.points,prev.points)
+	for reward in ["medal","bonus"]:
+		if prior.get(reward,false): state[reward]=true
 
 func defaults() -> Dictionary:
 	return {}
 
 func persist():
-	if path.is_empty(): return
+	if path.is_empty() or not writable: return
 	var cfg = ConfigFile.new()
 	cfg.set_value("game","state",state)
-	if cfg.save(path)!=OK: status.text += "\nSalvarea nu a reușit."
+	var temp=path+".tmp"
+	var error=cfg.save(temp)
+	if error==OK: error=DirAccess.rename_absolute(temp,path)
+	if error!=OK and is_instance_valid(status): status.text += "\nSalvarea nu a reușit."
 
 func apply_text_size(value:bool):
 	large = value

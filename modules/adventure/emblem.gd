@@ -1,27 +1,22 @@
-extends Control
+extends "res://scripts/ui/scroll_art.gd"
 const Series=preload("res://modules/adventure/series.gd")
 const INK=Color("483453")
 const PALETTE=["ef7383","5684de","9672db","21b497","5ba1ca","ed9540","bd598e","5285ae","b164d9","dc7853","5c70bf","299e9d"]
 var badge=-1
 var count=0
 var lit=true
-var motion=true
 var celebrate=false
 var t=0.0
 var flame
 var last_key=""
 static var flames={}
 
-func _ready():
-	mouse_filter=MOUSE_FILTER_IGNORE
-	resized.connect(queue_redraw)
-	set_process(motion and (badge<0 or celebrate))
+func animates():
+	return lit and (badge<0 or (celebrate and t<2))
 
-func _process(delta):
-	if not is_visible_in_tree(): return
+func tick(delta):
 	t+=delta
-	if badge>=0 and t>2: set_process(false)
-	queue_redraw()
+	if badge>=0 and t>=2: set_process(false)
 
 func fire():
 	var rank=Series.rank_for(count)

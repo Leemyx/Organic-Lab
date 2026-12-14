@@ -40,6 +40,7 @@ func setup(data,answers,animate,big,color):
 	resized.connect(queue_redraw)
 
 func _ready():
+	add_to_group(&"touch_drag")
 	get_viewport().size_changed.connect(fit_height)
 	fit_height()
 
@@ -217,3 +218,6 @@ func _draw():
 		for i in 10:
 			var pos=center+Vector2.RIGHT.rotated(i*TAU/10)*(8+32*t)
 			draw_circle(pos,3*(1-t),GOLD if i%2 else GREEN)
+
+func owns_touch_drag(pos:Vector2,diff:Vector2)->bool:
+	return hit(pos)!=NONE and absf(diff.x)>absf(diff.y)*0.45

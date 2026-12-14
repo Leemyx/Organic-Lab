@@ -20,16 +20,18 @@ var frozen=false
 var highlight=-1
 var pulse=0.0
 var positive=true
-var textures={}
+static var textures={}
 var targets=[]
 const PAD=30.0
 
 func _ready():
+	add_to_group(&"touch_drag")
 	custom_minimum_size.y=clampf(get_viewport_rect().size.y-385,255,410)
 	mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
-	for e in Canvas.ELEMENT_COLORS:
-		var c=Canvas.ELEMENT_COLORS[e]
-		textures[e]=Art.radial([Color.WHITE,c,c.darkened(.27)],Vector2(.28,.22))
+	if textures.is_empty():
+		for e in Canvas.ELEMENT_COLORS:
+			var c=Canvas.ELEMENT_COLORS[e]
+			textures[e]=Art.radial([Color.WHITE,c,c.darkened(.27)],Vector2(.28,.22))
 	resized.connect(queue_redraw)
 	set_process(false)
 
@@ -313,3 +315,6 @@ func _draw():
 		for i in Rules.Graph.VALENCE[e]:
 			var dot=p+Vector2((i-(Rules.Graph.VALENCE[e]-1)*.5)*6,r-5)
 			draw_circle(dot,2.1,Color("21445a") if i<graph.used_valence(id) else Color.WHITE)
+
+func owns_touch_drag(pos:Vector2,_diff:Vector2)->bool:
+	return not frozen and nearest(pos)>=0

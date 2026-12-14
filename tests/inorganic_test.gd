@@ -85,7 +85,7 @@ func run():
 		assert(Chem.side_mass(eq[0],eq[1])==Chem.side_mass(eq[2],eq[3]))
 	assert(Chem.mass("H2O")==18 and Chem.mass("Ca(OH)2")==74)
 	assert(Chem.salt("Al","SO4")=="Al2(SO4)3" and Chem.salt("NH4","PO4")=="(NH4)3PO4")
-	for grade in [7,8,9]:
+	for grade in [0,1,2]:
 		for game in 6:
 			for level in 10:
 				var unique=[]
@@ -101,8 +101,8 @@ func run():
 	root.add_child(scene)
 	root.content_scale_size=Vector2i(360,640)
 	root.size=Vector2i(360,640)
-	scene._select_grade(8)
-	scene._enter_course()
+	scene._domain(scene.Catalog.INORGANIC)
+	scene.change_rank(1)
 	scene.preferences.large_text=true
 	var w=scene.adventure
 	assert(w.menu_keys.size()==6)
@@ -125,17 +125,17 @@ func run():
 	var restored=scene.Progress.new()
 	restored.path=scene.progress.path
 	restored.load_progress()
-	assert(restored.adventure.interactive[8].sessions.size()==6)
+	for id in scene.Catalog.GAMES: assert(restored.activity("inorganic",id,1).sessions.has(1))
 	assert(restored.xp()==150)
 	for game in 6:
 		w.show_levels(game)
 		w.begin_game(1)
 		assert(w.task.tip)
-		w.course_store().ratings[game*10+8]=3
+		w.game_store(game).ratings[8]=3
 		w.begin_game(9)
 		solve(w)
 		await process_frame
-	w.select_course(7)
+	scene.change_rank(0)
 	assert(w.earned_for(0)==0)
 	print("PASS: 1080 inorganic challenges, 6 games, conservation, charge ratios, routes, touch layout and progress")
 	quit()

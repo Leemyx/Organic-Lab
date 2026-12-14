@@ -16,6 +16,38 @@ var write_error: Error = OK
 var _stars: Dictionary[String, int] = {}
 var _dirty := false
 var adventure := {}
+var school := {}
+var gameplay := {}
+const Catalog=preload("res://scripts/data/module_catalog.gd")
+
+func activity(domain:String,id:String,rank:int)->Dictionary:
+	var key=Catalog.key(domain,id,rank)
+	if not gameplay.has(key): gameplay[key]={ratings={},sessions={}}
+	return gameplay[key]
+
+func _migrate():
+	for key in adventure:
+		if (key is String or key is StringName) and (str(key).begins_with("course_") or str(key).begins_with("practice_") or str(key).begins_with("cycle_")) and adventure[key] is int:
+			school[key]=maxi(school.get(key,-1),adventure[key])
+	for rank in 3:
+		var old=adventure.get("interactive",{}).get(7+rank,{})
+		for mission in old.get("ratings",{}):
+			if not mission is int or mission<0 or mission>=60: continue
+			var stars=old.ratings[mission]
+			if stars is int and stars in [1,2,3]:
+				var ratings=activity(Catalog.INORGANIC,Catalog.GAMES[int(mission/10.0)],rank).ratings
+				ratings[mission%10]=maxi(ratings.get(mission%10,0),stars)
+		for game in old.get("sessions",{}):
+			if game is int and game>=0 and game<Catalog.GAMES.size():
+				activity(Catalog.INORGANIC,Catalog.GAMES[game],rank).sessions.merge(old.sessions[game])
+		for id in ["pairs","chemical_connect","molecular_repair"]:
+			var legacy=id+"_"+str(10+rank)
+			if not adventure.has(legacy): continue
+			var record=activity(Catalog.ORGANIC,id,rank)
+			if id=="pairs":
+				for i in clampi(adventure[legacy],0,10): record.ratings[i]=1
+			elif not record.has("summary"): record.summary=adventure[legacy]
+	_dirty=true
 
 func save_adventure() -> void:
 	_dirty = true
@@ -34,12 +66,19 @@ func load_progress() -> void:
 	var stored = config.get_value("progress", "adventure", {})
 	if stored is Dictionary:
 		adventure = stored
+	school=config.get_value("progress","school",{})
+	gameplay=config.get_value("progress","games",{})
+	var legacy=not config.has_section_key("progress","games")
+	if legacy: _migrate()
 	if not config.has_section("stars"):
 		return
 	for activity in config.get_section_keys("stars"):
 		var earned: Variant = config.get_value("stars", activity)
 		if earned is int and earned > 0 and earned <= max_stars(activity):
 			_stars[activity] = earned
+	if legacy:
+		for index in solved_missions():
+			activity(Catalog.ORGANIC,"builder",0).ratings[Validator.TARGETS[index].id]=1
 
 func save_pending() -> void:
 	if not _dirty or read_error != OK or path.is_empty():
@@ -47,6 +86,8 @@ func save_pending() -> void:
 	var config := ConfigFile.new()
 	config.set_value("progress", "version", SCHEMA_VERSION)
 	config.set_value("progress", "adventure", adventure)
+	config.set_value("progress","school",school)
+	config.set_value("progress","games",gameplay)
 	for activity in _stars:
 		config.set_value("stars", activity, _stars[activity])
 	var pending := "%s.%d.tmp" % [path, OS.get_process_id()]

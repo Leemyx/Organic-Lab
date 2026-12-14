@@ -12,8 +12,7 @@ func _run() -> void:
 	var game_dir=DirAccess.create_temp("organic-games")
 	scene.chemistry_lab.folder=game_dir.get_current_dir()
 	scene.detective.folder=game_dir.get_current_dir()
-	scene._select_grade(11)
-	scene._enter_course()
+	scene._domain(scene.Catalog.ORGANIC)
 	scene.preferences.path = directory.get_current_dir().path_join("preferences.cfg")
 	scene._set_language(0)
 	for clip: AudioStreamWAV in [scene.NAVIGATE_SOUND, scene.CORRECT_SOUND, scene.RETRY_SOUND]:

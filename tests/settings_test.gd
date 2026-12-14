@@ -43,8 +43,7 @@ func _run() -> void:
 	var scene = load("res://scenes/main.tscn").instantiate()
 	scene.progress.path = ""
 	root.add_child(scene)
-	scene._select_grade(11)
-	scene._enter_course()
+	scene._domain(scene.Catalog.ORGANIC)
 	await process_frame
 	scene.preferences.path = file
 	var board = scene.builder

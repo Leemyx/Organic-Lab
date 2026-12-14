@@ -24,10 +24,9 @@ func run():
 	scene.progress.path=folder.get_current_dir().path_join("progress.cfg")
 	root.add_child(scene)
 	var w=scene.adventure
-	for grade in [11,8]:
-		scene._select_grade(grade)
-		scene._enter_course()
-		if grade==11: scene._organic_extra("daily")
+	for domain in ["organic","inorganic"]:
+		scene._domain(domain)
+		if domain=="organic": scene._organic_extra("daily")
 		else: w.daily()
 		for i in 3:
 			w.resolve(i!=1,"")

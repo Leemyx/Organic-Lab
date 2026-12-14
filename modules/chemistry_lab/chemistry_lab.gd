@@ -70,7 +70,7 @@ func open_puzzle(id):
 		if id==80:
 			g=Chem.template("CCCCCCC")
 		else:
-			g=Chem.start_graph(level,id%8,grade,rng)
+			g=Chem.start_graph(level,id%8,rank,rng)
 		Board.layout(g)
 		state.games[id]={initial=g.snapshot(),current=g.snapshot(),moves=0,hints=0,errors=0,solved=false,keep_atoms=level in [6,10]}
 	refresh()
@@ -123,7 +123,7 @@ func puzzle_list():
 	label(Chem.OBJECTIVES[level])
 	for i in 8:
 		var id=level*8+i
-		var text=Chem.NAMES[Chem.codes(level,grade)[i]]
+		var text=Chem.NAMES[Chem.codes(level,rank)[i]]
 		if level==6 and i>=6: text="Izomer ramificat · "+["C₅H₁₂","C₆H₁₄"][i-6]
 		if id in state.records:
 			var record=state.records[id]
@@ -137,7 +137,7 @@ func editor():
 	var index=id%8
 	var g=game()
 	var explicit_h=level<4
-	var codes=Chem.targets(level,index,grade) if id<80 else Chem.BONUS
+	var codes=Chem.targets(level,index,rank) if id<80 else Chem.BONUS
 	keys=[]
 	for code in codes: keys.append(Chem.signature(Chem.template(code,explicit_h)))
 	target=Chem.template(codes[0],explicit_h)
@@ -169,7 +169,9 @@ func editor():
 	for value in [""]+elements+["×"]:
 		var b=action("Leagă" if value=="" else value,choose.bind(value),toolbar)
 		if value=="": b.size_flags_stretch_ratio=1.55
-		if value in Graph.VALENCE: b.set_drag_forwarding(drag.bind(value,b),Callable(),Callable())
+		if value in Graph.VALENCE:
+			b.add_to_group(&"touch_drag")
+			b.set_drag_forwarding(drag.bind(value,b),Callable(),Callable())
 		tools[value]=b
 	controls=row()
 	undo_button=action("↶",undo,controls)
@@ -234,7 +236,7 @@ func update_meter():
 	redo_button.disabled=graph.redo_history.is_empty()
 	meter.text="Acum · %s   |   %s"%[Chem.formula(graph,board.explicit_h),moves_text(g.moves)]
 	instruction.text=Chem.OBJECTIVES[chapter()] if chapter()<10 else "Creează o singură ramificație, cu un carbon legat de trei alți atomi C."
-	if chapter()>=4 and grade<=10: instruction.text+=" H automat."
+	if chapter()>=4 and rank==0: instruction.text+=" H automat."
 
 func distance_to_goal(m):
 	var result=0
@@ -313,8 +315,8 @@ func hint():
 				if Chem.neighbors(target,id).size()>2: branches+=1
 			text="Modelul are %d puncte de ramificare. "%branches+text if keys.size()==1 else "Mută un carbon de la capăt spre interiorul catenei."
 		else: text+=" C are valența 4, O are 2, N are 3, H are 1."
-	if g.hints>=3:
-		var example=Chem.codes(chapter(),grade)[state.active%8] if state.active<80 else Chem.BONUS[0]
+	if g.hints>=3 and rank!=2:
+		var example=Chem.codes(chapter(),rank)[state.active%8] if state.active<80 else Chem.BONUS[0]
 		text="Un model · "+Chem.condensed(example)+". Parantezele arată ramuri." if chapter()>=4 else "Model · "+str(target.bonds.size())+" legături între atomi. "+advice()
 	note(text)
 	persist()

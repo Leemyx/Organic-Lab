@@ -1,9 +1,8 @@
-extends Control
+extends "res://scripts/ui/scroll_art.gd"
 # Draw on a fixed illustration plane so landmarks scale with their cards.
 const Portrait=preload("res://modules/adventure/portrait.gd")
 var zone = 0
 var look = [0,0,0,0,0]
-var motion = true
 var phase = 0.0
 const SKY = ["ffdfc9","ded5ff","b5ebff","ffd2df","c9f4e2","ffeab0","fce5ee"]
 const INK = Color("534069")
@@ -14,10 +13,8 @@ const BLUE = Color("75bde9")
 const MINT = Color("67d2b7")
 const LILAC = Color("ab91e4")
 
-func _process(delta):
-	if motion and is_visible_in_tree():
-		phase += delta
-		queue_redraw()
+func tick(delta):
+	phase+=delta
 
 func dot(x,y,r,c):
 	draw_circle(Vector2(x,y),r,c,true,-1,true)

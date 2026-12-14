@@ -10,13 +10,17 @@ var shell
 var data
 var on_map = false
 var body
-var clock
+var clock:
+	set(value):
+		clock=value
+		set_process(value!=null)
 var area = 0
 var tier = 1
 var title_bar
 var avatar
 
 func setup(host):
+	set_process(false)
 	shell = host
 	data = host.progress.adventure
 	data.merge({"grade":7,"branch":0,"difficulty":0,"topic":-1,"timed":false,"look":[0,0,0,0,0],"found":[],"errors":[],"right":[0,0],"total":[0,0],"runs":[],"note":"","daily":""})
@@ -28,10 +32,10 @@ func save():
 	shell.progress.save_adventure()
 
 func course_ink():
-	return LabSkin.PALETTES[shell.preferences.palette].get("ink",LabSkin.INK) if course_grade>=10 else Art.INK
+	return LabSkin.PALETTES[shell.preferences.palette].get("ink",LabSkin.INK) if (domain==Catalog.ORGANIC or course_grade>=10) else Art.INK
 
 func style(index):
-	if course_grade>=10:
+	if (domain==Catalog.ORGANIC or course_grade>=10):
 		var palette=LabSkin.PALETTES[shell.preferences.palette]
 		var box=LabSkin.panel(palette.surface if index==5 else palette.board,palette.border,14)
 		box.set_content_margin_all(10)
@@ -70,7 +74,7 @@ func button(value,action,color=4,parent=null):
 	b.add_theme_font_size_override("font_size",19 if shell.preferences.large_text else 16)
 	for state in ["normal","hover","pressed","disabled","hover_pressed"]:
 		var s = style(color)
-		if state=="hover": s.bg_color = s.bg_color.lightened(0.09 if course_grade>=10 else 0.3)
+		if state=="hover": s.bg_color = s.bg_color.lightened(0.09 if (domain==Catalog.ORGANIC or course_grade>=10) else 0.3)
 		if "pressed" in state: s.bg_color = s.bg_color.darkened(0.1)
 		b.add_theme_stylebox_override(state,s)
 		b.add_theme_color_override("font_color" if state=="normal" else "font_"+state+"_color",course_ink())
@@ -96,6 +100,7 @@ func illustration(i,parent,h=95):
 var page_back:Callable
 
 func page(heading,back,zone=6):
+	shell.touch_scroll.stop()
 	page_back=back
 	clock = null
 	for child in get_children():
@@ -129,7 +134,27 @@ func bar(value,maximum):
 	add_item(p)
 
 const COURSE_TOPICS = {7:[0,1], 8:[2], 9:[3], 10:[4], 11:[4,5], 12:[5,6]}
+const Catalog=preload("res://scripts/data/module_catalog.gd")
 var course_grade := 0
+var domain=""
+var rank=0
+
+func select_domain(id,value):
+	domain=id
+	course_grade=0
+	rank=value
+	data.branch=1 if id==Catalog.ORGANIC else 2
+	data.topic=-1
+
+func rank_picker(parent):
+	var picker=add_item(OptionButton.new(),parent)
+	picker.custom_minimum_size.y=50
+	picker.fit_to_longest_item=false
+	for title in Catalog.LABELS: picker.add_item(title)
+	picker.select(rank)
+	picker.accessibility_name="Dificultate"
+	picker.item_selected.connect(shell.change_rank.call_deferred)
+	return picker
 
 func area_available(index: int) -> bool:
 	if not course_grade: return true
@@ -138,17 +163,23 @@ func area_available(index: int) -> bool:
 	return index != 3 or course_grade != 7
 
 func select_course(grade: int):
+	domain=Catalog.SCHOOL
+	rank=0
 	course_grade = grade
 	data.grade = grade
 	data.branch = 1 if grade >= 10 else 2
 	data.topic = -1
 
 func course_errors():
+	if domain in [Catalog.ORGANIC,Catalog.INORGANIC]:
+		return data.errors.filter(func(row): return row[1]==9 and row.size()>=7 and row[5]==domain and row[6]==rank)
 	if not course_grade: return data.errors
 	var pool = chapters(data.branch)
-	return data.errors.filter(func(row): return (row[1]!=9 or row[4]==course_grade) and row[0] in pool and (course_grade != 7 or row[1] != 7))
+	return data.errors.filter(func(row): return (row[1]!=9 or (row.size()==5 and row[4]==course_grade)) and row[0] in pool and (course_grade != 7 or row[1] != 7))
 
 func chapters(branch):
+	if domain==Catalog.ORGANIC: return [4,5,6]
+	if domain==Catalog.INORGANIC: return [0,1,2,3]
 	if course_grade:
 		return COURSE_TOPICS[course_grade]
 	var result = []

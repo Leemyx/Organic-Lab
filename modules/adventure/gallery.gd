@@ -39,7 +39,7 @@ func update_flames():
 		flame.count=info.count
 		flame.lit=info.count>0
 		flame.motion=not shell.preferences.reduced_motion
-		flame.set_process(flame.motion and flame.lit)
+		flame.sync_motion()
 		flame.queue_redraw()
 		widget[2].text=Series.caption(info)
 		widget[0].accessibility_name=widget[2].text
@@ -58,11 +58,16 @@ func trophies():
 	var scores=[0,0,0,0,0,0]
 	var stars_total=0
 	var perfect=0
-	for store in data.get("interactive",{}).values():
-		for key in store.ratings:
-			scores[int(key/10.0)]+=1
-			stars_total+=store.ratings[key]
-			perfect+=int(store.ratings[key]==3)
+	for game in Catalog.GAMES.size():
+		for level in 10:
+			var best=0
+			for difficulty_id in Catalog.TIERS.size():
+				var key=Catalog.key(Catalog.INORGANIC,Catalog.GAMES[game],difficulty_id)
+				best=maxi(best,shell.progress.gameplay.get(key,{}).get("ratings",{}).get(level,0))
+			if best>0:
+				scores[game]+=1
+				stars_total+=best
+				perfect+=int(best==3)
 	if stars_total>0: list[0].value=1
 	for i in 6:
 		achieved.call("game"+str(i),GAME_PRIZES[i],Chem.NAMES[i]+" · termină un nivel.",scores[i],1,i)
@@ -72,9 +77,9 @@ func trophies():
 	for grade in range(7,13):
 		for i in 6:
 			var key="course_%d_%d"%[grade,i]
-			if data.has(key):
+			if shell.progress.school.has(key):
 				tests+=1
-				ten+=int(data[key]==10)
+				ten+=int(shell.progress.school[key]==10)
 				grades[grade]=grades.get(grade,0)+1
 	achieved.call("quiz","Prima fișă","Încheie un test la orice clasă.",tests,1,6)
 	achieved.call("ace","Zece curat","Obține 10 din 10 la un test.",ten,1,7)

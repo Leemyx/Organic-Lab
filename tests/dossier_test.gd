@@ -55,8 +55,7 @@ func _run() -> void:
 	var scene = main_scene.instantiate()
 	scene.progress.path = path
 	root.add_child(scene)
-	scene._select_grade(11)
-	scene._enter_course()
+	scene._domain(scene.Catalog.ORGANIC)
 	TranslationServer.set_locale("ro")
 	scene.preferences.reduced_motion = true
 	scene._apply_motion()

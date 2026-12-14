@@ -52,6 +52,7 @@ var preferences = Preferences.new()
 var progress := Progress.new()
 var notebook := Notebook.new()
 var notebook_timer: Timer
+var ranked_draft_dirty:=false
 var progress_page: ProgressPage
 var reward_notice: RewardNotice
 var sound_player: AudioStreamPlayer
@@ -73,6 +74,7 @@ var home_cards: Array[HomeCard] = []
 var selected_module := -1
 var last_back_to_home := -BACK_REPEAT_MS
 var scroller: ScrollContainer
+var touch_scroll=preload("res://scripts/ui/touch_scroll.gd").new()
 var prize_panel:PanelContainer
 var organic_daily:Button
 var pastel_theme:Theme
@@ -179,15 +181,14 @@ func _ready() -> void:
 	pairs.back_requested.connect(show_home)
 	pairs.matched.connect(_play_feedback)
 	pairs.round_won.connect(func(n):
-		var key="pairs_"+str(pairs.grade)
-		progress.adventure[key]=maxi(progress.adventure.get(key,0),n)
+		progress.activity(Catalog.ORGANIC,"pairs",rank).ratings[n-1]=1
 		progress.adventure.pairs_best=maxi(progress.adventure.get("pairs_best",0),n)
 		progress.save_adventure()
 		adventure.collect_prizes()
 	)
 	content.add_child(pairs)
 	topic_quiz.hide()
-	topic_quiz.records = progress.adventure
+	topic_quiz.records = progress.school
 	topic_quiz.back_requested.connect(_leave_quiz)
 	topic_quiz.course_finished.connect(_save_course_score)
 	topic_quiz.answered.connect(_play_feedback)
@@ -211,12 +212,30 @@ func _ready() -> void:
 	add_child(reminder_timer)
 	reminder_timer.start()
 	adventure.remind.call_deferred()
+	touch_scroll.scroll=scroller
+	add_child(touch_scroll)
 	current_page = home
 	_apply_text_size()
 	_apply_palette()
 	_apply_motion()
 	resized.connect(_update_width)
+	if OS.has_feature("mobile") or (OS.has_feature("web") and DisplayServer.is_touchscreen_available()):
+		get_window().size_changed.connect(_fit_phone.call_deferred)
+		_fit_phone()
 	_update_width()
+
+func _fit_phone():
+	var window=get_window()
+	var pixels=window.size
+	if pixels.x<=0 or pixels.y<=0: return
+	# With expand stretch a portrait reference height shrinks landscape controls.
+	var reference=Vector2i(480,900)
+	if pixels.x>pixels.y:
+		reference=Vector2i(480,460)
+	elif pixels.y<1.9*pixels.x:
+		reference=Vector2i(420,720)
+	if window.content_scale_size!=reference:
+		window.content_scale_size=reference
 
 func _setup_course_style():
 	var pastel:Dictionary=LabTheme.PALETTES.light_academic.duplicate()
@@ -237,8 +256,9 @@ func _import_records():
 	for g in range(10,13):
 		for record in [["molecular_repair","records","repair_best"],["chemical_connect","best","connect_best"]]:
 			var cfg=ConfigFile.new()
-			if cfg.load("user://%s_%d.cfg"%[record[0],g])==OK:
-				_game_stats(record[0]+"_"+str(g),cfg.get_value("game","state",{}).get(record[1],{}))
+			var file="user://organic_%s_%s.cfg"%[record[0],Catalog.TIERS[g-10]]
+			if cfg.load(file)==OK or cfg.load("user://%s_%d.cfg"%[record[0],g])==OK:
+				_game_stats(record[0],cfg.get_value("game","state",{}).get(record[1],{}),g-10)
 				var count=cfg.get_value("game","state",{}).get(record[1],{}).size()
 				progress.adventure[record[2]]=maxi(progress.adventure.get(record[2],0),count)
 
@@ -336,11 +356,20 @@ var course_action: Button
 var course_title: Label
 var course_detail: Label
 var active_grade := 0
+var domain := ""
+var rank := 0
+var landing := VBoxContainer.new()
+var sections: Array[Button]=[]
+var difficulty_picker:OptionButton
+
+const ORGANIC_TINT := Color("ded5ff")
+const INORGANIC_TINT := Color("a9f2df")
+const SCHOOL_TINT := Color("ffe4a8")
 
 func _grade_group(title: String, detail: String, names: Array, group: ButtonGroup) -> void:
 	var upper := grade_buttons.size() > 0
 	var ink := Color("392761") if upper else Color("103e44")
-	var tint := Color("ded5ff") if upper else Color("a9f2df")
+	var tint := ORGANIC_TINT if upper else INORGANIC_TINT
 	var panel := PanelContainer.new()
 	var surface := LabTheme.panel(tint, tint, 24)
 	surface.set_content_margin_all(16)
@@ -418,40 +447,108 @@ func _draw_course(art: Control, upper: bool, ink: Color) -> void:
 
 func _select_grade(grade: int) -> void:
 	active_grade = grade
+	if domain==Catalog.SCHOOL and progress.school.get("last_grade",0)!=grade:
+		progress.school.last_grade=grade
+		progress.save_adventure()
 	grade_buttons[grade - 7].button_pressed = true
 	course_action.disabled = false
 
-func _enter_course() -> void:
-	if active_grade == 0: return
-	if active_grade <= 9:
-		adventure.select_course(active_grade)
-		_open_map()
-		return
-	adventure.select_course(active_grade)
-	chooser.hide()
-	organic.show()
-	_refresh_games()
-	adventure.update_flames()
-	course_title.text = "Organică · %s" % grade_buttons[active_grade - 7].text
-	course_detail.text = COURSES[active_grade][0]
-	scroller.scroll_vertical = 0
-
-func _choose_class() -> void:
-	organic.hide()
-	chooser.show()
-	_update_width()
-	if current_page != home:
-		show_home()
-	scroller.scroll_vertical = 0
-
-func _open_map() -> void:
-	_navigate(adventure)
-	adventure.map_page()
-
-func open_exercises() -> void:
+func _enter_course():
+	if domain!=Catalog.SCHOOL or active_grade==0: return
 	adventure.select_course(active_grade)
 	_navigate(adventure)
 	adventure.route_modules()
+
+func _landing():
+	domain=""
+	organic.hide()
+	chooser.hide()
+	landing.show()
+	show_home()
+	scroller.scroll_vertical=0
+
+func _school():
+	domain=Catalog.SCHOOL
+	landing.hide()
+	organic.hide()
+	chooser.show()
+	_select_grade(clampi(progress.school.get("last_grade",7),7,12))
+	show_home()
+	scroller.scroll_vertical=0
+
+func _domain(id:String):
+	domain=id
+	rank=clampi(progress.adventure.get("rank_"+domain,0),0,2)
+	landing.hide()
+	chooser.hide()
+	organic.visible=id==Catalog.ORGANIC
+	adventure.select_domain(id,rank)
+	if organic.visible:
+		_set_builder_rank()
+		difficulty_picker.select(rank)
+		course_title.text="Chimie organică"
+		course_detail.text=Catalog.GUIDES[rank]
+		show_home()
+	else:
+		_navigate(adventure)
+		adventure.map_page()
+	scroller.scroll_vertical=0
+
+func change_rank(value:int):
+	progress.adventure["rank_"+domain]=value
+	progress.save_adventure()
+	_domain(domain)
+
+func _section(title:String,detail:String,action:Callable,glyph:int,school_level:=""):
+	var card=_home_card(title,detail,glyph)
+	card.pressed.connect(action)
+	card.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	landing.add_child(card)
+	var tint := SCHOOL_TINT
+	var ink := Color("55391b")
+	if glyph==LabGlyph.Glyph.MOLECULE:
+		tint=ORGANIC_TINT
+		ink=Color("392761")
+	elif glyph==LabGlyph.Glyph.FLASK:
+		tint=INORGANIC_TINT
+		ink=Color("103e44")
+	for state in ["normal","hover","pressed","hover_pressed"]:
+		var fill := tint.lightened(.1) if state=="hover" else tint if state=="normal" else tint.darkened(.08)
+		card.add_theme_stylebox_override(state,LabTheme.panel(fill,fill,24))
+	card.headline.add_theme_color_override("font_color",ink)
+	card.subtitle.add_theme_color_override("font_color",ink)
+	if not school_level.is_empty():
+		var tag=_label(school_level,13)
+		tag.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		tag.autowrap_mode=TextServer.AUTOWRAP_OFF
+		tag.add_theme_color_override("font_color",ink)
+		tag.position=Vector2(16,10)
+		card.add_child(tag)
+		card.padding.add_theme_constant_override("margin_top",34)
+	for edge in ["left","right"]:
+		card.padding.add_theme_constant_override("margin_"+edge,16)
+	var art=Control.new()
+	art.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	art.custom_minimum_size=Vector2(54,52)
+	art.size_flags_vertical=Control.SIZE_SHRINK_CENTER
+	if glyph==LabGlyph.Glyph.ATLAS:
+		art.draw.connect(_school_icon.bind(art))
+	else:
+		art.draw.connect(_draw_course.bind(art,glyph==LabGlyph.Glyph.MOLECULE,ink))
+	var layout=card.symbol.get_parent()
+	card.symbol.hide()
+	layout.add_child(art)
+	layout.add_theme_constant_override("separation",6)
+	sections.append(card)
+
+func _school_icon(art:Control):
+	art.draw_circle(Vector2(27,26),24,Color(1,1,1,.48),true,-1,true)
+	var ink=Color("55391b")
+	art.draw_style_box(LabTheme.panel(Color.WHITE,ink,4),Rect2(13,9,28,35))
+	for i in 3:
+		var pos=Vector2(17,17+i*9)
+		art.draw_polyline(PackedVector2Array([pos,pos+Vector2(2,2),pos+Vector2(6,-3)]),Color("218476"),2,true)
+		art.draw_line(pos+Vector2(9,0),pos+Vector2(19,0),ink,2,true)
 
 func begin_stage(unit:int,step:int):
 	topic_quiz.open_set(active_grade,unit,step)
@@ -463,12 +560,12 @@ func _leave_quiz() -> void:
 
 func _save_course_score(_grade: int, score: int) -> void:
 	var key := topic_quiz.record_key()
-	progress.adventure["cycle_"+key]=progress.adventure.get("cycle_"+key,0)+1
-	progress.save_adventure()
-	if score > progress.adventure.get(key, -1):
-		progress.adventure[key] = score
-		progress.save_adventure()
+	progress.school["cycle_"+key]=progress.school.get("cycle_"+key,0)+1
+	if score > progress.school.get(key, -1):
+		progress.school[key] = score
 		topic_quiz.refresh_records()
+	progress.school["errors_"+key]=topic_quiz.mistakes.duplicate()
+	progress.save_adventure()
 	adventure.collect_prizes()
 
 func _build_home() -> void:
@@ -488,11 +585,22 @@ func _build_home() -> void:
 	settings_button.custom_minimum_size.y = 48
 	settings_button.pressed.connect(show_settings)
 	bar.add_child(settings_button)
+	home.add_child(landing)
+	landing.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	landing.add_theme_constant_override("separation",16)
+	landing.add_child(_label("Explorează chimia",28))
+	_section("Chimie Anorganică","Elemente, ioni și calcule",_domain.bind(Catalog.INORGANIC),LabGlyph.Glyph.FLASK,"Gimnaziu")
+	_section("Chimie Organică","Molecule, izomeri și reacții",_domain.bind(Catalog.ORGANIC),LabGlyph.Glyph.MOLECULE,"Liceu")
+	_section("Teste și pregătire școlară","Clasele VII–XII · exerciții și teste",_school,LabGlyph.Glyph.ATLAS)
+	chooser.hide()
 	chooser.add_theme_constant_override("separation", 14)
 	chooser.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	home.add_child(chooser)
 	chooser_title = _label("Alege clasa", 28)
 	chooser.add_child(chooser_title)
+	var back=_button("‹  Înapoi")
+	back.pressed.connect(_landing)
+	chooser.add_child(back)
 	var grades_group := ButtonGroup.new()
 	_grade_group("Anorganică", "GIMNAZIU", ["VII","VIII","IX"], grades_group)
 	_grade_group("Organică", "LICEU", ["X","XI","XII"], grades_group)
@@ -513,7 +621,7 @@ func _build_home() -> void:
 	change.custom_minimum_size = Vector2(52,48)
 	change.tooltip_text = "Schimbă clasa"
 	change.accessibility_name = change.tooltip_text
-	change.pressed.connect(_choose_class)
+	change.pressed.connect(_landing)
 	heading.add_child(change)
 	course_title = _label("", 20)
 	course_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -521,6 +629,7 @@ func _build_home() -> void:
 	course_detail = _label("", 17, LabTheme.MUTED)
 	heading.add_child(course_title)
 	organic.add_child(course_detail)
+	difficulty_picker=adventure.rank_picker(organic)
 	organic_daily=adventure.daily_button(organic,_organic_extra.bind("daily"))
 	var links=HBoxContainer.new()
 	organic.add_child(links)
@@ -536,7 +645,7 @@ func _build_home() -> void:
 	play_menu.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	organic.add_child(play_menu)
 	pair_button = _home_card("Perechi ascunse", "Potrivește cărțile.", LabGlyph.Glyph.ATLAS)
-	pair_button.pressed.connect(func(): pairs.start(active_grade); _navigate(pairs))
+	pair_button.pressed.connect(func(): pairs.start(rank); _navigate(pairs))
 	_style_game(pair_button, "ded5ff")
 	var missions := _home_card("Fabrica de molecule", "Leagă atomii între ei.", LabGlyph.Glyph.MOLECULE)
 	missions.pressed.connect(_open_workbench.bind(true))
@@ -548,13 +657,11 @@ func _build_home() -> void:
 	lab.pressed.connect(show_module.bind(Catalog.LAB_INDEX))
 	_style_game(lab, "bfdefe")
 	module_buttons.assign([missions, lab, connections])
-	tests_button = _button("Traseu de învățare")
-	tests_button.pressed.connect(open_exercises)
+	tests_button = _button("Teste și pregătire școlară")
+	tests_button.pressed.connect(_school)
 	organic.add_child(tests_button)
-	organic.move_child(tests_button,2)
 
 func _organic_extra(which):
-	adventure.select_course(active_grade)
 	_navigate(adventure)
 	adventure.call(which)
 
@@ -577,23 +684,31 @@ func _style_game(card: HomeCard, tint: String) -> void:
 	layout.move_child(icon, 0)
 	card.set_meta("accent",Color(tint))
 
+func _set_builder_rank():
+	var record=progress.activity(Catalog.ORGANIC,"builder",rank)
+	var completed={}
+	for i in Progress.Validator.TARGETS.size():
+		var id=Progress.Validator.TARGETS[i].id
+		if record.ratings.has(id): completed[i]=true
+	builder.set_rank(rank,completed,notebook.boards if rank==0 else record.sessions)
+
 func _refresh_games():
-	var solved=progress.solved_missions().size()
-	var pairs_done=int(progress.adventure.get("pairs_"+str(active_grade),0))
+	var solved=progress.activity(Catalog.ORGANIC,"builder",rank).ratings.size()
+	var pairs_done=progress.activity(Catalog.ORGANIC,"pairs",rank).ratings.size()
 	var results=[[pairs_done,pairs_done,10],[solved,solved,10]]
 	for game in ["chemical_connect","molecular_repair"]:
-		var key=game+"_"+str(active_grade)
-		var values=progress.adventure.get(key,[0,0])
+		var values=progress.activity(Catalog.ORGANIC,game,rank).get("summary",[0,0])
 		var repair=game=="molecular_repair"
 		var finished=int(values[0]/8.0) if repair else values[0]
 		results.append([finished,values[1],240 if repair else 30])
 	for i in 4:
 		var card=play_menu.get_child(i)
 		var r=results[i]
-		card.detail="Niveluri %d/10   ★ %d/%d"%r
+		var skill=Catalog.PAIR_TOPICS[rank] if i==0 else Catalog.ORGANIC_SKILLS[i-1]
+		card.detail=Words.say(skill)+"\n"+"Niveluri %d/10   ★ %d/%d"%r
 		card.refresh_copy()
 
-func _game_stats(key,records):
+func _game_stats(key,records,difficulty):
 	var total=0
 	for row in records.values(): total+=row.stars
 	var finished=records.size()
@@ -604,7 +719,9 @@ func _game_stats(key,records):
 			for i in 8:
 				if not records.has(level*8+i): complete=false
 			if complete: finished+=8
-	progress.adventure[key]=[finished,total]
+	var result=progress.activity(Catalog.ORGANIC,key,difficulty)
+	result.summary=[finished,total]
+	for mission in records: result.ratings[mission]=records[mission].stars
 
 func _draw_game(icon: Control, glyph: int) -> void:
 	var ink=Color("112332")
@@ -900,12 +1017,15 @@ func _apply_text_size() -> void:
 	reward_notice.apply_text_size(preferences.large_text)
 
 func _record_activity(activity: String, stars: int) -> void:
+	if current_page==builder and activity==builder.board_id():
+		progress.activity(Catalog.ORGANIC,"builder",builder.rank).ratings[activity]=1
+		progress.save_adventure()
 	if activity==Progress.LAB and not chemistry_lab.state.is_empty():
-		_game_stats("molecular_repair_"+str(active_grade),chemistry_lab.state.records)
+		_game_stats("molecular_repair",chemistry_lab.state.records,rank)
 		progress.adventure.repair_best=maxi(progress.adventure.get("repair_best",0),chemistry_lab.state.records.size())
 		progress.save_adventure()
 	if activity==Progress.DETECTIVE and not detective.state.is_empty():
-		_game_stats("chemical_connect_"+str(active_grade),detective.state.best)
+		_game_stats("chemical_connect",detective.state.best,rank)
 		progress.adventure.connect_best=maxi(progress.adventure.get("connect_best",0),detective.state.best.size())
 		progress.save_adventure()
 	var previous_level := progress.level()
@@ -958,14 +1078,14 @@ func _go_back() -> void:
 	if current_page == topic_quiz:
 		_leave_quiz()
 		return
-	if current_page == home and organic.visible:
-		_choose_class()
+	if current_page == home and not landing.visible:
+		_landing()
 		return
 	if current_page == adventure and not adventure.on_map:
 		adventure.page_back.call()
 		return
 	if current_page==adventure and adventure.on_map:
-		_choose_class()
+		_landing()
 		return
 	if activity_return != null and current_page in [builder, hydrogenation]:
 		var previous := activity_return
@@ -996,6 +1116,11 @@ func _bookmark(activity: String) -> void:
 		_mark_notebook_dirty()
 
 func _record_board(id: String, snapshot: Dictionary) -> void:
+	if builder.rank>0 and id!="sandbox":
+		progress.activity(Catalog.ORGANIC,"builder",builder.rank).sessions[id]=snapshot
+		ranked_draft_dirty=true
+		notebook_timer.start()
+		return
 	notebook.boards[id] = snapshot
 	_bookmark_board(id)
 	_mark_notebook_dirty()
@@ -1014,6 +1139,9 @@ func _mark_notebook_dirty() -> void:
 	notebook_timer.start()
 
 func _save_notebook() -> void:
+	if ranked_draft_dirty:
+		progress.save_adventure()
+		ranked_draft_dirty=false
 	notebook.save_pending()
 	var storage_status := ""
 	if notebook.read_error != OK or notebook.write_error != OK:
@@ -1023,6 +1151,7 @@ func _save_notebook() -> void:
 	investigation.set_save_status(storage_status)
 
 func _navigate(page: Control) -> void:
+	touch_scroll.stop()
 	_save_notebook()
 	reward_notice.dismiss()
 	_play_sound(NAVIGATE_SOUND)
@@ -1035,7 +1164,7 @@ func _navigate(page: Control) -> void:
 		screen.hide()
 		screen.modulate.a = 1.0
 	current_page = page
-	var junior=active_grade<10
+	var junior=domain==Catalog.INORGANIC or (domain==Catalog.SCHOOL and active_grade<10)
 	adventure.theme=pastel_theme if junior else null
 	topic_quiz.theme=adventure.theme
 	for b in topic_quiz.choices:
@@ -1077,11 +1206,11 @@ func show_module(index: int) -> void:
 		_bookmark_board(builder.board_id())
 		return
 	if index == Catalog.LAB_INDEX:
-		chemistry_lab.start(active_grade)
+		chemistry_lab.start(rank)
 		_navigate(chemistry_lab)
 		return
 	if index == Catalog.DETECTIVE_INDEX:
-		detective.start(active_grade)
+		detective.start(rank)
 		_navigate(detective)
 		detective.back_button.grab_focus()
 		return
@@ -1111,14 +1240,14 @@ func show_home() -> void:
 		settings_button.grab_focus()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel") and (current_page != home or organic.visible):
+	if event.is_action_pressed("ui_cancel") and (current_page != home or not landing.visible):
 		_go_back()
 		get_viewport().set_input_as_handled()
 
 func _notification(what: int) -> void:
 	if what==NOTIFICATION_APPLICATION_FOCUS_IN and is_node_ready(): adventure.remind()
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
-		if is_instance_valid(current_page) and (current_page != home or organic.visible):
+		if is_instance_valid(current_page) and (current_page != home or not landing.visible):
 			last_back_to_home = Time.get_ticks_msec()
 			_go_back()
 		elif Time.get_ticks_msec() - last_back_to_home >= BACK_REPEAT_MS:

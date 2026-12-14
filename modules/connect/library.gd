@@ -83,18 +83,18 @@ static func subscript(s:String):
 	for i in 10: s=s.replace(str(i),"₀₁₂₃₄₅₆₇₈₉"[i])
 	return s
 
-static func pool(level:int,grade:int):
+static func pool(level:int,rank:int):
 	var rows=[]
-	if level==4: return GENERAL.slice(0,7 if grade<=10 else 8)
+	if level==4: return GENERAL.slice(0,7 if rank==0 else 8)
 	if level==5:
 		for group in ISOMERS:
 			for name in group.slice(1):
 				rows.append([group[0],name,"Izomerii au aceeași formulă moleculară, dar conectivități diferite."])
 		return rows
-	if level==6: return GROUPS.slice(0,9 if grade<=10 else 11)
+	if level==6: return GROUPS.slice(0,9 if rank==0 else 11)
 	if level==7:
 		var everyday=LIFE.duplicate()
-		if grade>=12:
+		if rank==2:
 			everyday.append_array([
 				["Glicogen","Rezerva de\nglucoză din\nmușchi","Glicogenul este un polimer ramificat al glucozei."],
 				["Keratină","Proteina din\npăr și unghii","Keratina este o proteină structurală."],
@@ -103,8 +103,8 @@ static func pool(level:int,grade:int):
 			])
 		return everyday
 	if level==8:
-		var reactions=REACTIONS.slice(0,9 if grade<=10 else 12)
-		if grade>=12:
+		var reactions=REACTIONS.slice(0,9 if rank==0 else 12)
+		if rank==2:
 			reactions.append_array([
 				["Zaharoză\nhidroliză","Glucoză +\nfructoză","Apa participă la scindarea legăturii glicozidice."],
 				["Amidon\nhidroliză totală","Glucoză","Amidonul este format din unități de glucoză."],
@@ -114,7 +114,7 @@ static func pool(level:int,grade:int):
 		return reactions
 	if level==0: rows.append(["Metan","CH₄","Carbonul formează patru legături cu H."])
 	if level==1: rows.append(["Metan","H\n│\nH–C–H\n│\nH","Metanul are patru legături simple."])
-	var families=3 if level==3 else clampi(grade-6,4,6)
+	var families=3 if level==3 else clampi(rank+4,4,6)
 	for k in families:
 		for n in range(2,6):
 			var m=Rules.molecule(n,k)

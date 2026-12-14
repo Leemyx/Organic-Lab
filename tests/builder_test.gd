@@ -49,8 +49,7 @@ func _run() -> void:
 	check(pair.bonds.size() == 1, "Undo bond deletion")
 	var scene = load("res://scenes/main.tscn").instantiate()
 	root.add_child(scene)
-	scene._select_grade(11)
-	scene._enter_course()
+	scene._domain(scene.Catalog.ORGANIC)
 	scene.preferences.reduced_motion = true
 	scene.show_module(0)
 	await process_frame

@@ -51,15 +51,17 @@ func start(which,back):
 	misses = []
 	scores = [0,0]
 	deck = []
-	difficulty = min(2,data.difficulty+tier-1)
+	difficulty = rank if domain!="" else min(2,data.difficulty+tier-1)
 	var branch = [1,2][area] if area<2 else data.branch
 	var topics = chapters(branch)
 	daily_key = day()
 	if mode==8:
 		deck = course_errors().duplicate(true)
 	elif mode==9:
-		for pair in Practice.daily(data.grade,Series.ordinal(daily_key)):
-			deck.append([topics[pair[0]%topics.size()],9,pair[0],pair[1],data.grade])
+		var id=domain if domain in Catalog.DAILY else Catalog.INORGANIC
+		var source=Catalog.DAILY[id][rank]
+		for entry in Practice.daily(source,Series.ordinal(daily_key)):
+			deck.append([topics[entry[1]%topics.size()],9,entry[1],entry[2],entry[0],id,rank])
 	elif mode==2:
 		deck = [[topics.pick_random(),2,0]]
 	else:
@@ -118,8 +120,8 @@ func question():
 		7: balance()
 		_: multiple()
 	var hint_label = label_for(hint)
-	hint_label.visible = difficulty==0 and current[1] in [0,3]
-	if not hint_label.visible:
+	hint_label.visible = difficulty==0 and current[1] in [0,3,9]
+	if not hint_label.visible and (difficulty<2 or current[1]!=9):
 		var clue = button("Indiciu",hint_label.show,2)
 		clue.pressed.connect(clue.hide)
 	feedback = label_for("",18)
@@ -139,7 +141,7 @@ func multiple():
 		prompt=row[0]
 		solution=row[1]
 		opts=row.slice(1,5)
-		hint="Tema · "+Practice.B.TOPICS[current[4]][idx]
+		hint="Elimină o variantă · "+str(row[2])+" nu este răspunsul."
 		explanation=row[5]
 	elif current[1]==3:
 		var task = Book.TASKS[topic][idx]
@@ -294,11 +296,11 @@ func resolve(ok,given):
 		scores[team]+=1
 		data.right[branch_index]+=1
 		if current[1]==9:
-			data.errors=data.errors.filter(func(e): return e[1]!=9 or e[3][0]!=current[3][0])
+			data.errors=data.errors.filter(func(e): return not same_error(e,current))
 		else: data.errors.erase(current)
 	else:
 		misses.append(current)
-		if not data.errors.has(current) and (current[1]!=9 or not data.errors.any(func(e): return e[1]==9 and e[3][0]==current[3][0])): data.errors.append(current)
+		if not data.errors.has(current) and (current[1]!=9 or not data.errors.any(func(e): return same_error(e,current))): data.errors.append(current)
 	save()
 	shell._play_feedback(ok)
 	feedback.text = ("Corect! +1 ★" if ok else "Mai încearcă!  "+given)+"\n"+solution+"\n"+explanation
@@ -347,3 +349,6 @@ func advance():
 			7: label_for(str(EQUATIONS[int(t<4)][idx][0])+" → "+str(EQUATIONS[int(t<4)][idx][1]))
 			_: label_for(" · ".join(Book.CARDS[t][idx]))
 	if not misses.is_empty(): button("Repetă greșelile",start.bind(8,round_back),0)
+
+func same_error(a,b):
+	return a[1]==9 and a[3][0]==b[3][0] and a.slice(5)==b.slice(5)

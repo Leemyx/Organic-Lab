@@ -40,6 +40,7 @@ var pan_button := MOUSE_BUTTON_NONE
 var pan_point := Vector2.ZERO
 
 func _ready() -> void:
+	add_to_group(&"touch_drag")
 	custom_minimum_size.y = 280
 	clip_contents = true
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -192,6 +193,11 @@ func has_space(point: Vector2, except: int = -1) -> bool:
 	return true
 
 func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.canceled:
+		dragging = -1
+		pan_button = MOUSE_BUTTON_NONE
+		queue_redraw()
+		return
 	if event is InputEventMouseButton:
 		if event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and event.pressed:
 			zoom_at(1.2 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.2, event.position)
@@ -355,3 +361,6 @@ func _draw_contents() -> void:
 		for slot in capacity:
 			var fill := color if slot < used else Color(color, 0.22)
 			ink.draw_circle(point + Vector2((slot - (capacity - 1) * 0.5) * 6, 12) * visual_scale, maxf(1, 2.15 * visual_scale), fill, true, -1, true)
+
+func owns_touch_drag(pos:Vector2,_diff:Vector2)->bool:
+	return tool=="pan" or (graph.VALENCE.has(tool) and hit_atom(pos)>=0)

@@ -119,17 +119,17 @@ static func sample(values,n):
 	pool.shuffle()
 	return pool.slice(0,n)
 
-static func substances(grade):
+static func substances(rank):
 	var pool={}
 	for f in FAMILIES:
 		var values=FAMILIES[f]
-		pool[f]=values.slice(0,mini(values.size(),[8,12,18][grade-7]))
+		pool[f]=values.slice(0,mini(values.size(),[8,12,18][rank]))
 	return pool
 
-static func sorting(level,grade):
-	var pool=substances(grade)
+static func sorting(level,rank):
+	var pool=substances(rank)
 	var names=[["Metal","Nemetal"],["Simplă","Compusă"],["Oxid","Sare"],["Acid","Bază"],["Oxid","Acid","Bază"],["Acid","Bază","Sare"],["Oxid","Bază","Sare"],["Oxid","Acid","Bază","Sare"],["Simplă","Oxid","Sare","Bază"],["Simplă","Oxid","Acid","Bază","Sare"]][level]
-	pool["Simplă"]=SIMPLE.slice(0,10+(grade-7)*5)
+	pool["Simplă"]=SIMPLE.slice(0,10+(rank)*5)
 	pool["Compusă"]=pool.Oxid+pool.Acid+pool.Bază+pool.Sare+["H2O","NH3"]
 	var cards={}
 	for label in names:
@@ -153,15 +153,15 @@ static func facts(s):
 	for e in values: result.append("%s × %d"%[e,values[e]])
 	return result
 
-static func deduction(level,grade):
-	var pool=substances(grade)
+static func deduction(level,rank):
+	var pool=substances(rank)
 	var options=pool.Metal+pool.Nemetal
 	if level==1: options=GROUPS[1]+GROUPS[2]+GROUPS[17]+GROUPS[18]
 	if level==2: options=VALENCE.I+VALENCE.II
 	if level in [3,5,7,9]: options=pool.Oxid+pool.Acid+pool.Bază+pool.Sare
 	if level in [4,8]: options=USES.keys()
 	if level==6: options=METALS+NONMETALS
-	var choices=sample(options,mini(9,5+int(level/3.0)+grade-7))
+	var choices=sample(options,mini(9,5+int(level/3.0)+rank))
 	var target=choices.pick_random()
 	var clues=facts(target)
 	if level in [4,8]: clues.push_front(USES[target])
@@ -174,12 +174,12 @@ static func deduction(level,grade):
 				break
 	return {choices=choices,target=target,clues=clues,shown=1,out=[]}
 
-static func ions(level,grade):
+static func ions(level,rank):
 	var cations=[["Na","K","Li","Ag"],["Mg","Ca","Ba","Zn"],["Na","K","Li","Mg","Ca","Zn"],["Al","Fe","Cr"],["Na","K","Mg","Ca","Ba"],["Li","Na","K","Mg","Ca","Al"],["Na","K","Mg","Ca","Ba","Zn"],["Al","Fe","Cr"],["NH4","Na","K","Mg","Ca"],["Al","Fe","Cr","NH4","Ca","Zn"]][level].duplicate()
 	var anions=[["Cl","Br","F"],["Cl","Br","F"],["O","S"],["Cl","O","F"],["OH","NO3"],["SO4","NO3"],["CO3","SO4"],["NO3","SO4","OH"],["PO4","SO4","CO3"],["PO4","SO4","NO3","Cl"]][level]
-	if grade==7: cations.erase("Cr")
-	if grade>=8 and level<2: cations.append("Rb" if level==0 else "Sr")
-	if level==9 and grade==9: cations.append("Sr")
+	if rank==0: cations.erase("Cr")
+	if rank>=1 and level<2: cations.append("Rb" if level==0 else "Sr")
+	if level==9 and rank==2: cations.append("Sr")
 	var a=cations.pick_random()
 	var b=anions.pick_random()
 	if a=="Ag" and b=="F": b="I"
@@ -220,10 +220,10 @@ static func equation_text(eq):
 		sides.append(" + ".join(parts))
 	return " → ".join(sides)
 
-static func chain(level,grade):
+static func chain(level,rank):
 	var metals=["Na","K","Ca","Li","Mg","Ba"]
-	if grade>=8: metals.append("Sr")
-	if grade==9: metals.append("Rb")
+	if rank>=1: metals.append("Sr")
+	if rank==2: metals.append("Rb")
 	var metal=metals.pick_random()
 	var base=salt(metal,"OH")
 	var oxide=salt(metal,"O")
@@ -284,15 +284,15 @@ static func chain(level,grade):
 	if level==4: decoys=["Descompunere","Substituție","Neutralizare","Combinare"]
 	decoys.shuffle()
 	for s in decoys:
-		if s not in tray and s not in nodes and tray.size()<missing.size()+2+int(grade==9): tray.append(s)
+		if s not in tray and s not in nodes and tray.size()<missing.size()+2+int(rank==2): tray.append(s)
 	if correction:
 		work[1]=salt(wrong,"OH")
 		work[2]=salt(wrong,rest[0])
 	tray.shuffle()
 	return {metal=metal,anion=rest[0],nodes=nodes,work=work,arrows=arrows,answers=answers,tray=tray,selected="",fork=fork,correction=correction,locked=[]}
 
-static func path_rule(level,grade):
-	var pool=substances(grade)
+static func path_rule(level,rank):
+	var pool=substances(rank)
 	var g=[1,2,17,18].pick_random()
 	var v=VALENCE.keys().pick_random()
 	var category=["Oxid","Bază","Acid","Sare"].pick_random()
@@ -320,7 +320,7 @@ static func path_rule(level,grade):
 			rule="Valența uzuală "+v
 		8:
 			var limit=[10,12,15,18].pick_random()
-			if grade==7: universe=all.filter(func(e): return z(e)<=20)
+			if rank==0: universe=all.filter(func(e): return z(e)<=20)
 			allowed=universe.filter(func(e): return z(e)<=limit)
 			rule="Număr atomic Z ≤ "+str(limit)
 		9:
@@ -347,9 +347,9 @@ static func route(p,start=0,blocked=[]):
 				queue.append(track+[j])
 	return []
 
-static func path(level,grade):
-	var p=path_rule(level,grade)
-	var n=4+int(level+grade>=14)
+static func path(level,rank):
+	var p=path_rule(level,rank)
+	var n=4+int(level+rank>=7)
 	if n==5:
 		p.yes=p.yes.filter(func(s): return s.length()<=6)
 		p.no=p.no.filter(func(s): return s.length()<=6)
@@ -386,11 +386,11 @@ static func side_mass(s,coeffs):
 static func term(s,k):
 	return (str(k)+" " if k>1 else "")+pretty(s)
 
-static func scale(level,grade):
+static func scale(level,rank):
 	var pool=["H","C","N","O","Na","Mg","Al","S","K","Ca","Fe","Cu"]
-	if grade>=8: pool.append_array(["Cl","P","Zn","Ag","Br"])
+	if rank>=1: pool.append_array(["Cl","P","Zn","Ag","Br"])
 	var molecules=["H2O","CO2","NH3","O2","N2","SO2","H2","H2S","SO3","NO2","CO","NO"]
-	if grade>=8: molecules.append_array(["HCl","H3PO4","H2SO4","HNO3"])
+	if rank>=1: molecules.append_array(["HCl","H3PO4","H2SO4","HNO3"])
 	var s=pool.pick_random()
 	var left=pretty(s)
 	var target=mass(s)
@@ -401,7 +401,7 @@ static func scale(level,grade):
 		s=molecules.pick_random()
 		if level==2: s=(OXIDES+SALTS.slice(0,5)).pick_random()
 		if level==3: s=(BASES+SALTS.slice(5)).pick_random()
-		var k=randi_range(2,grade-4) if level==4 else 1
+		var k=randi_range(2,rank+3) if level==4 else 1
 		target=mass(s)*k
 		left=term(s,k)
 		why=breakdown(s)
@@ -427,7 +427,7 @@ static func scale(level,grade):
 			why="("+digits(mass(s))+" − "+digits(known)+") ÷ "+str(a[symbol])
 	if level>=7:
 		var eq=REACTIONS.pick_random()
-		var factor=1 if level==7 else randi_range(2,grade-3)
+		var factor=1 if level==7 else randi_range(2,rank+4)
 		var total=side_mass(eq[0],eq[1])*factor
 		var values=[]
 		var unknown=0 if level==7 else randi_range(0,eq[2].size()-1)
@@ -447,14 +447,14 @@ static func scale(level,grade):
 		why=digits(total)+" − "+digits(total-target)
 	return {left=left,prompt=prompt,why=why,target=target,unit=unit,weights=[]}
 
-static func make(game,level,grade):
+static func make(game,level,rank):
 	match game:
-		0: return sorting(level,grade)
-		1: return chain(level,grade)
-		2: return deduction(level,grade)
-		3: return ions(level,grade)
-		4: return path(level,grade)
-		_: return scale(level,grade)
+		0: return sorting(level,rank)
+		1: return chain(level,rank)
+		2: return deduction(level,rank)
+		3: return ions(level,rank)
+		4: return path(level,rank)
+		_: return scale(level,rank)
 
 static func identity(game,p):
 	match game:
@@ -468,14 +468,14 @@ static func identity(game,p):
 		4: return str(p.cells)
 		_: return p.prompt+p.left
 
-static func series(game,level,grade):
+static func series(game,level,rank):
 	var puzzles=[]
 	var seen=[]
 	for i in 6:
-		var p=make(game,level,grade)
+		var p=make(game,level,rank)
 		var tries=0
 		while identity(game,p) in seen and tries<200:
-			p=make(game,level,grade)
+			p=make(game,level,rank)
 			tries+=1
 		seen.append(identity(game,p))
 		puzzles.append(p)

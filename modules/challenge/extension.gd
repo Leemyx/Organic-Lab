@@ -77,11 +77,13 @@ static func pool(g,u):
 	for i in 10: rows.append(extra(g,u,i))
 	return rows
 
-static func daily(g,ordinal):
+static func daily(topics,ordinal):
 	var result=[]
 	for k in 3:
-		var pos=posmod(ordinal*3+k,120)
-		var unit=pos%6
-		var idx=(int(pos/6)*7+g+unit*3)%20
-		result.append([unit,pool(g,unit)[idx]])
+		var pos=posmod(ordinal*3+k,topics.size()*20)
+		var index=pos%topics.size()
+		var source=topics[index]
+		var idx=(floori(float(pos)/topics.size())*7+index*3)%20
+		var row=B.build(source[0],source[1])[idx] if idx<10 else extra(source[0],source[1],idx-10)
+		result.append([source[0],source[1],row])
 	return result

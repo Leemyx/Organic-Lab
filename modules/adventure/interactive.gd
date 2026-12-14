@@ -30,14 +30,13 @@ var menu_keys=[]
 var items={}
 var bins={}
 var old_angle=0.0
+var tip_button:Button
 
-func course_store():
-	if not data.has("interactive"): data.interactive={}
-	if not data.interactive.has(course_grade): data.interactive[course_grade]={ratings={},sessions={}}
-	return data.interactive[course_grade]
+func game_store(i):
+	return shell.progress.activity(Catalog.INORGANIC,Catalog.GAMES[i],rank)
 
 func rating_for(i,l):
-	return course_store().ratings.get(i*10+l,0)
+	return game_store(i).ratings.get(l,0)
 
 func earned_for(i):
 	var total=0
@@ -88,8 +87,9 @@ func show_levels(i):
 	session={}
 	task={}
 	game_page(Chem.NAMES[i],Callable(self,"map_page"))
-	label_for("Clasa %d   ·   ★ %d/30"%[course_grade,earned_for(i)])
-	var pending=course_store().sessions.get(i,{})
+	label_for("%s   ·   ★ %d/30"%[Catalog.LABELS[rank],earned_for(i)])
+	label_for(Catalog.SKILLS[i],16)
+	var pending=game_store(i).sessions
 	var layout=grid()
 	level_keys=[]
 	for l in 10:
@@ -106,11 +106,10 @@ func show_levels(i):
 
 func begin_game(l):
 	if l and not rating_for(activity,l-1): return
-	var pool=course_store().sessions
-	if not pool.has(activity): pool[activity]={}
-	if not pool[activity].has(l):
-		pool[activity][l]={level=l,index=0,rounds=Chem.series(activity,l,course_grade),mistakes=0,tips=0,perfect=0}
-	session=pool[activity][l]
+	var pool=game_store(activity).sessions
+	if not pool.has(l):
+		pool[l]={level=l,index=0,rounds=Chem.series(activity,l,rank),mistakes=0,tips=0,perfect=0}
+	session=pool[l]
 	display_round()
 
 func display_round():
@@ -124,7 +123,7 @@ func display_round():
 	for mode_name in ["normal","hover","pressed"]: back.get_theme_stylebox(mode_name).set_content_margin_all(2)
 	back.add_theme_font_size_override("font_size",15)
 	label_for("Niv. %d\n%d/6"%[session.level+1,session.index+1],13,line)
-	game_button("Indiciu",give_hint,2,line,14).disabled=task.done
+	tip_button=game_button("Indiciu",give_hint,2,line,14)
 	bar(session.index+int(task.done),6)
 	notice=label_for("",14)
 	arena=add_item(VBoxContainer.new())
@@ -134,6 +133,8 @@ func display_round():
 	save()
 
 func paint_task():
+	tip_button.disabled=task.done or (rank==2 and not task.wrong)
+	tip_button.text="După o încercare" if rank==2 and not task.wrong else "Indiciu"
 	for child in arena.get_children():
 		arena.remove_child(child)
 		child.queue_free()
@@ -180,10 +181,10 @@ func next_task():
 		return
 	var penalty=session.mistakes+session.tips
 	var stars_now=3 if penalty<=1 else 2 if penalty<=5 else 1
-	var store=course_store()
+	var store=game_store(activity)
 	var l=session.level
-	store.ratings[10*activity+l]=maxi(stars_now,rating_for(activity,l))
-	store.sessions[activity].erase(l)
+	store.ratings[l]=maxi(stars_now,rating_for(activity,l))
+	store.sessions.erase(l)
 	data.right[1]+=session.perfect
 	data.total[1]+=6
 	data.runs.append([Time.get_unix_time_from_system(),10+activity,session.perfect,6])
@@ -254,6 +255,7 @@ func place_drag(_at,value,key):
 
 func tile_choice(value,parent):
 	var b=game_button(Chem.pretty(value),pick_tile.bind(value),2 if task.selected==value else 4,parent,15)
+	b.add_to_group(&"touch_drag")
 	b.set_drag_forwarding(start_tile_drag.bind(value,b),Callable(),Callable())
 	items[value]=b
 

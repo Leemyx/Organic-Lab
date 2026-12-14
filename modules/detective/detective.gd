@@ -35,7 +35,7 @@ func open_level(i):
 	if i>0 and not state.best.has(i-1): return
 	state.active=i
 	if not state.runs.has(i):
-		var puzzles=[Rounds.chain(grade)] if i==10 else Rounds.campaign(i,grade,state.history.get(i,[]))
+		var puzzles=[Rounds.chain(rank)] if i==10 else Rounds.campaign(i,rank,state.history.get(i,[]))
 		state.runs[i]={rounds=puzzles,index=0,links=[],errors=0,hints=0,points=0,finished=false}
 	show_page()
 
@@ -198,6 +198,9 @@ func attempt(a,b):
 func proceed():
 	var r=run_data()
 	if not complete():
+		if rank==2 and r.errors==0:
+			note("La nivel avansat, indiciul devine disponibil după prima greșeală.")
+			return
 		for e in current().edges:
 			var pair=Vector2i(e[0],e[1])
 			if pair not in r.links:

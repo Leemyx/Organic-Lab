@@ -23,7 +23,7 @@ func run():
 	var lab=Lab.new()
 	root.add_child(lab)
 	lab.folder=dir.get_current_dir()
-	for grade in [10,11,12]:
+	for grade in [0,1,2]:
 		for level in 10:
 			var unique=[]
 			for i in 8:
@@ -48,7 +48,7 @@ func run():
 							assert(Chem.signature(g)!=Chem.signature(Chem.template(alt)))
 					if level==4 and i>=4: assert(g.bonds.size()<g.atoms.size()-1)
 			await process_frame
-	lab.start(11)
+	lab.start(1)
 	lab.open_puzzle(8)
 	assert(lab.state.active==-1)
 	lab.open_puzzle(0)
@@ -58,7 +58,7 @@ func run():
 	assert(lab.graph.atoms.size()==4)
 	lab.redo()
 	assert(lab.graph.atoms.size()==5)
-	lab.start(11)
+	lab.start(1)
 	assert(lab.graph.atoms.size()==5)
 	lab.reset()
 	lab.board.add("H",0,Vector2.INF)
@@ -67,7 +67,7 @@ func run():
 		lab.open_puzzle(id)
 		assert(lab.state.active==id)
 		if id in [48,80]:
-			lab.start(11)
+			lab.start(1)
 			assert(lab.board.keep_atoms and lab.tools.size()==2)
 			var original=lab.graph.snapshot()
 			lab.board.size=Vector2(300,255)
@@ -78,11 +78,11 @@ func run():
 		repair(lab)
 		assert(lab.board.frozen and lab.advance.visible)
 		if id%4==0: await process_frame
-	lab.start(11)
+	lab.start(1)
 	assert(lab.state.records.size()==80 and lab.state.medal)
-	lab.start(12)
+	lab.start(2)
 	assert(lab.state.records.is_empty())
-	print("PASS: 720 damaged graphs, 240 grade targets, valence, isomers, orientation, undo, saves and bonus")
+	print("PASS: 720 damaged graphs, 240 difficulty targets, valence, isomers, orientation, undo, saves and bonus")
 	quit()
 
 # Keep matching atoms in the damaged graph. Repair it with the same gestures

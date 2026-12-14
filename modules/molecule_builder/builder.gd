@@ -23,6 +23,7 @@ var mission_starts: Dictionary = {}
 var board_views: Dictionary = {}
 var available_height := 850.0
 var active_mission := -1
+var rank:=0
 var mission_panel: PanelContainer
 var mission_title: Label
 var mission_progress: Label
@@ -288,6 +289,16 @@ func _refresh() -> void:
 func show_sandbox() -> void:
 	_switch_board(sandbox, -1)
 
+func set_rank(value:int,completed:Dictionary,drafts:Dictionary):
+	if rank!=value:
+		if active_mission>=0: show_sandbox()
+		mission_boards.clear()
+		mission_starts.clear()
+		board_views.clear()
+	rank=value
+	solved=completed
+	saved_boards=drafts
+
 func show_missions() -> void:
 	_open_mission(maxi(0, challenge_picker.selected))
 
@@ -309,7 +320,7 @@ func _open_mission(index: int) -> void:
 	if not mission_boards.has(index):
 		var board := Graph.new()
 		var target := Validator.TARGETS[index]
-		for atom in int(target.carbon):
+		for atom in (0 if rank==2 else int(target.carbon)):
 			var position := Vector2(0.5, 0.5)
 			if target.get("sample", -1) == 3:
 				position += Vector2.from_angle(PI * 0.25 + atom * PI * 0.5) * 0.33
@@ -318,10 +329,10 @@ func _open_mission(index: int) -> void:
 			elif target.carbon > 1:
 				position.x = lerpf(0.17, 0.83, float(atom) / (2 if target.get("sample", -1) == 2 else target.carbon - 1))
 			board.add_atom("C", position)
-		for bond_index in target.starter.size():
+		for bond_index in (target.starter.size() if rank==0 else 0):
 			board.set_bond(bond_index, bond_index + 1, target.starter[bond_index])
 		board.history.clear()
-		board.last_message = target.hint
+		board.last_message = target.hint if rank==0 else ""
 		mission_boards[index] = board
 		mission_starts[index] = board.snapshot()
 		board.load_snapshot(saved_boards.get(target.id))
@@ -358,7 +369,8 @@ func _update_board_text() -> void:
 	if in_mission:
 		var target := Validator.TARGETS[active_mission]
 		mission_title.text = "%s · %s" % [Words.say(target.structure), Words.say(target.goal)]
-		help = Words.say(target.hint) + "\n\n" + help
+		if rank>0: mission_title.text=Words.say(target.name)+" · "+target.formula
+		if rank<2: help = Words.say(target.hint) + "\n\n" + help
 	challenge_hint.text = help
 	_update_rewards()
 	_feedback("Alege un element și atinge planșa.")

@@ -35,14 +35,12 @@ func _run() -> void:
 	scene._apply_motion()
 	await process_frame
 	await process_frame
-	await _click_scrolled(scene.scroller, scene.grade_buttons[1])
-	await _click_scrolled(scene.scroller, scene.course_action)
-	check(scene.adventure.visible and scene.adventure.course_grade == 8, "Grade VIII opens the inorganic map")
+	await _click_scrolled(scene.scroller,scene.sections[0])
+	check(scene.adventure.visible and scene.domain=="inorganic", "Inorganic map opens without a grade")
 	await _test_inorganic(scene)
 	scene._go_back()
-	await _click_scrolled(scene.scroller, scene.grade_buttons[4])
-	await _click_scrolled(scene.scroller, scene.course_action)
-	check(scene.organic.is_visible_in_tree() and not scene.adventure.visible, "Grade XI opens organic lessons")
+	await _click_scrolled(scene.scroller,scene.sections[1])
+	check(scene.organic.is_visible_in_tree() and not scene.adventure.visible, "Organic activities open directly")
 	scene.show_module(0)
 	await process_frame
 	await process_frame

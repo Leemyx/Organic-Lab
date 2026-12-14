@@ -6,7 +6,7 @@ signal round_won(number:int)
 
 # Each round pairs a clue on the left with its partner on the right.
 const ROUNDS := {
-	10: [
+	0: [
 		["Atomii", "Carbon", "6 protoni", "Hidrogen", "1 proton", "Oxigen", "8 protoni", "Azot", "7 protoni"],
 		["Numără atomii", "CH₄", "5 atomi", "C₂H₆", "8 atomi", "C₃H₈", "11 atomi", "C₄H₁₀", "14 atomi"],
 		["Mase molare", "CH₄", "16 g/mol", "C₂H₄", "28 g/mol", "C₂H₂", "26 g/mol", "C₂H₆", "30 g/mol"],
@@ -18,7 +18,7 @@ const ROUNDS := {
 		["Masa a doi moli", "H₂", "4 g", "CH₄", "32 g", "C₂H₂", "52 g", "CO₂", "88 g"],
 		["Procent masic de carbon", "CH₄", "75%", "C₂H₆", "80%", "C₂H₄", "≈ 85,7%", "C₂H₂", "≈ 92,3%"]
 	],
-	11: [
+	1: [
 		["Hidrocarburi", "Etenă", "C₂H₄", "Etină", "C₂H₂", "Propan", "C₃H₈", "Benzen", "C₆H₆"],
 		["Grupe funcționale", "Amină primară", "–NH₂", "Aldehidă", "–CHO", "Acid carboxilic", "–COOH", "Alcool", "–OH"],
 		["Reacții", "Etenă + H₂", "Etan", "Ardere completă a CH₄", "CO₂ și H₂O", "Polimerizarea etenei", "Polietilenă", "Etină + H₂ (o adiție)", "Etenă"],
@@ -30,7 +30,7 @@ const ROUNDS := {
 		["Polimeri", "Etenă", "Polietilenă", "Propenă", "Polipropilenă", "Stiren", "Polistiren", "Cloroetenă", "PVC"],
 		["Transformări", "Alchenă → alcan", "Hidrogenare", "Alchenă → alcool", "Hidratare", "Alcool → alchenă", "Deshidratare", "Aldehidă → acid", "Oxidare"]
 	],
-	12: [
+	2: [
 		["În natură", "Bumbac", "Celuloză", "Tendoane", "Colagen", "Zahărul din lapte", "Lactoză", "Rezerva din cartof", "Amidon"],
 		["Unități de bază", "Proteine", "Aminoacizi", "Amidon", "Glucoză", "Polietilenă", "Etenă", "Polistiren", "Stiren"],
 		["Hidroliză completă", "Zaharoză", "Glucoză și fructoză", "Lactoză", "Glucoză și galactoză", "Maltoză", "Două glucoze", "Dipeptidă", "Doi aminoacizi"],
@@ -49,7 +49,7 @@ var deck: Array[int] = []
 var heading: Label
 var message: Label
 var next: Button
-var grade := 10
+var rank := 0
 var level := 0
 var turns := 0
 var found := 0
@@ -77,8 +77,8 @@ func _ready() -> void:
 	message = _label(self, "", 16)
 	next = _button(self, "", _advance, true)
 
-func start(selected_grade: int) -> void:
-	grade = selected_grade
+func start(selected_rank: int) -> void:
+	rank = selected_rank
 	level = 0
 	turns = 0
 	_deal()
@@ -88,7 +88,7 @@ func _deal() -> void:
 	second = -1
 	found = 0
 	next.hide()
-	heading.text = "%d / %d   ·   %s" % [level+1, ROUNDS[grade].size(), ROUNDS[grade][level][0]]
+	heading.text = "%d / %d   ·   %s" % [level+1, ROUNDS[rank].size(), ROUNDS[rank][level][0]]
 	message.text = "Găsește cele patru perechi."
 	var left := [0,1,2,3]
 	var right := left.duplicate()
@@ -104,8 +104,8 @@ func _deal() -> void:
 
 func _paint(i: int, revealed: bool) -> void:
 	var card := cards[i]
-	var color := Color(COLORS[deck[i]]) if revealed else Color("c4e1ff" if i%2==0 else "f9daec")
-	card.text = ROUNDS[grade][level][1+deck[i]*2+i%2] if revealed else "?"
+	var color := Color(COLORS[deck[i] if rank==0 else i%2]) if revealed else Color("c4e1ff" if i%2==0 else "f9daec")
+	card.text = ROUNDS[rank][level][1+deck[i]*2+i%2] if revealed else "?"
 	card.accessibility_name = card.text if revealed else "Cartonaș acoperit %d" % (i+1)
 	var style := LabTheme.panel(color, color, 16)
 	style.set_content_margin_all(6)
@@ -146,13 +146,13 @@ func flip(i: int) -> void:
 	message.text = "Ai găsit %d din 4 perechi!" % found
 	if found == 4:
 		round_won.emit(level+1)
-		message.text = ("Ai completat toate cele %d de perechi!" % (4*ROUNDS[grade].size()) if level+1==ROUNDS[grade].size() else "Rundă completă!") + " Încercări în total: %d" % turns
-		next.text = "Joacă din nou" if level+1==ROUNDS[grade].size() else "Runda următoare"
+		message.text = ("Ai completat toate cele %d de perechi!" % (4*ROUNDS[rank].size()) if level+1==ROUNDS[rank].size() else "Rundă completă!") + " Încercări în total: %d" % turns
+		next.text = "Joacă din nou" if level+1==ROUNDS[rank].size() else "Runda următoare"
 		next.show()
 		_reveal(next)
 
 func _advance() -> void:
-	if level+1 == ROUNDS[grade].size(): start(grade)
+	if level+1 == ROUNDS[rank].size(): start(rank)
 	else:
 		level += 1
 		_deal()
