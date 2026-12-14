@@ -1,7 +1,7 @@
 extends Control
 ## Small line icons drawn at the current theme's contrast.
 
-enum Glyph { MOLECULE, MISSIONS, FLASK, SEARCH, TIMER, PROGRESS, ATLAS }
+enum Glyph { MOLECULE, MISSIONS, FLASK, SEARCH, TIMER, PROGRESS, ATLAS, CONNECT }
 
 var glyph: int = Glyph.MOLECULE
 var highlighted := false
@@ -36,6 +36,13 @@ func _draw() -> void:
 		Glyph.FLASK:
 			_line([Vector2(-4, -9), Vector2(4, -9), Vector2(3, -9), Vector2(3, -2), Vector2(9, 8), Vector2(-9, 8), Vector2(-3, -2), Vector2(-3, -9)], color)
 			draw_line(Vector2(-6, 3), Vector2(6, 3), color, 1.5, true)
+		Glyph.CONNECT:
+			for y in [-7, 7]:
+				var a=Vector2(-9,y)
+				var b=Vector2(9,-y)
+				draw_line(a,b,color,1.8,true)
+				draw_circle(a,3,color,true,-1,true)
+				draw_circle(b,3,color,true,-1,true)
 		Glyph.SEARCH:
 			draw_arc(Vector2(-2, -2), 6, 0, TAU, 24, color, 1.7, true)
 			draw_line(Vector2(2, 2), Vector2(9, 9), color, 1.8, true)

@@ -27,6 +27,9 @@ func _run() -> void:
 	var scene = load("res://scenes/main.tscn").instantiate()
 	scene.progress.path = ""
 	root.add_child(scene)
+	var game_dir=DirAccess.create_temp("organic-games")
+	scene.chemistry_lab.folder=game_dir.get_current_dir()
+	scene.detective.folder=game_dir.get_current_dir()
 	scene.preferences.sound_enabled = true
 	scene.preferences.reduced_motion = true
 	scene._apply_motion()
@@ -161,22 +164,47 @@ func _test_lab(scene: Control) -> void:
 	await click_at(entry.get_global_rect().get_center())
 	var lab = scene.chemistry_lab
 	check(lab.visible, "Lab is openable through the menu in a small viewport")
-	await _click_scrolled(scene.scroller, lab.simulate_button)
-	await _click_scrolled(scene.scroller, lab.increase_buttons[1])
-	await _click_scrolled(scene.scroller, lab.increase_buttons[3])
-	scene.scroller.ensure_control_visible(lab.verify_button)
+	await _click_scrolled(scene.scroller, lab.level_buttons[0])
+	await _click_scrolled(scene.scroller,lab.puzzle_buttons[0])
+	for frame in 4:
+		await process_frame
+		scene.scroller.ensure_control_visible(lab.tools["H"])
 	await process_frame
+	var start:Vector2=lab.tools["H"].get_global_rect().get_center()
+	var end:Vector2=lab.board.get_global_transform_with_canvas()*lab.board.point(0)
+	var drag=InputEventMouseButton.new()
+	drag.button_index=MOUSE_BUTTON_LEFT
+	drag.position=start
+	drag.global_position=start
+	drag.pressed=true
+	root.push_input(drag,true)
+	for step in range(1,6):
+		var move=InputEventMouseMotion.new()
+		move.position=start.lerp(end,step/5.0)
+		move.global_position=move.position
+		move.relative=(end-start)/5
+		move.button_mask=MOUSE_BUTTON_MASK_LEFT
+		root.push_input(move,true)
+		await process_frame
+	drag.pressed=false
+	drag.position=end
+	drag.global_position=end
+	root.push_input(drag,true)
 	await process_frame
-	await click_at(lab.verify_button.get_global_rect().get_center())
-	check(lab.result.visible and lab.diagram.progress == 1.0, "Clicking the steppers and verify runs the lab")
-	check(scene.sound_player.stream == scene.CORRECT_SOUND and scene.sound_player.playing, "Successful viewport input plays the correct sound")
+	check(lab.board.frozen and 0 in lab.state.records,"Drag H to carbon")
+	lab.open_puzzle(0)
+	for frame in 4: await process_frame
+	var location=lab.board.get_global_transform_with_canvas()*lab.board.targets[0][1]
+	var tap=InputEventScreenTouch.new()
+	tap.position=location
+	tap.pressed=true
+	root.push_input(tap,true)
 	await process_frame
-	await _click_scrolled(scene.scroller, lab.phase_button)
-	check(lab.diagram.progress == 0.0, "The result scrolls into view and its compare button works")
-	await _click_scrolled(scene.scroller, lab.quiz_button)
-	await _click_scrolled(scene.scroller, lab.quiz.choices[1])
-	await _click_scrolled(scene.scroller, lab.quiz.next_button)
-	check(lab.quiz.answers == [1], "A quiz answer can be selected and confirmed on a small screen")
+	tap.pressed=false
+	root.push_input(tap,true)
+	await process_frame
+	check(lab.board.frozen,"Touch a free slot to repair methane")
+	check(scene.sound_player.stream == scene.CORRECT_SOUND, "Repair plays feedback")
 
 func _test_detective(scene: Control) -> void:
 	scene.preferences.large_text = true
@@ -186,19 +214,55 @@ func _test_detective(scene: Control) -> void:
 	var entry: Button = scene.module_buttons[scene.Catalog.DETECTIVE_INDEX]
 	await _click_scrolled(scroller, entry)
 	var detective = scene.detective
-	check(detective.visible, "Detective is openable through the menu in a small viewport")
-	await _click_scrolled(scroller, detective.clue_button)
-	check(detective.clue_labels[0].is_visible_in_tree(), "Clicking the clue reveals evidence")
-	await _click_scrolled(scroller, detective.choices[0])
-	await _click_scrolled(scroller, detective.verify_button)
-	check(detective.feedback.is_visible_in_tree() and not detective.solved, "The straight chain gets retry feedback")
-	await _click_scrolled(scroller, detective.choices[1])
-	await _click_scrolled(scroller, detective.verify_button)
-	check(detective.solved, "Clicking the branched candidate solves the case")
+	check(detective.visible, "Connections opens on a narrow screen")
+	await _click_scrolled(scroller, detective.levels[0])
+	for delay in 4: await process_frame
+	var board=detective.board
+	var edges=detective.current().edges
+	var pair=func(i,side):
+		return board.get_global_transform_with_canvas()*board.card(Vector2i(side,edges[i][side])).get_center()
+	await click_at(pair.call(0,0))
+	await click_at(pair.call(1,1))
+	check(board.wrong!=board.NONE and board.solved.is_empty(),"Incorrect pair flashes red")
+	await click_at(pair.call(0,1))
+	await click_at(pair.call(0,0))
+	check(board.solved.size()==1,"Tap in reverse order")
+	for i in [1,2]:
+		var down=InputEventMouseButton.new() if i==1 else InputEventScreenTouch.new()
+		if i==1: down.button_index=MOUSE_BUTTON_LEFT
+		down.pressed=true
+		down.position=pair.call(i,0)
+		root.push_input(down,true)
+		await process_frame
+		var move=InputEventMouseMotion.new() if i==1 else InputEventScreenDrag.new()
+		if i==1: move.button_mask=MOUSE_BUTTON_MASK_LEFT
+		move.position=pair.call(i,1)
+		move.relative=move.position-down.position
+		root.push_input(move,true)
+		await process_frame
+		down.pressed=false
+		down.position=move.position
+		root.push_input(down,true)
+		await process_frame
+		check(board.solved.size()==i+1,"Mouse or touch drag "+str(i))
+	for side in 2:
+		var tap=InputEventScreenTouch.new()
+		tap.position=pair.call(3,side)
+		tap.pressed=true
+		root.push_input(tap,true)
+		await process_frame
+		tap.pressed=false
+		root.push_input(tap,true)
+		await process_frame
+	check(detective.complete(),"Touch taps complete the round")
+	var old=board.socket(Vector2i(1,0))
+	root.content_scale_size=Vector2i(560,820)
+	root.size=Vector2i(560,820)
+	for frame in 5: await process_frame
+	check(board.socket(Vector2i(1,0)).x>old.x and board.solved.size()==4,"Lines follow resized cards")
+	root.content_scale_size=Vector2i(360,640)
+	root.size=Vector2i(360,640)
 	await process_frame
-	check(detective.feedback.get_global_rect().end.y <= scroller.get_global_rect().end.y + 1, "The solution scrolls into view")
-	await _click_scrolled(scroller, detective.restart_button)
-	check(not detective.solved and detective.clue_button.is_visible_in_tree(), "Restart reopens the case")
 
 func _test_dossier(scene: Control) -> void:
 	scene._open_investigation(false)

@@ -4,6 +4,9 @@ const DossierWords = preload("res://scripts/data/dossier_words.gd")
 const AtlasWords = preload("res://modules/atlas/atlas_words.gd")
 ## Romanian source text is also the default and fallback.
 const MESSAGES := {
+	"Repară moleculele": ["Molecular Repair", "Ремонт молекул"],
+	"Refă structura.": ["Repair the structure.", "Исправь структуру."],
+	"Repară moleculele · %d/1 ★": ["Molecular Repair · %d/1 ★", "Ремонт молекул · %d/1 ★"],
 	"Începe aventura": ["Start adventure", "Начать приключение"],
 	"Structură, reacție și test.": ["Structure, reaction and quiz.", "Строение, реакция и тест."],
 	"Învață chimia organică": ["Learn organic chemistry", "Изучай органическую химию"],
@@ -163,7 +166,6 @@ const MESSAGES := {
 	"Constructor organic": ["Organic builder", "Мастер органических молекул"],
 	"Rezolvă toate misiunile de construcție.": ["Complete all molecule-building missions.", "Выполни все задания по сборке молекул."],
 	"Investigator": ["Investigator", "Исследователь"],
-	"Rezolvă simularea și cazul de detectiv.": ["Finish the simulation and solve the detective case.", "Заверши симуляцию и раскрой дело детектива."],
 	"Rundă perfectă": ["Perfect round", "Идеальный раунд"],
 	"Obține 60 de puncte într-o rundă contra timp.": ["Score 60 points in a timed round.", "Набери 60 баллов в раунде на время."],
 	"Realizare deblocată · %s": ["Achievement unlocked · %s", "Достижение открыто · %s"],

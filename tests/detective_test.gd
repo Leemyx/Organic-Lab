@@ -1,80 +1,92 @@
 extends SceneTree
+const Game=preload("res://modules/detective/detective.gd")
+const Play=preload("res://tests/organic_play.gd")
+const Data=preload("res://modules/connect/library.gd")
+const Rounds=preload("res://modules/connect/rounds.gd")
 
-const Detective = preload("res://modules/detective/detective.gd")
-const Sample = Detective.Sample
+func _initialize():
+	call_deferred("run")
 
-func _initialize() -> void:
-	call_deferred("_run")
+func verify(p,level,grade):
+	assert(p.edges.size()>=4 and p.edges.size()<=6)
+	var rows=Data.pool(level,grade) if level!=9 else []
+	var valid={}
+	for e in p.edges:
+		var pair=Vector2i(e[0],e[1])
+		assert(not valid.has(pair) and not e[2].is_empty())
+		valid[pair]=true
+	for a in p.left.size():
+		var text=p.left[a]
+		if level==9:
+			var topic=Data.TAGS.find(text.get_slice("\n",0))
+			assert(topic>=0)
+			text=text.substr(text.find("\n")+1)
+			rows=Data.pool(topic,grade)
+		for b in p.right.size():
+			var possible=false
+			for item in rows:
+				if item[0]==text and item[1]==p.right[b]: possible=true
+			assert(possible==valid.has(Vector2i(a,b)))
+	for b in p.right.size():
+		assert(p.edges.any(func(e): return e[1]==b) == (p.right[b]!=p.extra))
 
-func _run() -> void:
-	assert(not Sample.matches_clues(0) and Sample.matches_clues(1))
-	assert(not Sample.matches_clues(-1) and not Sample.matches_clues(Sample.CANDIDATES.size()))
-	var scene = load("res://scenes/main.tscn").instantiate()
-	scene.progress.path = ""
-	root.add_child(scene)
-	scene._select_grade(11)
-	scene._enter_course()
-	scene.preferences.path = "user://test_detective_preferences.cfg"
-	scene._set_language(0)
-	scene._set_motion(true)
-	var entry: Button = scene.module_buttons[scene.Catalog.DETECTIVE_INDEX]
-	entry.pressed.emit()
-	var detective: Detective = scene.detective
-	assert(detective.visible and detective.back_button.has_focus())
-	assert(detective.clue_button.visible and detective.verify_button.disabled and detective.restart_button.disabled)
-	assert(not detective.clue_labels[0].visible and not detective.clue_labels[1].visible)
-	detective.choices[1].button_pressed = true
-	detective.verify_button.pressed.emit()
-	assert(detective.verify_button.disabled and not detective.feedback.visible and not detective.solved)
-	detective.choices[0].button_pressed = true
-	detective.clue_button.pressed.emit()
-	assert(detective.clue_labels[0].visible and not detective.clue_labels[1].visible)
-	assert(not detective.verify_button.disabled and not detective.choices[1].button_pressed)
-	detective.verify_button.pressed.emit()
-	assert(detective.feedback.visible and not detective.solved)
-	assert(detective.feedback_title.text == "Mai încearcă" and "patru" in detective.feedback_body.text)
-	detective.clue_button.pressed.emit()
-	assert(detective.clue_labels[1].visible and not detective.clue_button.visible)
-	scene._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
-	assert(scene.home.visible and entry.has_focus())
-	entry.pressed.emit()
-	assert(detective.clues_opened == 2 and detective.choices[0].button_pressed and detective.feedback.visible)
-	detective.choices[1].button_pressed = true
-	assert(not detective.feedback.visible and not detective.choices[0].button_pressed)
-	detective.verify_button.pressed.emit()
-	assert(detective.solved and detective.feedback.visible and detective.verify_button.disabled)
-	assert(detective.choices[0].disabled and detective.choices[1].button_pressed)
-	assert("izomeri de catenă" in detective.feedback_body.text)
-
-	detective.back_button.pressed.emit()
-	scene._set_language(1)
-	assert(detective.choices[1].text.begins_with("2-Methylpropane\n"))
-	assert(detective.feedback_title.tr(detective.feedback_title.text) == "Case solved")
-	scene._set_palette(1)
-	scene._set_language(2)
-	scene._set_large_text(true)
-	entry.pressed.emit()
-	assert(detective.solved and detective.feedback.visible)
-	assert(detective.choices[1].text == "2-метилпропан\nCH₃–CH(CH₃)–CH₃")
-	assert(detective.feedback_title.tr(detective.feedback_title.text) == "Дело раскрыто")
-	assert(detective.verify_button.get_theme_font_size("font_size") == 19)
-	assert(detective.feedback_title.get_theme_color("font_color") == scene.LabTheme.PALETTES.ocean.primary)
-	root.content_scale_size = Vector2i(360, 640)
-	root.size = Vector2i(360, 640)
-	await process_frame
-	await process_frame
-	assert(detective.size.x <= 312)
-	for button in [detective.back_button, detective.verify_button, detective.restart_button]:
-		assert(button.size.y < 100)
-
-	detective.restart_button.pressed.emit()
-	assert(not detective.feedback.visible and not detective.solved and detective.clues_opened == 0)
-	assert(not detective.choices[1].button_pressed and not detective.choices[1].disabled)
-	assert(detective.clue_button.visible and detective.verify_button.disabled and detective.clue_button.has_focus())
-	detective.clue_button.pressed.emit()
-	detective.choices[1].button_pressed = true
-	detective.verify_button.pressed.emit()
-	assert(detective.solved and detective.clues_opened == 1)
-	DirAccess.remove_absolute(scene.preferences.path)
-	print("PASS: detective clues, correction, solution, reset, navigation, language and accessibility")
+func run():
+	seed(8352)
+	var dir=DirAccess.create_temp("connections")
+	var d=Game.new()
+	root.add_child(d)
+	d.folder=dir.get_current_dir()
+	for grade in [10,11,12]:
+		for topic in 10:
+			var seen=[]
+			for replay in 3:
+				var newer=[]
+				for puzzle in Rounds.campaign(topic,grade,seen):
+					verify(puzzle,topic,grade)
+					assert(puzzle.key not in newer and puzzle.key not in seen)
+					newer.append(puzzle.key)
+				seen=newer
+	for n in range(2,6):
+		for k in 6:
+			var m=d.Rules.molecule(n,k)
+			assert(d.Rules.valid_chain(m.parts))
+			var count_h=0
+			for j in m.structure.length():
+				if m.structure[j]=="H":
+					var suffix=m.structure.substr(j+1,1)
+					count_h+=int(suffix) if suffix.is_valid_int() else 1
+			var expected="C%dH%d"%[n,count_h]+["","O","O2"][m.structure.count("O")]
+			assert(m.facts[0]==expected)
+	d.start(11)
+	d.open_level(1)
+	assert(d.state.active==-1)
+	for level in 10:
+		d.open_level(level)
+		assert(d.current().edges.size()==4)
+		var edge=d.current().edges[0]
+		if level==0:
+			for i in 6: d.attempt(edge[0],d.current().edges[1][1])
+			d.proceed()
+			assert(d.run_data().hints==1)
+		d.attempt(edge[0],edge[1])
+		d.attempt(edge[0],edge[1])
+		d.start(11)
+		assert(d.state.active==level and d.run_data().links.size()==1)
+		Play.finish(d)
+		assert(d.state.best[level].stars==(1 if level==0 else 3))
+		d.leave(-1)
+		await process_frame
+	assert(d.progress_count()==50)
+	d.open_level(10)
+	Play.finish(d)
+	assert(d.state.bonus)
+	d.leave(0)
+	Play.finish(d)
+	assert(d.state.best[0].stars==3)
+	d.leave(-1)
+	d.start(12)
+	assert(d.progress_count()==0)
+	d.start(11)
+	assert(d.progress_count()==50 and d.state.bonus)
+	print("PASS: 450 generated rounds, all candidate pairings, chains, valence, replay, persistence and rewards")
 	quit()

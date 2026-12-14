@@ -107,7 +107,9 @@ func _run() -> void:
 		await process_frame
 		await process_frame
 		check(scene.content.size.x <= dimensions.x - 48, "Animation picker and preview fit the settings viewport")
-		scene.show_home()
+		check(scene.settings_back.size.x >= 180 and scene.settings_back.size.y < 90, "Settings back button fits")
+		scene.settings_back.pressed.emit()
+		check(scene.home.visible, "Settings button returns to home")
 	scene._set_motion(false)
 	await process_frame
 	var phase: float = scene.hero_art.phase

@@ -38,6 +38,9 @@ func _run() -> void:
 	var scene = load("res://scenes/main.tscn").instantiate()
 	scene.progress.path = path
 	root.add_child(scene)
+	var game_dir=DirAccess.create_temp("organic-games")
+	scene.chemistry_lab.folder=game_dir.get_current_dir()
+	scene.detective.folder=game_dir.get_current_dir()
 	scene._select_grade(11)
 	scene._enter_course()
 	scene.preferences.path = directory.get_current_dir().path_join("preferences.cfg")
@@ -53,16 +56,14 @@ func _run() -> void:
 	assert(scene.progress.solved_missions() == {0: true} and scene.progress.xp() == 25)
 	scene.show_module(scene.Catalog.LAB_INDEX)
 	var lab = scene.chemistry_lab
-	lab.simulate_button.pressed.emit()
-	lab.increase_buttons[1].pressed.emit()
-	lab.increase_buttons[3].pressed.emit()
-	lab.verify_button.pressed.emit()
+	preload("res://tests/organic_play.gd").deliver(lab)
 	assert(scene.progress.stars_for(Progress.LAB) == 1)
 	scene.show_module(scene.Catalog.DETECTIVE_INDEX)
 	var detective = scene.detective
-	detective.clue_button.pressed.emit()
-	detective.choices[1].button_pressed = true
-	detective.verify_button.pressed.emit()
+	preload("res://tests/organic_play.gd").solve(detective)
+	# Let Godot release the five retired round boards before resizing the viewport.
+	await process_frame
+	await process_frame
 	assert(scene.progress.stars_for(Progress.DETECTIVE) == 1 and scene.progress.level() == 2)
 	scene.show_module(scene.Catalog.CHALLENGE_INDEX)
 	var challenge = scene.challenge

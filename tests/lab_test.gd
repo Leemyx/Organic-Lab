@@ -1,113 +1,112 @@
 extends SceneTree
+const Lab=preload("res://modules/chemistry_lab/chemistry_lab.gd")
+const Chem=Lab.Chem
+const Board=Lab.Board
+const Graph=Lab.Graph
 
-const Lab = preload("res://modules/chemistry_lab/chemistry_lab.gd")
-const Combustion = Lab.Combustion
-const Diagram = Lab.ReactionDiagram
+func _initialize():
+	call_deferred("run")
 
-func _initialize() -> void:
-	call_deferred("_run")
+func flipped(g):
+	var out=Graph.new()
+	var keys=g.atoms.keys()
+	keys.reverse()
+	var mapping={}
+	for id in keys: mapping[id]=out.add_atom(g.atoms[id].element,Vector2.ONE-g.atoms[id].position)
+	for b in g.bonds: out.set_bond(mapping[b.b],mapping[b.a],b.order)
+	return out
 
-func _run() -> void:
-	assert(Combustion.atom_counts(Combustion.INITIAL, false) == Vector3i(1, 4, 2))
-	assert(Combustion.atom_counts(Combustion.INITIAL, true) == Vector3i(1, 2, 3))
-	assert(Combustion.atom_counts(Combustion.BALANCED, false) == Vector3i(1, 4, 4))
-	assert(Combustion.atom_counts(Combustion.BALANCED, true) == Vector3i(1, 4, 4))
-	assert(Combustion.equation(Combustion.BALANCED) == "CH₄ + 2O₂ → CO₂ + 2H₂O")
-	assert(Diagram.ATOMS.size() == Diagram.REACTANTS.size() and Diagram.ATOMS.size() == Diagram.PRODUCTS.size())
-	for bonds in [Diagram.REACTANT_BONDS, Diagram.PRODUCT_BONDS]:
-		var valences := PackedInt32Array()
-		valences.resize(Diagram.ATOMS.size())
-		for bond: Vector3i in bonds:
-			valences[bond.x] += bond.z
-			valences[bond.y] += bond.z
-		assert(valences == PackedInt32Array([4, 1, 1, 1, 1, 2, 2, 2, 2]))
-
-	var scene = load("res://scenes/main.tscn").instantiate()
-	scene.progress.path = ""
-	root.add_child(scene)
-	scene._select_grade(11)
-	scene._enter_course()
-	var lab: Lab = scene.chemistry_lab
-	scene.preferences.path = "user://test_lab_preferences.cfg"
-	scene._set_language(0)
-	scene._set_motion(false)
-	scene.module_buttons[scene.Catalog.LAB_INDEX].pressed.emit()
-	assert(lab.visible and not scene.home.visible)
-	assert(lab.intro.visible and not lab.simulation.visible and not lab.quiz.visible)
-	lab.simulate_button.pressed.emit()
-	assert(lab.simulation.visible and not lab.quiz_button.is_visible_in_tree())
-	assert(lab.decrease_buttons[0].disabled and lab.atom_labels[2].text == "O  2 ≠ 3")
-	lab.verify_button.pressed.emit()
-	assert(lab.feedback.visible and not lab.result.visible)
-	assert("≠" in lab.feedback.text)
-	for index in 4:
-		for step in (Combustion.BALANCED[index] * 2 - 1):
-			lab.increase_buttons[index].pressed.emit()
-	assert(lab.coefficients == Combustion.BALANCED * 2)
-	assert(lab.increase_buttons[1].disabled and not lab.feedback.visible)
-	lab.verify_button.pressed.emit()
-	assert(lab.feedback.visible and "cel mai mic" in lab.feedback.text and not lab.result.visible)
-	lab.reset_button.pressed.emit()
-	assert(lab.coefficients == Combustion.INITIAL and not lab.feedback.visible)
-	lab.increase_buttons[1].pressed.emit()
-	lab.increase_buttons[3].pressed.emit()
-	lab.verify_button.pressed.emit()
-	assert(lab.result.visible and lab.showing_products)
-	assert(is_zero_approx(lab.diagram.progress) and lab.reaction_tween.is_running())
-	lab.reaction_tween.custom_step(1.2)
-	assert(lab.diagram.progress == 1.0 and lab.phase_label.text == "Produși")
-	lab.phase_button.pressed.emit()
-	assert(lab.diagram.progress == 0.0 and lab.phase_label.text == "Reactanți")
-	lab.phase_button.pressed.emit()
-	assert(lab.reaction_tween.is_running())
-	scene._set_motion(true)
-	assert(lab.diagram.progress == 1.0 and not lab.reaction_tween.is_running())
-	lab.phase_button.pressed.emit()
-	lab.phase_button.pressed.emit()
-	assert(lab.diagram.progress == 1.0 and not lab.reaction_tween.is_running())
-	lab.increase_buttons[0].pressed.emit()
-	assert(not lab.result.visible)
-	scene._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
-	assert(scene.home.visible and scene.module_buttons[scene.Catalog.LAB_INDEX].has_focus())
-	scene._set_palette(1)
-	scene._set_language(2)
-	scene._set_large_text(true)
-	scene.show_module(scene.Catalog.LAB_INDEX)
-	assert(lab.coefficients == Vector4i(2, 2, 1, 2))
-	assert(lab.verify_button.tr(lab.verify_button.text) == "Проверить и запустить")
-	assert(lab.verify_button.get_theme_font_size("font_size") == 19)
-	assert(lab.diagram.board_style.bg_color == scene.LabTheme.PALETTES.ocean.board)
-	root.content_scale_size = Vector2i(360, 640)
-	root.size = Vector2i(360, 640)
+func run():
+	var rng=RandomNumberGenerator.new()
+	rng.seed=237
+	var dir=DirAccess.create_temp("repair")
+	var lab=Lab.new()
+	root.add_child(lab)
+	lab.folder=dir.get_current_dir()
+	for grade in [10,11,12]:
+		for level in 10:
+			var unique=[]
+			for i in 8:
+				var code=Chem.codes(level,grade)[i]
+				var exact=Chem.template(code,true)
+				var target=Chem.template(code,level<4)
+				var key=Chem.signature(target)
+				assert(key!="" and key not in unique,str(code))
+				unique.append(key)
+				for id in exact.atoms: assert(Chem.free_slots(exact,id)==0)
+				assert(Chem.formula(exact,true)==Chem.formula(target,level<4))
+				assert(Chem.signature(flipped(target))==key)
+				for alt in Chem.targets(level,i,grade):
+					assert(Chem.formula(Chem.template(alt,true),true)==Chem.formula(exact,true))
+				for pass_id in 3:
+					var g=Chem.start_graph(level,i,grade,rng)
+					assert(Chem.signature(g)!=key,"Solved on entry "+str([level,i,code]))
+					if level==6: assert(Chem.formula(g,false)==Chem.formula(target,false))
+			await process_frame
+	lab.start(11)
+	lab.open_puzzle(8)
+	assert(lab.state.active==-1)
+	lab.open_puzzle(0)
 	await process_frame
-	await process_frame
-	assert(lab.size.x <= 312)
-	lab.decrease_buttons[0].pressed.emit()
-	lab.verify_button.pressed.emit()
-	lab.quiz_button.pressed.emit()
-	var quiz := lab.quiz
-	assert(quiz.is_visible_in_tree() and quiz.next_button.disabled)
-	for target_score in [6, 0, 9]:
-		for index in quiz.QUESTIONS.size():
-			var item: Dictionary = quiz.QUESTIONS[index]
-			var answer: int = item.correct if index < target_score else (item.correct + 1) % 3
-			quiz.choices[answer].pressed.emit()
-			if index == 1:
-				scene.show_home()
-				scene._set_language(0)
-				scene.show_module(scene.Catalog.LAB_INDEX)
-				assert(quiz.selected == answer and quiz.answers.size() == 1)
-			assert(not quiz.result.visible)
-			quiz.next_button.pressed.emit()
-		assert(quiz.grade_label.text == "Nota %d/10" % (1 + target_score))
-		assert(quiz.corrections.visible == (target_score < 9))
-		assert(quiz.result.is_visible_in_tree() and not quiz.play.visible)
-		if target_score < 9:
-			assert("Răspuns corect" in quiz.corrections.text)
-			quiz.restart()
-			assert(quiz.next_button.disabled and quiz.answers.is_empty())
-	quiz.restart_lesson.emit()
-	assert(lab.intro.visible and lab.coefficients == Combustion.INITIAL and quiz.answers.is_empty())
-	DirAccess.remove_absolute(scene.preferences.path)
-	print("PASS: methane stoichiometry, balance feedback, diagram phases, reset, navigation and accessibility")
+	lab.board.add("H",-1,Vector2(80,90))
+	lab.undo()
+	assert(lab.graph.atoms.size()==4)
+	lab.redo()
+	assert(lab.graph.atoms.size()==5)
+	lab.start(11)
+	assert(lab.graph.atoms.size()==5)
+	lab.reset()
+	lab.board.add("H",0,Vector2.INF)
+	assert(0 in lab.state.records)
+	for id in range(1,81):
+		lab.open_puzzle(id)
+		assert(lab.state.active==id)
+		repair(lab)
+		assert(lab.board.frozen and lab.advance.visible)
+		if id%4==0: await process_frame
+	lab.start(11)
+	assert(lab.state.records.size()==80 and lab.state.medal)
+	lab.start(12)
+	assert(lab.state.records.is_empty())
+	print("PASS: 720 damaged graphs, 240 grade targets, valence, isomers, orientation, undo, saves and bonus")
 	quit()
+
+# Keep matching atoms in the damaged graph. Repair it with the same gestures
+# as a player, including cycling bond orders and reconnecting fragments.
+func repair(lab):
+	var g=lab.graph
+	var expected=lab.target
+	var board=lab.board
+	board.size=Vector2(300,255)
+	var ids={}
+	var spare=g.atoms.keys()
+	for id in expected.atoms:
+		for old in spare:
+			if g.atoms[old].element==expected.atoms[id].element:
+				ids[id]=old
+				spare.erase(old)
+				break
+	for old in spare:
+		if board.frozen: return
+		g.remove_atom(old)
+		lab.edited(-1,true)
+	for b in g.bonds.duplicate():
+		if board.frozen: return
+		var index=expected.bond_index(ids.find_key(b.a),ids.find_key(b.b))
+		if index<0 or expected.bonds[index].order!=b.order:
+			board.tool="×"
+			board.change_bond(b.a,b.b)
+	board.tool=""
+	for id in expected.atoms:
+		if board.frozen: return
+		if not ids.has(id):
+			ids[id]=g.next_id
+			board.add(expected.atoms[id].element,-1,Vector2(100,130))
+	for b in expected.bonds:
+		if board.frozen: return
+		var a=ids[b.a]
+		var z=ids[b.b]
+		if g.bond_index(a,z)>=0: continue
+		for step in b.order:
+			if board.frozen: return
+			board.change_bond(a,z)

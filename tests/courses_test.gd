@@ -35,7 +35,9 @@ func run():
 			scene.pair_button.pressed.emit()
 			var game = scene.pairs
 			assert(game.visible and game.grade == grade)
-			for level in 3:
+			assert(game.ROUNDS[grade].size()==10)
+			for level in 10:
+				assert(game.ROUNDS[grade][level].size()==9)
 				assert(game.level == level and game.found == 0)
 				var wrong = 1 if game.deck[0] != game.deck[1] else 3
 				game.flip(0)

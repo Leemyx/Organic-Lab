@@ -56,6 +56,7 @@ var progress_page: ProgressPage
 var reward_notice: RewardNotice
 var sound_player: AudioStreamPlayer
 var settings_page: VBoxContainer
+var settings_back: Button
 var settings_button: Button
 var motion_toggle: CheckButton
 var text_toggle: CheckButton
@@ -145,7 +146,7 @@ func _ready() -> void:
 	detective = Detective.new()
 	detective.hide()
 	detective.back_requested.connect(show_home)
-	detective.case_completed.connect(_record_activity.bind(Progress.DETECTIVE, 1))
+	detective.level_completed.connect(_record_activity.bind(Progress.DETECTIVE, 1))
 	detective.answer_checked.connect(_play_feedback)
 	content.add_child(detective)
 	challenge = Challenge.new()
@@ -443,13 +444,13 @@ func _build_home() -> void:
 	var missions := _home_card("Fabrica de molecule", "Leagă atomii între ei.", LabGlyph.Glyph.MOLECULE)
 	missions.pressed.connect(_open_workbench.bind(true))
 	_style_game(missions, "a9f2df")
-	var mystery := _home_card("Proba misterioasă", "Urmărește indiciile.", LabGlyph.Glyph.SEARCH)
-	mystery.pressed.connect(show_module.bind(Catalog.DETECTIVE_INDEX))
-	_style_game(mystery, "ffdcad")
-	var lab := _home_card("Laboratorul metanului", "Simulează reacția.", LabGlyph.Glyph.FLASK)
+	var connections := _home_card("Conexiuni chimice", "Unește perechile.", LabGlyph.Glyph.CONNECT)
+	connections.pressed.connect(show_module.bind(Catalog.DETECTIVE_INDEX))
+	_style_game(connections, "ffdcad")
+	var lab := _home_card("Repară moleculele", "Refă structura.", LabGlyph.Glyph.FLASK)
 	lab.pressed.connect(show_module.bind(Catalog.LAB_INDEX))
 	_style_game(lab, "bfdefe")
-	module_buttons.assign([missions, lab, mystery])
+	module_buttons.assign([missions, lab, connections])
 	tests_button = _button("Teste")
 	tests_button.pressed.connect(open_exercises)
 	organic.add_child(tests_button)
@@ -486,6 +487,18 @@ func _draw_game(icon: Control, glyph: int) -> void:
 	if glyph == LabGlyph.Glyph.MOLECULE:
 		icon.draw_set_transform(Vector2(5,8))
 		_draw_course(icon, true, ink)
+		return
+	if glyph == LabGlyph.Glyph.CONNECT:
+		for i in 3:
+			var a=Vector2(15,17+18*i)
+			var b=Vector2(53,17+18*[1,2,0][i])
+			var color=Color(["61e6ad","9e8bff","64d7ff"][i])
+			icon.draw_line(a,b,ink,6,true)
+			icon.draw_line(a,b,color,3,true)
+			for point in [a,b]:
+				icon.draw_circle(point,8,ink,true,-1,true)
+				icon.draw_circle(point,6,color,true,-1,true)
+				icon.draw_circle(point-Vector2(2,2),2,Color.WHITE,true,-1,true)
 		return
 	if glyph == LabGlyph.Glyph.ATLAS:
 		for i in 2:
@@ -538,10 +551,9 @@ func _build_settings() -> void:
 	settings_page.add_theme_constant_override("separation", 18)
 	settings_page.hide()
 	content.add_child(settings_page)
-	var back := _button("Înapoi la meniu")
-	back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	back.pressed.connect(show_home)
-	settings_page.add_child(back)
+	settings_back = _button("← Înapoi la meniu")
+	settings_back.pressed.connect(_go_back)
+	settings_page.add_child(settings_back)
 	settings_page.add_child(_label("Setări", 32))
 	var appearance := PanelContainer.new()
 	appearance.theme_type_variation = &"MissionPanel"
@@ -668,8 +680,6 @@ func _apply_palette() -> void:
 		palette_preview[index].color = preview_colors[index]
 	if is_instance_valid(builder):
 		builder.apply_palette(palette)
-	if is_instance_valid(chemistry_lab):
-		chemistry_lab.apply_palette(palette)
 	investigation.apply_palette(palette)
 	hydrogenation.apply_palette(palette)
 	atlas.apply_palette(palette)
@@ -680,8 +690,6 @@ func _set_language(index: int) -> void:
 	_refresh_palette_choices()
 	_refresh_animation_choices()
 	builder.refresh_language()
-	chemistry_lab.refresh_language()
-	detective.refresh_language()
 	challenge.refresh_language()
 	investigation.refresh_language()
 	hydrogenation.refresh_language()
@@ -699,6 +707,7 @@ func _apply_motion() -> void:
 		card.set_motion(not preferences.reduced_motion)
 	builder.set_motion(not preferences.reduced_motion)
 	chemistry_lab.set_motion(not preferences.reduced_motion)
+	detective.set_motion(not preferences.reduced_motion)
 	hydrogenation.set_motion(not preferences.reduced_motion)
 	pairs.motion = not preferences.reduced_motion
 	reward_notice.motion = not preferences.reduced_motion
@@ -891,7 +900,7 @@ func _navigate(page: Control) -> void:
 func show_settings() -> void:
 	selected_module = -1
 	_navigate(settings_page)
-	motion_toggle.grab_focus()
+	settings_back.grab_focus()
 
 func show_progress() -> void:
 	selected_module = -1
@@ -910,9 +919,11 @@ func show_module(index: int) -> void:
 		_bookmark_board(builder.board_id())
 		return
 	if index == Catalog.LAB_INDEX:
+		chemistry_lab.start(active_grade)
 		_navigate(chemistry_lab)
 		return
 	if index == Catalog.DETECTIVE_INDEX:
+		detective.start(active_grade)
 		_navigate(detective)
 		detective.back_button.grab_focus()
 		return
@@ -965,8 +976,3 @@ func _notification(what: int) -> void:
 			sound_player.stop()
 			_save_notebook()
 		progress.save_pending()
-
-
-
-
-

@@ -7,6 +7,9 @@ func _capture() -> void:
 	var scene = load("res://scenes/main.tscn").instantiate()
 	scene.progress.path = ""
 	root.add_child(scene)
+	var game_dir=DirAccess.create_temp("organic-games")
+	scene.chemistry_lab.folder=game_dir.get_current_dir()
+	scene.detective.folder=game_dir.get_current_dir()
 	var args := OS.get_cmdline_user_args()
 	var small := "--small" in args
 	if small:
@@ -59,26 +62,33 @@ func _capture() -> void:
 	if "--lab" in args:
 		scene.show_module(scene.Catalog.LAB_INDEX)
 		suffix += "-lab"
+		if "--puzzle" in args:
+			var id=int(args[args.find("--puzzle")+1])
+			for i in range(id-id%8): scene.chemistry_lab.state.records[i]={stars=3,moves=1}
+			scene.chemistry_lab.open_puzzle(id)
+			suffix+="-"+str(id)
 		if "--solved" in args:
 			var lab = scene.chemistry_lab
-			lab.simulate_button.pressed.emit()
-			lab.increase_buttons[1].pressed.emit()
-			lab.increase_buttons[3].pressed.emit()
-			lab.verify_button.pressed.emit()
+			preload("res://tests/organic_play.gd").deliver(lab)
 			suffix += "-solved"
-	if "--detective" in args:
+	if "--connect" in args or "--detective" in args:
 		scene.show_module(scene.Catalog.DETECTIVE_INDEX)
-		suffix += "-detective"
+		suffix += "-connect"
 		var detective = scene.detective
+		if "--round" in args:
+			var level=int(args[args.find("--round")+1])-1
+			if level: detective.state.best[level-1]={points=2400,stars=3}
+			detective.open_level(level)
+			detective.run_data().index=int(args[args.find("--round")+2])-1
+			detective.render()
+			suffix += "-"+str(level+1)
 		if "--clues" in args:
-			detective.clue_button.pressed.emit()
-			detective.clue_button.pressed.emit()
+			if detective.state.active<0: detective.open_level(0)
+			var edge=detective.current().edges[0]
+			detective.attempt(edge[0],edge[1])
 			suffix += "-clues"
 		if "--solved" in args:
-			if detective.clues_opened == 0:
-				detective.clue_button.pressed.emit()
-			detective.choices[1].button_pressed = true
-			detective.verify_button.pressed.emit()
+			preload("res://tests/organic_play.gd").solve(detective)
 			suffix += "-solved"
 	if "--dossier" in args:
 		scene._open_investigation("--presentation" in args)

@@ -151,7 +151,7 @@ func lobby():
 	if area==0: button("Atlas molecular",shell._open_atlas,3)
 	if area==1: button("Tabel periodic",periodic.bind(false),1)
 	if area==2 and data.branch==1: button("Atelier liber",shell._open_workbench.bind(false),1)
-	if area==3 and data.branch==1: button("Laboratorul metanului",shell.show_module.bind(shell.Catalog.LAB_INDEX),0)
+	if area==3 and data.branch==1: button("Repară moleculele",shell.show_module.bind(shell.Catalog.LAB_INDEX),0)
 
 func spin():
 	page("Roata norocului",lobby)

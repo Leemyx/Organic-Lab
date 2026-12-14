@@ -1,295 +1,370 @@
-extends VBoxContainer
+extends "res://modules/organic_game.gd"
 
-signal back_requested
 signal reaction_completed
-signal answer_checked(correct: bool)
+const Chem=preload("res://modules/chemistry_lab/repair_rules.gd")
+const Board=preload("res://modules/chemistry_lab/repair_board.gd")
+const Graph=preload("res://modules/molecule_builder/molecule_graph.gd")
+const PALETTE=["96e8fe","b9f4c8","ffca97","ffafbe","c2b8ff"]
+var graph
+var board
+var target
+var keys=[]
+var level_buttons=[]
+var puzzle_buttons=[]
+var tools={}
+var meter:Label
+var instruction:Label
+var advance:Button
+var controls
+var undo_button
+var redo_button
+var rng=RandomNumberGenerator.new()
 
-const Combustion = preload("res://modules/chemistry_lab/methane_combustion.gd")
-const ReactionDiagram = preload("res://modules/chemistry_lab/reaction_diagram.gd")
-const LabTheme = preload("res://scripts/ui/lab_theme.gd")
-const MoleculeDiagram = preload("res://modules/atlas/atlas_diagram.gd")
-const MethaneQuiz = preload("res://modules/chemistry_lab/methane_quiz.gd")
+func _init():
+	name="MolecularRepair"
+	auto_translate_mode=Node.AUTO_TRANSLATE_MODE_DISABLED
 
-var coefficients := Combustion.INITIAL
-var font_sizes: Dictionary = {}
-var coefficient_labels: Array[Label] = []
-var decrease_buttons: Array[Button] = []
-var increase_buttons: Array[Button] = []
-var balance_meter := ProgressBar.new()
-var atom_labels: Array[Label] = []
-var verify_button: Button
-var reset_button: Button
-var feedback: Label
-var result: PanelContainer
-var diagram: ReactionDiagram
-var phase_label: Label
-var phase_button: Button
-var motion := true
-var showing_products := false
-var reaction_tween: Tween
-var intro: VBoxContainer
-var simulation: VBoxContainer
-var molecule: MoleculeDiagram
-var simulate_button: Button
-var back: Button
-var quiz_button: Button
-var quiz: MethaneQuiz
+func defaults()->Dictionary:
+	return {active=-1,chapter=-1,records={},games={},medal=false}
 
-func _ready() -> void:
-	add_theme_constant_override("separation", 12)
-	back = _button("Înapoi la meniu")
-	back.autowrap_mode = TextServer.AUTOWRAP_OFF
-	back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	back.pressed.connect(back_requested.emit)
-	add_child(back)
-	intro = VBoxContainer.new()
-	intro.add_theme_constant_override("separation", 12)
-	add_child(intro)
-	intro.add_child(_label("1/3 · Structura", 15, LabTheme.CYAN))
-	intro.add_child(_label("Molecula de metan", 28))
-	intro.add_child(_label("CH₄ are un atom de carbon și patru atomi de hidrogen. Fiecare linie reprezintă o legătură simplă C–H.", 16))
-	molecule = MoleculeDiagram.new()
-	intro.add_child(molecule)
-	molecule.show_molecule({"id": "methane"})
-	intro.add_child(_label("Ce se întâmplă cu acești atomi când metanul arde complet în oxigen? Urmărește carbonul și hidrogenul în ecuația reacției.", 16))
-	simulate_button = _button("Echilibrează reacția")
-	LabTheme.accent(simulate_button)
-	simulate_button.pressed.connect(func(): _show_step(simulation))
-	intro.add_child(simulate_button)
-	simulation = VBoxContainer.new()
-	simulation.add_theme_constant_override("separation", 12)
-	add_child(simulation)
-	simulation.add_child(_label("2/3 · Reacția", 15, LabTheme.CYAN))
-	var title := _label("Arderea completă a metanului", 28)
-	title.add_theme_constant_override("line_spacing", -4)
-	simulation.add_child(title)
-	simulation.add_child(_label("Echilibrează reacția schimbând coeficienții. Alege cei mai mici coeficienți întregi pozitivi.", 16, LabTheme.MUTED))
+func start(level:int):
+	rng.randomize()
+	super.start(level)
 
-	var workbench := _panel()
-	workbench.add_child(_label("Reactanți", 16, LabTheme.CYAN))
-	for index in range(0, 2):
-		_add_coefficient_row(workbench, index)
-	workbench.add_child(HSeparator.new())
-	workbench.add_child(_label("Produși", 16, LabTheme.CYAN))
-	for index in range(2, 4):
-		_add_coefficient_row(workbench, index)
-	workbench.add_child(HSeparator.new())
-	workbench.add_child(_label("Atomi în reactanți și produși", 14, LabTheme.MUTED))
-	balance_meter.max_value = Combustion.ELEMENTS.size()
-	balance_meter.show_percentage = false
-	balance_meter.custom_minimum_size.y = 8
-	workbench.add_child(balance_meter)
-	var atoms := HBoxContainer.new()
-	workbench.add_child(atoms)
-	for element in Combustion.ELEMENTS:
-		var count := _label(element, 16)
-		count.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		atoms.add_child(count)
-		atom_labels.append(count)
+func chapter():
+	return int(state.active/8.0)
 
-	var actions := HBoxContainer.new()
-	actions.add_theme_constant_override("separation", 8)
-	simulation.add_child(actions)
-	verify_button = _button("Verifică și simulează")
-	verify_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	LabTheme.accent(verify_button)
-	verify_button.pressed.connect(_verify)
-	actions.add_child(verify_button)
-	reset_button = _button("Resetează")
-	reset_button.autowrap_mode = TextServer.AUTOWRAP_OFF
-	reset_button.theme_type_variation = &"CompactButton"
-	reset_button.custom_minimum_size.x = 96
-	reset_button.pressed.connect(_reset)
-	actions.add_child(reset_button)
-	feedback = _label("", 16, LabTheme.VIOLET)
-	simulation.add_child(feedback)
+func game():
+	return state.games[state.active]
 
-	var observation := _panel()
-	result = observation.get_parent() as PanelContainer
-	observation.add_child(_label(Combustion.equation(Combustion.BALANCED), 21, LabTheme.CYAN))
-	phase_label = _label("", 16)
-	observation.add_child(phase_label)
-	diagram = ReactionDiagram.new()
-	observation.add_child(diagram)
-	phase_button = _button("")
-	phase_button.pressed.connect(_toggle_phase)
-	observation.add_child(phase_button)
-	observation.add_child(_label("Aceiași atomi formează dioxid de carbon și apă. Arderea completă eliberează energie sub formă de căldură.", 16))
-	observation.add_child(_label("Desenul arată legăturile înainte și după reacție, în 2D.", 14, LabTheme.MUTED))
-	quiz_button = _button("Începe testul")
-	LabTheme.accent(quiz_button)
-	observation.add_child(quiz_button)
-	quiz = MethaneQuiz.new()
-	add_child(quiz)
-	quiz_button.pressed.connect(func(): _show_step(quiz))
-	quiz.restart_lesson.connect(_restart_lesson)
-	simulation.hide()
-	quiz.hide()
-	_refresh()
+func completed(level):
+	var count=0
+	for i in 8:
+		if state.records.has(level*8+i): count+=1
+	return count
 
-func _show_step(page: Control) -> void:
-	for step in [intro, simulation, quiz]:
-		step.visible = step == page
-	_reveal(back)
+func unlocked(level):
+	return level==0 or completed(level-1)==8
 
-func _restart_lesson() -> void:
-	_reset()
-	quiz.restart()
-	_show_step(intro)
+func show_chapter(level):
+	if level>=0 and not unlocked(level): return
+	state.active=-1
+	state.chapter=level
+	refresh()
 
-func refresh_language() -> void:
-	quiz.refresh_language()
+func refresh():
+	message=""
+	render()
+	persist()
+	var parent=get_parent()
+	while parent and not parent is ScrollContainer: parent=parent.get_parent()
+	if parent: parent.scroll_vertical=0
 
-func _add_coefficient_row(parent: VBoxContainer, index: int) -> void:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
-	parent.add_child(row)
-	var species: Dictionary = Combustion.SPECIES[index]
-	var identity := VBoxContainer.new()
-	identity.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	identity.alignment = BoxContainer.ALIGNMENT_CENTER
-	identity.add_theme_constant_override("separation", 0)
-	row.add_child(identity)
-	identity.add_child(_label(species.formula, 19))
-	identity.add_child(_label(species.name, 13, LabTheme.MUTED))
-	decrease_buttons.append(_step_button(row, "−", species.formula, index, -1))
-	var value := _label("", 20)
-	value.custom_minimum_size.x = 32
-	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	value.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	row.add_child(value)
-	coefficient_labels.append(value)
-	increase_buttons.append(_step_button(row, "+", species.formula, index, 1))
+func open_puzzle(id):
+	var level=int(id/8.0)
+	if id<0 or id>80 or not unlocked(level): return
+	state.active=id
+	state.chapter=level
+	if not state.games.has(id):
+		var g
+		if id==80:
+			g=Chem.template("CCCCCCC")
+		else:
+			g=Chem.start_graph(level,id%8,grade,rng)
+		Board.layout(g)
+		state.games[id]={initial=g.snapshot(),current=g.snapshot(),moves=0,hints=0,errors=0,solved=false}
+	refresh()
 
-func _step_button(row: HBoxContainer, value: String, formula: String, index: int, change: int) -> Button:
-	var step := _button(value, 19)
-	step.theme_type_variation = &"CompactButton"
-	step.custom_minimum_size.x = 46
-	step.accessibility_name = "%s %s" % [value, formula]
-	step.pressed.connect(_adjust.bind(index, change))
-	row.add_child(step)
-	return step
+func render():
+	begin("Repară moleculele")
+	level_buttons=[]
+	puzzle_buttons=[]
+	tools={}
+	board=null
+	if state.active>=0: editor()
+	elif state.chapter>=0: puzzle_list()
+	else: level_map()
 
-func _panel() -> VBoxContainer:
-	var panel := PanelContainer.new()
-	panel.theme_type_variation = &"MissionPanel"
-	simulation.add_child(panel)
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 8)
-	panel.add_child(column)
-	return column
+func level_map():
+	var stars=0
+	for record in state.records.values(): stars+=record.stars
+	label("%d%%   ·   %d/80 reparații   ·   %d ★"%[int(state.records.size()*100/80.0),state.records.size(),stars],17)
+	if state.records.size()==80:
+		label("★ Maestrul molecular · titlu câștigat!",19)
+		action("Bonus · Heptanul misterios"+(" ✓" if state.medal else ""),open_puzzle.bind(80),self,true)
+	for i in 10:
+		var line=row()
+		accent=Color(PALETTE[i%5])
+		var node=Control.new()
+		node.custom_minimum_size=Vector2(48,52)
+		line.add_child(node)
+		node.draw.connect(draw_node.bind(node,i))
+		var b=action(Chem.LEVELS[i]+"   ·   %d/8"%completed(i),show_chapter.bind(i),line,unlocked(i))
+		b.disabled=not unlocked(i)
+		level_buttons.append(b)
+	label("Repară cele opt molecule pentru a deschide nivelul următor.",15)
 
-func _label(value: String, font_size: int, color: Color = LabTheme.INK) -> Label:
-	var label := Label.new()
-	label.text = value
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.add_theme_font_size_override("font_size", font_size)
-	LabTheme.label_color(label, color)
-	font_sizes[label] = font_size
-	return label
+func draw_node(node,i):
+	var p=node.size*.5
+	node.draw_line(Vector2(p.x,-4),Vector2(p.x,node.size.y+4),Color("6587a5"),3,true)
+	var tone=Color(PALETTE[i%5]) if unlocked(i) else Color("94a7bf")
+	node.draw_circle(p,21,Color("11304b"))
+	node.draw_circle(p,17,tone)
+	node.draw_arc(p,21,-PI*.5,TAU*completed(i)/8.0-PI*.5,36,Color("61efba"),3,true)
+	node.draw_string(node.get_theme_default_font(),Vector2(0,p.y+6),str(i+1),HORIZONTAL_ALIGNMENT_CENTER,node.size.x,16,Color("142c46"))
 
-func _button(value: String, font_size: int = 16) -> Button:
-	var button := Button.new()
-	button.text = value
-	button.custom_minimum_size.y = 48
-	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	button.add_theme_font_size_override("font_size", font_size)
-	font_sizes[button] = font_size
-	return button
+func moves_text(count):
+	return "1 mutare" if count==1 else "%d mutări"%count
 
-func apply_text_size(enabled: bool) -> void:
-	molecule.large_text = enabled
-	molecule.queue_redraw()
-	quiz.apply_text_size(enabled)
-	for control: Control in font_sizes:
-		control.add_theme_font_size_override("font_size", int(font_sizes[control]) + (3 if enabled else 0))
+func puzzle_list():
+	var level=state.chapter
+	action("‹ Harta nivelurilor",show_chapter.bind(-1))
+	label("%d · %s"%[level+1,Chem.LEVELS[level]],19)
+	label(Chem.OBJECTIVES[level])
+	for i in 8:
+		var id=level*8+i
+		var text=Chem.NAMES[Chem.codes(level,grade)[i]]
+		if level==6 and i>=6: text="Izomer ramificat · "+["C₅H₁₂","C₆H₁₄"][i-6]
+		if id in state.records:
+			var record=state.records[id]
+			text+=" · "+"★".repeat(record.stars)+" · "+moves_text(record.moves)
+		elif id in state.games: text+=" · continuă"
+		puzzle_buttons.append(action(str(i+1)+"   "+text,open_puzzle.bind(id),self,id not in state.records))
 
-func apply_palette(palette: Dictionary) -> void:
-	molecule.apply_palette(palette)
-	diagram.apply_palette(palette)
+func editor():
+	var level=chapter()
+	var id=state.active
+	var index=id%8
+	var g=game()
+	var explicit_h=level<4
+	var codes=Chem.targets(level,index,grade) if id<80 else Chem.BONUS
+	keys=[]
+	for code in codes: keys.append(Chem.signature(Chem.template(code,explicit_h)))
+	target=Chem.template(codes[0],explicit_h)
+	graph=Graph.new()
+	graph._restore(g.current.duplicate(true),"")
+	var bar=back_button.get_parent()
+	bar.get_child(1).hide()
+	action("Hartă",show_chapter.bind(-1),bar)
+	if id<80: action("%d · %d/8"%[level+1,index+1],show_chapter.bind(level),bar)
+	add_theme_constant_override("separation",5)
+	var title=Chem.NAMES[codes[0]] if codes.size()==1 else "Izomer ramificat"
+	label(title+" · "+Chem.formula(target,explicit_h),19)
+	instruction=label("",15)
+	board=Board.new()
+	board.set_meta("puzzle",id)
+	board.graph=graph
+	board.explicit_h=explicit_h
+	board.motion=motion
+	board.edited.connect(edited)
+	board.info.connect(note)
+	add_child(board)
+	var toolbar=row()
+	var elements=[]
+	for e in ["C","H","O","N"]:
+		if e in target.composition() and (not explicit_h or e=="H" or level>0): elements.append(e)
+	for value in [""]+elements+["×"]:
+		var b=action("Leagă" if value=="" else value,choose.bind(value),toolbar)
+		if value=="": b.size_flags_stretch_ratio=1.55
+		if value in Graph.VALENCE: b.set_drag_forwarding(drag.bind(value,b),Callable(),Callable())
+		tools[value]=b
+	controls=row()
+	undo_button=action("↶",undo,controls)
+	undo_button.tooltip_text="Anulează"
+	redo_button=action("↷",redo,controls)
+	redo_button.tooltip_text="Refă"
+	action("Reia",reset,controls)
+	action("Așază",arrange,controls)
+	action("Indiciu",hint,controls)
+	for b in controls.get_children():
+		b.size_flags_stretch_ratio=.62 if b in [undo_button,redo_button] else 1.22
+		b.add_theme_font_size_override("font_size",14 if large else 13)
+	meter=label("",15)
+	move_child(status,get_child_count()-1)
+	advance=action("Puzzle următor",next_puzzle,self,true)
+	advance.hide()
+	choose("H" if level==0 else "×" if level==1 else "")
+	if level==0: note("Atinge + sau trage H spre atom.")
+	elif level==1: note("Cu ×, atinge atomul în plus.")
+	elif level<4: note("Atinge o linie pentru a schimba ordinul. Punctele indică valența.")
+	else: note("H se completează automat. × șterge un atom sau o legătură.")
+	update_meter()
 
-func set_motion(enabled: bool) -> void:
-	motion = enabled
-	if not enabled and reaction_tween and reaction_tween.is_running():
-		_set_phase(true)
+func choose(value):
+	if board.frozen: return
+	board.cursor=Vector2.INF
+	board.tool=value
+	board.selected=-1
+	board.queue_redraw()
+	for key in tools:
+		var active=key==value
+		var c=Board.Canvas.ELEMENT_COLORS.get(key,Color("ffbfba") if key=="×" else accent)
+		for mode in ["normal","hover","focus","pressed"]:
+			var style=tools[key].get_theme_stylebox(mode)
+			style.bg_color=c if active else Color("254562")
+			tools[key].add_theme_color_override("font_"+("" if mode=="normal" else mode+"_")+"color",Color("132942") if active else Color.WHITE)
+	if value=="×": note("Atinge atomul sau legătura de eliminat.")
+	elif value=="": note("Atinge o linie sau doi atomi. Trage un atom pentru a-l muta.")
+	else: note("Atinge + sau un atom pentru a adăuga "+value+".")
 
-func _adjust(index: int, change: int) -> void:
-	coefficients[index] = clampi(coefficients[index] + change, 1, Combustion.MAX_COEFFICIENT)
-	_refresh()
+func drag(_pos,value,b):
+	choose(value)
+	var preview=Label.new()
+	preview.text=value
+	preview.add_theme_font_size_override("font_size",26)
+	b.set_drag_preview(preview)
+	return value
 
-func _reset() -> void:
-	coefficients = Combustion.INITIAL
-	_refresh()
+func note(text,error=false):
+	status.visible=true
+	status.text=text
+	status.modulate=Color("ffaea0" if error else "9af1cc")
+	if error:
+		game().errors+=1
+		answer_checked.emit(false)
+		persist()
 
-func _refresh() -> void:
-	for index in coefficient_labels.size():
-		coefficient_labels[index].text = str(coefficients[index])
-		decrease_buttons[index].disabled = coefficients[index] <= 1
-		increase_buttons[index].disabled = coefficients[index] >= Combustion.MAX_COEFFICIENT
-	var before := Combustion.atom_counts(coefficients, false)
-	var after := Combustion.atom_counts(coefficients, true)
-	balance_meter.value = 0
-	for index in atom_labels.size():
-		var equal := before[index] == after[index]
-		balance_meter.value += int(equal)
-		atom_labels[index].text = "%s  %d %s %d" % [Combustion.ELEMENTS[index], before[index], "=" if equal else "≠", after[index]]
-		LabTheme.label_color(atom_labels[index], LabTheme.CYAN if equal else LabTheme.VIOLET)
-	feedback.hide()
-	result.hide()
-	_set_phase(false)
+func update_meter():
+	var g=game()
+	undo_button.disabled=graph.history.is_empty()
+	redo_button.disabled=graph.redo_history.is_empty()
+	meter.text="Acum · %s   |   %s"%[Chem.formula(graph,board.explicit_h),moves_text(g.moves)]
+	instruction.text=Chem.OBJECTIVES[chapter()] if chapter()<10 else "Creează o singură ramificație, cu un carbon legat de trei alți atomi C."
+	if chapter()>=4 and grade<=10: instruction.text+=" H automat."
 
-func _verify() -> void:
-	if Combustion.atom_counts(coefficients, false) != Combustion.atom_counts(coefficients, true):
-		feedback.text = "Ajustează coeficienții pentru elementele marcate cu ≠."
-	elif coefficients != Combustion.BALANCED:
-		feedback.text = "Atomii sunt echilibrați. Redu coeficienții la cel mai mic raport întreg."
-	else:
-		feedback.hide()
-		result.show()
-		_play_reaction()
-		reaction_completed.emit()
-		answer_checked.emit(true)
-		_reveal(result)
-		return
-	feedback.show()
-	answer_checked.emit(false)
-	_reveal(feedback)
+func distance_to_goal(m):
+	var result=0
+	for e in Graph.VALENCE:
+		result+=abs(m.composition().get(e,0)-target.composition().get(e,0))
+	for id in m.atoms:
+		var free=Chem.free_slots(m,id)
+		if board.explicit_h or free<0: result+=abs(free)
+	for order in [1,2,3]:
+		result+=abs(m.bonds.filter(func(b): return b.order==order).size()-target.bonds.filter(func(b): return b.order==order).size())
+	return result
 
-func _play_reaction() -> void:
-	if not motion:
-		_set_phase(true)
-		return
-	_set_phase(false)
-	showing_products = true
-	phase_label.text = "Rearanjarea atomilor"
-	phase_button.text = "Vezi reactanții"
-	reaction_tween = create_tween()
-	reaction_tween.tween_property(diagram, "progress", 1.0, 1.1)
-	reaction_tween.finished.connect(_set_phase.bind(true))
+func edited(id,structural):
+	var g=game()
+	var previous=Graph.new()
+	previous._restore(g.current.duplicate(true),"")
+	g.current=graph.snapshot()
+	if structural: g.moves+=1
+	board.selected=-1
+	board.queue_redraw()
+	update_meter()
+	if Chem.signature(graph) in keys:
+		finish(id)
+	elif structural:
+		var worse=distance_to_goal(graph)>distance_to_goal(previous)
+		var temporary=chapter() in [5,6,10] and graph.composition()==target.composition() and graph.bonds.size()<graph.atoms.size()-1
+		if temporary: worse=false
+		if Chem.signature(graph)!="" and distance_to_goal(graph)==0: worse=true
+		if chapter() in [5,6,10] and game().moves>0 and graph.composition()==target.composition() and not temporary:
+			worse=true
+		board.flash(id,not worse)
+		if worse: note(advice(),true)
+		else:
+			note(advice())
+			answer_checked.emit(true)
+	else: note("Poziția s-a schimbat. Verifică legăturile.")
+	persist()
 
-func _toggle_phase() -> void:
-	if showing_products:
-		_set_phase(false)
-	else:
-		_play_reaction()
+func advice():
+	for id in graph.atoms:
+		if Chem.free_slots(graph,id)<0:
+			var e=graph.atoms[id].element
+			return e+" depășește valența "+str(Graph.VALENCE[e])+". Redu ordinul sau șterge o legătură."
+	for e in Graph.VALENCE:
+		var diff=target.composition().get(e,0)-graph.composition().get(e,0)
+		if diff>0: return "Mai ai nevoie de %d × %s."%[diff,e]
+		if diff<0: return "Ai %d × %s în plus."%[-diff,e]
+	if graph.bonds.size()<graph.atoms.size()-1: return "Unește fragmentele. Atinge doi atomi cu valență liberă."
+	for order in [3,2,1]:
+		var count=target.bonds.filter(func(b): return b.order==order).size()
+		if count>graph.bonds.filter(func(b): return b.order==order).size():
+			return "Caută locul unei legături "+["","simple","duble","triple"][order]+"."
+	return "Verifică poziția ramificațiilor și a grupelor."
 
-func _set_phase(products: bool) -> void:
-	if reaction_tween and reaction_tween.is_running():
-		reaction_tween.kill()
-	showing_products = products
-	diagram.progress = 1.0 if products else 0.0
-	phase_label.text = "Produși" if products else "Reactanți"
-	phase_button.text = "Vezi reactanții" if products else "Vezi produșii"
+func hint():
+	var g=game()
+	g.hints+=1
+	var text=advice()
+	if g.hints>=2:
+		if chapter()>=4:
+			var branches=0
+			for id in target.atoms:
+				if Chem.neighbors(target,id).size()>2: branches+=1
+			text="Modelul are %d puncte de ramificare. "%branches+text if keys.size()==1 else "Mută un carbon de la capăt spre interiorul catenei."
+		else: text+=" C are valența 4, O are 2, N are 3, H are 1."
+	if g.hints>=3:
+		var example=Chem.codes(chapter(),grade)[state.active%8] if state.active<80 else Chem.BONUS[0]
+		text="Un model · "+Chem.condensed(example)+". Parantezele arată ramuri." if chapter()>=4 else "Model · "+str(target.bonds.size())+" legături între atomi. "+advice()
+	note(text)
+	persist()
 
-func _reveal(control: Control) -> void:
-	await get_tree().process_frame
-	if not control.is_visible_in_tree():
-		return
-	var ancestor := get_parent()
-	while ancestor and not ancestor is ScrollContainer:
-		ancestor = ancestor.get_parent()
-	if ancestor:
-		ancestor.ensure_control_visible(control)
+func reset():
+	graph.restart_from(game().initial)
+	edited(-1,false)
+	note("Ai revenit la structura inițială.")
 
+func arrange():
+	graph._remember()
+	Board.layout(graph)
+	edited(-1,false)
+
+func undo():
+	if graph.history.is_empty(): return
+	graph.undo()
+	edited(-1,false)
+	note("Ultima acțiune a fost anulată.")
+
+func redo():
+	if graph.redo_history.is_empty(): return
+	graph.redo()
+	edited(-1,false)
+	note("Acțiunea a fost refăcută.")
+
+func finish(id):
+	var g=game()
+	g.solved=true
+	board.frozen=true
+	board.flash(id,true)
+	controls.hide()
+	tools[""].get_parent().hide()
+	var stars=3 if g.errors+g.hints<=1 else 2 if g.errors+g.hints<=5 else 1
+	var key=state.active
+	var result="Moleculă reparată! "+"★".repeat(stars)
+	if key==80:
+		state.medal=true
+		result="★ Expert în izomerie!"
+	elif key<80:
+		var best=state.records.get(key,{moves=g.moves,stars=0})
+		state.records[key]={moves=mini(g.moves,best.moves),stars=maxi(stars,best.stars)}
+		if completed(chapter())==8: result="Nivel încheiat! "+"★".repeat(stars)
+		if state.records.size()==80: result="★ Maestrul molecular! Ai deblocat bonusul."
+	note(result)
+	instruction.text="Structura și valențele sunt corecte."
+	advance.text="Înapoi la hartă" if key==80 or completed(chapter())==8 else "Puzzle următor"
+	advance.show()
+	if motion:
+		board.pivot_offset=board.size*.5
+		var celebration=board.create_tween()
+		celebration.tween_property(board,"scale",Vector2(.96,.96),.1)
+		celebration.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(board,"scale",Vector2.ONE,.35)
+		advance.modulate.a=0
+		advance.create_tween().tween_property(advance,"modulate:a",1.0,.35)
+	state.games.erase(key)
+	state.active=-1
+	state.chapter=-1
+	answer_checked.emit(true)
+	reaction_completed.emit()
+
+func next_puzzle():
+	var key=board.get_meta("puzzle")
+	if key<80 and completed(int(key/8.0))<8:
+		for offset in range(1,9):
+			var next=key-key%8+(key+offset)%8
+			if next not in state.records:
+				open_puzzle(next)
+				return
+	show_chapter(-1)

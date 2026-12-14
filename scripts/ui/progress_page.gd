@@ -8,7 +8,7 @@ const Words = preload("res://scripts/data/words.gd")
 const ACHIEVEMENTS := [
 	["Prima stea", "Câștigă prima stea într-o activitate."],
 	["Constructor organic", "Rezolvă cele șase misiuni de bază."],
-	["Investigator", "Rezolvă simularea și cazul de detectiv."],
+	["Conexiuni", "Repară o moleculă și termină un nivel de conexiuni."],
 	["Rundă perfectă", "Obține 60 de puncte într-o rundă contra timp."],
 ]
 
@@ -79,8 +79,8 @@ func refresh(progress: Progress) -> void:
 	level_progress.value = progress.xp() % Progress.XP_PER_LEVEL
 	next_level.text = "Nivel maxim" if at_maximum else Words.say("%d XP până la nivelul următor") % (Progress.XP_PER_LEVEL - int(level_progress.value))
 	mission_stars.text = Words.say("Misiuni · %d/%d ★") % [missions_done, mission_count]
-	laboratory_stars.text = Words.say("Laborator interactiv · %d/1 ★") % lab
-	detective_stars.text = Words.say("Detectiv în chimie · %d/1 ★") % detective
+	laboratory_stars.text = Words.say("Repară moleculele · %d/1 ★") % lab
+	detective_stars.text = Words.say("Conexiuni chimice · %d/1 ★") % detective
 	dossier_stars.text = Words.say("Dosarul C₄H₈ · %d/1 ★") % progress.stars_for(Progress.DOSSIER)
 	timed_stars.text = Words.say("Provocări contra timp · %d/3 ★") % timed
 	var core_missions_done := 0

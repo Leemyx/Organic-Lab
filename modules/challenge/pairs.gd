@@ -8,17 +8,38 @@ const ROUNDS := {
 	10: [
 		["Atomii", "Carbon", "6 protoni", "Hidrogen", "1 proton", "Oxigen", "8 protoni", "Azot", "7 protoni"],
 		["Numără atomii", "CH₄", "5 atomi", "C₂H₆", "8 atomi", "C₃H₈", "11 atomi", "C₄H₁₀", "14 atomi"],
-		["Mase molare", "CH₄", "16 g/mol", "C₂H₄", "28 g/mol", "C₂H₂", "26 g/mol", "C₂H₆", "30 g/mol"]
+		["Mase molare", "CH₄", "16 g/mol", "C₂H₄", "28 g/mol", "C₂H₂", "26 g/mol", "C₂H₆", "30 g/mol"],
+		["Simboluri", "Carbon", "C", "Azot", "N", "Hidrogen", "H", "Oxigen", "O"],
+		["Valențe uzuale", "Hidrogen", "I", "Oxigen", "II", "Azot în NH₃", "III", "Carbon", "IV"],
+		["Înveliș electronic", "H", "1 electron", "He", "2 electroni", "C", "6 electroni", "O", "8 electroni"],
+		["Geometrie", "CH₄", "Tetraedrică", "NH₃", "Piramidală", "H₂O", "Unghiulară", "CO₂", "Liniară"],
+		["Legături între atomi", "H–H", "Simplă", "O=O", "Dublă", "N≡N", "Triplă", "NaCl solid", "Rețea ionică"],
+		["Masa a doi moli", "H₂", "4 g", "CH₄", "32 g", "C₂H₂", "52 g", "CO₂", "88 g"],
+		["Procent masic de carbon", "CH₄", "75%", "C₂H₆", "80%", "C₂H₄", "≈ 85,7%", "C₂H₂", "≈ 92,3%"]
 	],
 	11: [
 		["Hidrocarburi", "Etenă", "C₂H₄", "Etină", "C₂H₂", "Propan", "C₃H₈", "Benzen", "C₆H₆"],
 		["Grupe funcționale", "Amină primară", "–NH₂", "Aldehidă", "–CHO", "Acid carboxilic", "–COOH", "Alcool", "–OH"],
-		["Reacții", "Etenă + H₂", "Etan", "Ardere completă a CH₄", "CO₂ și H₂O", "Polimerizarea etenei", "Polietilenă", "Etină + H₂ (o adiție)", "Etenă"]
+		["Reacții", "Etenă + H₂", "Etan", "Ardere completă a CH₄", "CO₂ și H₂O", "Polimerizarea etenei", "Polietilenă", "Etină + H₂ (o adiție)", "Etenă"],
+		["Catene", "Butan", "4 C în linie", "2-metilpropan", "4 C, ramificat", "Ciclopropan", "Inel cu 3 C", "Ciclohexan", "Inel cu 6 C"],
+		["Electroni π", "Etan", "0 electroni π", "Propenă", "2 electroni π", "Etină", "4 electroni π", "Benzen", "6 electroni π"],
+		["Izomeri de funcțiune", "Etanol", "Dimetil eter", "Propanal", "Propanonă", "Acid etanoic", "Metanoat de metil", "Propan-1-ol", "Metoxietan"],
+		["Identifică formula", "Etanal", "C₂H₄O", "Etan", "C₂H₆", "Etanol", "C₂H₆O", "Acid etanoic", "C₂H₄O₂"],
+		["Catene deschise", "Alcan", "CₙH₂ₙ₊₂", "O singură dublă, fără triple", "CₙH₂ₙ", "O singură triplă, fără duble", "CₙH₂ₙ₋₂", "Două triple, fără duble", "CₙH₂ₙ₋₆"],
+		["Polimeri", "Etenă", "Polietilenă", "Propenă", "Polipropilenă", "Stiren", "Polistiren", "Cloroetenă", "PVC"],
+		["Transformări", "Alchenă → alcan", "Hidrogenare", "Alchenă → alcool", "Hidratare", "Alcool → alchenă", "Deshidratare", "Aldehidă → acid", "Oxidare"]
 	],
 	12: [
 		["În natură", "Bumbac", "Celuloză", "Tendoane", "Colagen", "Zahărul din lapte", "Lactoză", "Rezerva din cartof", "Amidon"],
 		["Unități de bază", "Proteine", "Aminoacizi", "Amidon", "Glucoză", "Polietilenă", "Etenă", "Polistiren", "Stiren"],
-		["Hidroliză completă", "Zaharoză", "Glucoză și fructoză", "Lactoză", "Glucoză și galactoză", "Maltoză", "Două glucoze", "Dipeptidă", "Doi aminoacizi"]
+		["Hidroliză completă", "Zaharoză", "Glucoză și fructoză", "Lactoză", "Glucoză și galactoză", "Maltoză", "Două glucoze", "Dipeptidă", "Doi aminoacizi"],
+		["Proteine", "Păr", "Keratină", "Transport de O₂ în sânge", "Hemoglobină", "Coagulare", "Fibrină", "Țesut conjunctiv", "Colagen"],
+		["Glucide", "Glucoză", "Aldohexoză", "Fructoză", "Cetohexoză", "Zaharoză", "Dizaharidă", "Celuloză", "Polizaharidă"],
+		["Aminoacizi · radicali", "Glicină", "–H", "Alanină", "–CH₃", "Serină", "–CH₂OH", "Cisteină", "–CH₂SH"],
+		["Legături caracteristice", "Dipeptidă", "Peptidică", "Trigliceridă", "Esterică", "Maltoză", "Glicozidică", "Cistină", "Punte –S–S–"],
+		["Acizi grași · notație C:D", "Palmitic", "16:0", "Stearic", "18:0", "Oleic", "18:1", "Linoleic", "18:2"],
+		["În celulă", "ADN", "Dezoxiriboză", "ARN", "Riboză", "ATP", "Trei grupe fosfat", "Glicogen", "Rezervă de glucoză"],
+		["Numără legăturile", "Tripeptidă", "2 peptidice", "Pentapeptidă", "4 peptidice", "Trigliceridă", "3 esterice", "Lactoză", "1 glicozidică"]
 	]
 }
 const COLORS := ["a9f2df","ded5ff","ffdcad","ffbfcf"]
@@ -66,7 +87,7 @@ func _deal() -> void:
 	second = -1
 	found = 0
 	next.hide()
-	heading.text = "%d / 3   ·   %s" % [level+1, ROUNDS[grade][level][0]]
+	heading.text = "%d / %d   ·   %s" % [level+1, ROUNDS[grade].size(), ROUNDS[grade][level][0]]
 	message.text = "Găsește cele patru perechi."
 	var left := [0,1,2,3]
 	var right := left.duplicate()
@@ -123,13 +144,13 @@ func flip(i: int) -> void:
 	found += 1
 	message.text = "Ai găsit %d din 4 perechi!" % found
 	if found == 4:
-		message.text = ("Ai completat toate cele 12 perechi!" if level==2 else "Rundă completă!") + " Încercări în total: %d" % turns
-		next.text = "Joacă din nou" if level==2 else "Runda următoare"
+		message.text = ("Ai completat toate cele %d de perechi!" % (4*ROUNDS[grade].size()) if level+1==ROUNDS[grade].size() else "Rundă completă!") + " Încercări în total: %d" % turns
+		next.text = "Joacă din nou" if level+1==ROUNDS[grade].size() else "Runda următoare"
 		next.show()
 		_reveal(next)
 
 func _advance() -> void:
-	if level == 2: start(grade)
+	if level+1 == ROUNDS[grade].size(): start(grade)
 	else:
 		level += 1
 		_deal()

@@ -10,7 +10,7 @@ La fiecare push pe `main`, [Publish Organic Lab](https://github.com/Leemyx/Organ
 
 La pornire, alegeți o clasă. Apăsați **Începe**. Clasele VII–IX deschid harta de chimie anorganică. X–XII deschid meniul separat de chimie organică. Folosiți butonul Înapoi pentru a reveni la alegerea clasei.
 
-În meniul de organică, **Perechi ascunse** are trei runde pentru fiecare clasă. Întoarceți câte o carte din fiecare coloană și potriviți cele patru perechi. **Fabrica de molecule** deschide misiunile de construcție, iar **Proba misterioasă** folosește indicii pentru identificarea unei substanțe. **Laboratorul metanului** deschide simularea arderii complete. Aceste ultime trei activități sunt comune liceului. **Teste** deschide direct cele șase teste ale clasei.
+În meniul de organică, **Perechi ascunse** are zece runde (40 de perechi) pentru fiecare clasă de liceu. Întoarceți câte o carte din fiecare coloană și potriviți cele patru perechi. **Fabrica de molecule** deschide misiunile de construcție, iar **Conexiuni chimice** te invită să unești cărți în două coloane. În **Repară moleculele**, corectezi structuri moleculare. Aceste ultime trei activități sunt comune liceului. **Teste** deschide direct cele șase teste ale clasei.
 
 Fiecare clasă are șase teste de câte zece exerciții. Alegeți tema din lista de deasupra întrebării. Aplicația salvează local recordul fiecărui test. O parte dintre exerciții sunt variante de calcul generate după același model.
 
@@ -35,7 +35,7 @@ Datele din [PubChem Periodic Table](https://pubchem.ncbi.nlm.nih.gov/rest/pug/pe
 
 ## Starea actuală
 
-Organic Lab include un atlas molecular, un atelier cu zece misiuni ghidate, două simulări, două cazuri de detectiv și provocări cu cronometru. Atelierul permite construcții cu C, H, O, N și Cl. Stelele, planșele, etapa dosarului și observațiile din caiet se salvează local.
+Organic Lab include un atlas molecular, un atelier cu zece misiuni ghidate, 80 de puzzle-uri de reparat, o simulare de hidrogenare, 50 de runde de conexiuni, dosarul C₄H₈ și provocări cu cronometru. Atelierul permite construcții cu C, H, O, N și Cl. Stelele, planșele, etapa dosarului și observațiile din caiet se salvează local.
 
 ## Pornire
 
@@ -43,7 +43,7 @@ Organic Lab include un atlas molecular, un atelier cu zece misiuni ghidate, dou�
 - Importați `project.godot` în Godot și apăsați **F6** pentru scena principală sau **F5** pentru proiect.
 - Copia portabilă descărcată pentru această sesiune se află în `.tools/godot/`. Nu face parte din sursele distribuite.
 - Din PowerShell, din dosarul proiectului: `& .\.tools\godot\Godot_v4.5-stable_win64.exe --path .`
-- Apăsați **Deschide lecția** pentru laboratorul despre metan. În **Molecule** găsiți atlasul, misiunile și atelierul liber. În **Investigații și teste** găsiți dosarul C₄H₈, modul de prezentare, proba necunoscută și provocările contra timp.
+- Alegeți o clasă de liceu și deschideți jocurile de organică. În **Molecule** găsiți atlasul, misiunile și atelierul liber. În **Investigații și teste** găsiți dosarul C₄H₈, modul de prezentare, Conexiuni chimice și provocările contra timp.
 
 ## Structură
 
@@ -51,8 +51,8 @@ Organic Lab include un atlas molecular, un atelier cu zece misiuni ghidate, dou�
 - `scripts/ui/`: meniu și temă comună.
 - `scripts/data/module_catalog.gd`: metadatele modulelor.
 - `modules/molecule_builder/`: editor, canvas, model de graf și verificator structural.
-- `modules/chemistry_lab/`: echilibrarea reacției, modelul chimic și desenul interactiv.
-- `modules/detective/`: indiciile, verificarea răspunsului și interfața cazului.
+- `modules/chemistry_lab/`: editorul de reparații, șabloanele de molecule și simularea de hidrogenare.
+- `modules/connect/`: biblioteca, generarea rundelor și desenarea conexiunilor. Intrarea `modules/detective/detective.gd` gestionează harta, jocul și salvările. Dosarul C₄H₈ rămâne separat.
 - `modules/challenge/`: întrebări, cronometru, punctaj și feedbackul rundei.
 - `assets/`: resurse originale; pictograma SVG este creată pentru proiect.
 - `tests/`: verificări de pornire, navigare și încadrare; captură vizuală.
@@ -87,17 +87,25 @@ Deschide **Atlas molecular** din meniu, alege un compus și compară formula cu 
 
 Atelierul acceptă până la 120 de atomi și 50 de acțiuni de anulare pentru fiecare planșă. Verificarea folosește valențele tipice ale unui model neutru simplificat. Misiunile compară conectivitatea atomilor de carbon și ordinul legăturilor. Verificatorul clasifică alcani, alchene, alchine și cicloalcani monociclici în domeniul descris în documentația chimică. Istoricul de anulare aparține sesiunii curente.
 
-## Laborator interactiv
+## Repară moleculele
 
-1. Observă molecula CH₄ și cele patru legături C–H.
-2. Apasă **Echilibrează reacția**. Reglează coeficienții, compară bilanțul pentru C, H și O și apasă **Verifică și simulează**. După echilibrare poți urmări atomii în produși.
-3. Apasă **Începe testul** și răspunde la nouă întrebări grilă, fără cronometru. Primești un punct din oficiu și câte un punct pentru fiecare răspuns corect. La final vezi nota din 10, răspunsurile greșite și explicațiile lor. Poți relua testul sau lecția.
+Alege un puzzle de pe hartă. În prima reparație, atinge semnul **+** pentru a completa metanul. Poți și să tragi un atom din bară. Cu **Leagă**, atinge doi atomi pentru a-i uni sau o legătură pentru a-i schimba ordinul. Trage un atom pentru a-l repoziționa. Cu **×**, șterge un atom sau o legătură. Săgețile anulează și refac modificările. **Reia** restaurează enunțul, iar **Așază** redistribuie atomii.
+
+În primele patru niveluri, atomii de hidrogen apar separat. Apoi editorul completează automat hidrogenii după valența fiecărui atom. Formula se actualizează după fiecare modificare. Editorul verifică graful molecular, independent de poziția atomilor. Modelul școlar folosește structuri aciclice neutre, fără stereochimie. Validarea nu prezice stabilitatea reală.
+
+Cele zece niveluri au câte opt puzzle-uri. La final se deschide un bonus despre izomerii heptanului. Stelele țin cont de indicii și greșeli. Recordul de mutări se păstrează separat. Progresul pe clasă și structurile în lucru se salvează local în `user://molecular_repair_<clasă>.cfg`. Istoricul de anulare rămâne disponibil cât timp puzzle-ul este deschis.
 
 Simularea **Hidrogenarea alchenelor** se deschide din **Dosarul C₄H₈**, la dovada despre reacția cu hidrogenul. Alege legătura dublă și prezice produsul pentru structura investigată.
 
-## Detectiv în chimie
+## Conexiuni chimice
 
-În „Proba necunoscută”, deschide un indiciu despre lanțul de carbon și compară cele două structuri. Alege substanța și apasă **Verifică răspunsul**. Poți deschide al doilea indiciu înainte de rezolvare sau alege **Reîncepe** pentru a relua cazul.
+Trage o linie între două cărți sau atinge-le pe rând, în orice ordine. Legăturile verzi rămân pe tablă. Roșul semnalează o nepotrivire. Poți reîncerca imediat. La izomeri, unește fiecare formulă cu toate variantele corecte. În rundele cu un răspuns în plus, lasă acea carte liberă.
+
+Fiecare clasă de liceu are 10 niveluri cu câte 5 runde. Exersezi formule, structuri, familii, legături, formule generale, izomeri, grupe funcționale, aplicații și reacții. Ultimul nivel combină temele. Finalizarea hărții acordă titlul **Maestrul conexiunilor** și deschide lanțurile bonus.
+
+Fiecare legătură corectă aduce 100 de puncte. O greșeală scade 10 puncte, iar un indiciu nou scade 15. Păstrezi cel puțin jumătate din puncte. Primești trei stele pentru cel mult o greșeală sau un indiciu în total, două pentru 2–5 și una pentru mai multe. Rejucarea păstrează recordul. Nu există limită de timp.
+
+Progresul se salvează automat pe clasă în `user://chemical_connect_<clasă>.cfg`, inclusiv ordinea cărților și legăturile. În browser depinde de păstrarea datelor site-ului. Activitatea păstrează locul vechi în istoricul XP. Jocul este în română.
 
 ## Provocări contra timp
 
@@ -105,7 +113,7 @@ Apasă **Începe runda** și răspunde la șase întrebări despre formule, denu
 
 ## Progres
 
-Din **Progres** vezi nivelul, XP-ul, stelele pe activități și cele patru realizări. Fiecare misiune de construcție, echilibrarea arderii metanului și fiecare caz de detectiv acordă câte o stea. La provocările contra timp, pragurile de 20, 40 și 60 de puncte acordă până la trei stele. Se păstrează cel mai bun rezultat. Fiecare stea nouă aduce 25 XP, iar fiecare 75 XP aduce un nivel.
+Din **Progres** vezi nivelul, XP-ul, stelele pe activități și cele patru realizări. Fiecare misiune de construcție, prima reparație, primul nivel de conexiuni și dosarul C₄H₈ acordă câte o stea. La provocările contra timp, pragurile de 20, 40 și 60 de puncte acordă până la trei stele. Se păstrează cel mai bun rezultat. Fiecare stea nouă aduce 25 XP, iar fiecare 75 XP aduce un nivel.
 
 ## Aspect și limbă
 
