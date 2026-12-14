@@ -187,6 +187,16 @@ New-Item -ItemType Directory -Force builds/organic-lab-safari | Out-Null
 & .\.tools\godot\Godot_v4.5-stable_win64_console.exe --headless --path . --export-release 'Web (Safari)' 'builds/organic-lab-safari/index.html'
 ```
 
+Pentru varianta optimizată de pe GitHub Pages, rulați următoarele comenzi o singură dată pe exportul proaspăt, cu Node.js 22+ și Python 3 instalate.
+
+```powershell
+npm.cmd ci --prefix scripts/web --ignore-scripts --no-audit --no-fund
+python scripts/prepare_pages.py builds/organic-lab-safari
+node tests/web_start.mjs builds/organic-lab-safari
+```
+
+Meniul permite alegerea secțiunii în timpul descărcării. Browserul decomprimă motorul Brotli pe măsură ce îl primește și îl păstrează local după identificatorul conținutului. O actualizare a lecțiilor poate astfel refolosi același motor. Păstrați și fișierul `index.wasm` pentru pornirea de rezervă.
+
 Pe iPhone, deschideți adresa HTTPS a fișierului `index.html` în Safari. Din meniul **Partajare**, alegeți **Adăugați la ecranul principal** pentru o pictogramă de lansare. După ce browserul a pus fișierele jocului în cache, aplicația se poate redeschide offline. [Instalarea unei aplicații web pe iPhone](https://support.apple.com/en-az/guide/iphone/iphea86e5236/26/ios/26)
 
 ## Resurse și conținut

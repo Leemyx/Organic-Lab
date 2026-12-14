@@ -54,7 +54,9 @@ jobs:
         run: |
           mkdir -p builds/web
           ~/.local/bin/godot --headless --export-release "Web (Safari)" builds/web/index.html
+          npm ci --prefix scripts/web --ignore-scripts --no-audit --no-fund
           python3 scripts/prepare_pages.py builds/web
+          node tests/web_start.mjs builds/web
       - uses: actions/upload-pages-artifact@v5
         with:
           path: builds/web

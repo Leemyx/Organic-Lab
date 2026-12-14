@@ -6,3 +6,4 @@ builds/
 *.jks
 export_credentials.cfg
 
+scripts/web/node_modules/

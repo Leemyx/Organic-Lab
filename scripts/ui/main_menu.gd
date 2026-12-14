@@ -223,6 +223,13 @@ func _ready() -> void:
 		get_window().size_changed.connect(_fit_phone.call_deferred)
 		_fit_phone()
 	_update_width()
+	if OS.has_feature("web"):
+		# The Pages launcher lets visitors choose while WebAssembly downloads.
+		match JavaScriptBridge.eval("window.organicLabRoute || ''", true):
+			"inorganic": _domain(Catalog.INORGANIC)
+			"organic": _domain(Catalog.ORGANIC)
+			"school": _school()
+			"settings": show_settings()
 
 func _fit_phone():
 	var window=get_window()
