@@ -1,4 +1,5 @@
 extends VBoxContainer
+const Series=preload("res://modules/adventure/series.gd")
 const Book = preload("res://modules/adventure/book.gd")
 const Art = preload("res://modules/adventure/island.gd")
 const LabSkin = preload("res://scripts/ui/lab_theme.gd")
@@ -19,12 +20,22 @@ func setup(host):
 	shell = host
 	data = host.progress.adventure
 	data.merge({"grade":7,"branch":0,"difficulty":0,"topic":-1,"timed":false,"look":[0,0,0,0,0],"found":[],"errors":[],"right":[0,0],"total":[0,0],"runs":[],"note":"","daily":""})
+	while data.look.size()<7: data.look.append(0)
+	data.timed=false
 	add_theme_constant_override("separation",10)
 
 func save():
 	shell.progress.save_adventure()
 
+func course_ink():
+	return LabSkin.PALETTES[shell.preferences.palette].get("ink",LabSkin.INK) if course_grade>=10 else Art.INK
+
 func style(index):
+	if course_grade>=10:
+		var palette=LabSkin.PALETTES[shell.preferences.palette]
+		var box=LabSkin.panel(palette.surface if index==5 else palette.board,palette.border,14)
+		box.set_content_margin_all(10)
+		return box
 	var s = LabSkin.panel(Color(COLORS[index]),Color("ffffff"),17)
 	s.content_margin_left = 9
 	s.content_margin_right = 9
@@ -45,7 +56,7 @@ func label_for(value,sz=17,parent=null):
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	l.add_theme_color_override("font_color",Art.INK)
+	l.add_theme_color_override("font_color",course_ink())
 	l.add_theme_font_size_override("font_size",sz+(3 if shell.preferences.large_text else 0))
 	l.size_flags_horizontal = SIZE_EXPAND_FILL
 	return add_item(l,parent)
@@ -59,10 +70,10 @@ func button(value,action,color=4,parent=null):
 	b.add_theme_font_size_override("font_size",19 if shell.preferences.large_text else 16)
 	for state in ["normal","hover","pressed","disabled","hover_pressed"]:
 		var s = style(color)
-		if state=="hover": s.bg_color = s.bg_color.lightened(0.3)
+		if state=="hover": s.bg_color = s.bg_color.lightened(0.09 if course_grade>=10 else 0.3)
 		if "pressed" in state: s.bg_color = s.bg_color.darkened(0.1)
 		b.add_theme_stylebox_override(state,s)
-		b.add_theme_color_override("font_color" if state=="normal" else "font_"+state+"_color",Art.INK)
+		b.add_theme_color_override("font_color" if state=="normal" else "font_"+state+"_color",course_ink())
 	b.pressed.connect(action)
 	return add_item(b,parent)
 
@@ -82,7 +93,10 @@ func illustration(i,parent,h=95):
 	a.mouse_filter = MOUSE_FILTER_IGNORE
 	return add_item(a,parent)
 
+var page_back:Callable
+
 func page(heading,back,zone=6):
+	page_back=back
 	clock = null
 	for child in get_children():
 		remove_child(child)
@@ -98,7 +112,7 @@ func page(heading,back,zone=6):
 	avatar = illustration(zone,title_bar,67)
 	avatar.custom_minimum_size.x = 86
 	label_for(heading,21,title_bar)
-	button("‹  Înapoi",back,3)
+	button("‹  Înapoi",back.call_deferred,3)
 	shell.scroller.scroll_vertical = 0
 
 func bar(value,maximum):
@@ -132,7 +146,7 @@ func select_course(grade: int):
 func course_errors():
 	if not course_grade: return data.errors
 	var pool = chapters(data.branch)
-	return data.errors.filter(func(row): return row[0] in pool and (course_grade != 7 or row[1] != 7))
+	return data.errors.filter(func(row): return (row[1]!=9 or row[4]==course_grade) and row[0] in pool and (course_grade != 7 or row[1] != 7))
 
 func chapters(branch):
 	if course_grade:

@@ -1,4 +1,4 @@
-extends "res://modules/adventure/round.gd"
+extends "res://modules/adventure/gallery.gd"
 const ELEMENTS = preload("res://modules/adventure/elements.gd").DATA
 const USES = {
 "H":"I · pile de combustie","He":"0 · răcire criogenică","Li":"I · acumulatori","Be":"II · aliaje aeronautice","B":"III · sticlă borosilicată","C":"IV · grafit în creioane","N":"III în NH₃ · îngrășăminte cu azot","O":"II · oxigen medical","F":"I · fluoruri în pasta de dinți","Ne":"0 · tuburi luminoase","Na":"I · clorură de sodiu în alimentație","Mg":"II · aliaje ușoare","Al":"III · folie alimentară","Si":"IV · celule solare","P":"III, V · fosfați în îngrășăminte","S":"II, IV, VI · vulcanizarea cauciucului","Cl":"I în HCl · cloruri în sare","Ar":"0 · becuri","K":"I · săruri în îngrășăminte","Ca":"II · calcar pentru ciment","Fe":"II, III · oțel","Cu":"I, II · cabluri","Zn":"II · protecția oțelului","Ag":"I · contacte electrice","Au":"I, III · bijuterii","I":"I în ioduri · sare iodată","Sn":"II, IV · aliaje","Pb":"II, IV · acumulatori auto","Br":"I în bromuri · fotografie pe film"}
@@ -65,37 +65,37 @@ const MORE_USES = {
 var collection = false
 
 func map_page():
+	if course_grade>=10:
+		shell.show_home()
+		return
 	page("Chimie anorganică\nNivel %d   ·   %d XP"%[shell.progress.level(),shell.progress.xp()],shell._choose_class)
 	on_map = true
 	bar(shell.progress.xp()%75,75)
 	if course_grade:
-		button("60 de exerciții · 6 teste",shell.open_exercises,1)
+		button("Traseu de învățare",shell.open_exercises.call_deferred,1)
 	var links = grid()
-	button("Clasa %d · "%data.grade+BRANCH[data.branch],settings,1,links)
-	button("Jurnal și trofee",journal,3,links)
-	button("Tabel periodic",periodic.bind(false),4,links)
-	button("Personaj",dress,0,links)
-	button("✓ Misiunea zilei" if data.daily==day() else "★ Provocarea zilei",daily,2)
-	label_for("Harta aventurii",24)
-	var g = grid()
-	for i in 6:
-		if not area_available(i): continue
-		var tile = add_item(PanelContainer.new(),g)
-		tile.size_flags_horizontal = SIZE_EXPAND_FILL
-		var s = style(i)
-		s.bg_color = Color(Art.SKY[i])
-		tile.add_theme_stylebox_override("panel",s)
-		var v = add_item(VBoxContainer.new(),tile)
-		illustration(i,v)
-		button(AREAS[i]+"\n"+"★".repeat(stars(i))+"☆".repeat(3-stars(i)),enter.bind(i),5,v).custom_minimum_size.y = 77
-	for i in 2:
-		if course_grade and i+1 != data.branch: continue
-		label_for(BRANCH[i+1]+"   %d / %d"%[data.right[i],data.total[i]])
-		bar(data.right[i],max(1,data.total[i]))
+	button("Jurnal și trofee",journal.call_deferred,3,links)
+	button("Personaj",dress.call_deferred,0,links)
+	daily_button(body,daily.call_deferred)
+	if course_grade in [7,8,9]:
+		show_cards()
+	else:
+		label_for("Harta aventurii",24)
+		var g = grid()
+		for i in 6:
+			if not area_available(i): continue
+			var tile = add_item(PanelContainer.new(),g)
+			tile.size_flags_horizontal = SIZE_EXPAND_FILL
+			var s = style(i)
+			s.bg_color = Color(Art.SKY[i])
+			tile.add_theme_stylebox_override("panel",s)
+			var v = add_item(VBoxContainer.new(),tile)
+			illustration(i,v)
+			button(AREAS[i]+"\n"+"★".repeat(stars(i))+"☆".repeat(3-stars(i)),enter.bind(i),5,v).custom_minimum_size.y = 77
 
 func daily():
-	area = 5
-	tier = 1
+	area=5
+	tier=1
 	start(9,map_page)
 
 func select_option(caption,options,index,action):
@@ -149,7 +149,6 @@ func lobby():
 		button(MODES[m],spin if m==5 else start.bind(m,lobby),m%5)
 	if 4 in modes: label_for("Duel local · două echipe răspund pe rând, pe același dispozitiv.",15)
 	if area==0: button("Atlas molecular",shell._open_atlas,3)
-	if area==1: button("Tabel periodic",periodic.bind(false),1)
 	if area==2 and data.branch==1: button("Atelier liber",shell._open_workbench.bind(false),1)
 	if area==3 and data.branch==1: button("Repară moleculele",shell.show_module.bind(shell.Catalog.LAB_INDEX),0)
 
@@ -183,14 +182,28 @@ func roll(disk):
 
 func dress():
 	page("Personaj",map_page)
-	illustration(6,body,155)
-	var options = [["Brunet","Coc roșcat"],["Halat alb","Halat mentă"],["Coral","Albastru"],["Fără","Rotunzi"],["Zâmbet","Surpriză"]]
-	if data.found.size()>=5: options[0].append("Lavandă")
-	if shell.progress.level()>=2: options[1].append("Halat violet")
-	if data.get("treasure",false): options[3].append("Aurii")
-	for i in 5:
-		select_option(["Păr","Halat","Cămașă","Ochelari","Expresie"][i],options[i],data.look[i],update_look.bind(i))
-	label_for("Păr lavandă la 5 elemente · Halat violet la nivelul 2 · Ochelari aurii în cufăr")
+	avatar.hide()
+	var models=grid()
+	for id in 2:
+		button(("✓ " if data.look[6]==id else "")+["Fată","Băiat"][id],change_model.bind(id).call_deferred,1 if data.look[6]==id else 4,models)
+	illustration(6,body,235)
+	var options = [["Brunet","Roșcat","Lavandă","Albastru închis","Șaten"],["Alb","Mentă","Violet","Bleu","Coral"],["Coral","Albastru","Auriu","Turcoaz"],["Fără","Rotunzi","Aurii","Dreptunghiulari"],["Zâmbet","Surpriză","Veselie"],["Piersică","Caramel","Brun","Roz cald"]]
+	var fields=grid()
+	for i in 6:
+		var column=add_item(VBoxContainer.new(),fields)
+		column.size_flags_horizontal=SIZE_EXPAND_FILL
+		label_for(["Păr","Halat","Cămașă","Ochelari","Expresie","Nuanța pielii"][i],15,column)
+		var picker=add_item(OptionButton.new(),column)
+		picker.fit_to_longest_item=false
+		picker.custom_minimum_size.y=48
+		for opt in options[i]: picker.add_item(opt)
+		picker.select(data.look[i])
+		picker.item_selected.connect(update_look.bind(i))
+	label_for("Personajul se salvează automat.",14)
+
+func change_model(id):
+	update_look(id,6)
+	dress()
 
 func update_look(value,i):
 	data.look[i] = value
@@ -202,23 +215,22 @@ func queue_redraw_children():
 		if item is Art: item.queue_redraw()
 
 func journal():
-	page("Jurnalul meu",map_page)
-	button("Colecția mea · %d / 118"%data.found.size(),periodic.bind(true),1)
+	page("Jurnal și trofee",map_page)
+	button("Observații și rezultate",notes_page.call_deferred,2)
+	cabinet()
+
+func notes_page():
+	page("Observații și rezultate",journal)
 	var count = course_errors().size()
 	if count:
 		button("Recapitulare · %d greșeli"%count,review,0)
-	for i in 6:
-		if not area_available(i): continue
-		if stars(i)>0: label_for("★ "+AREAS[i]+" · "+str(stars(i))+"/3")
-	if data.found.size()>=5: label_for("★ Colecționar")
-	if data.get("treasure",false): label_for("★ Vânător de comori")
 	label_for("Observații personale")
 	var notes = add_item(TextEdit.new())
 	notes.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
 	notes.custom_minimum_size.y = 120
 	notes.text = data.note
 	notes.text_changed.connect(func(): data.note = notes.text; save())
-	label_for("Clasament local · ultimele 7 zile",20)
+	label_for("Rezultate · ultimele 7 zile",20)
 	var week = data.runs.filter(func(r): return r[0]>=Time.get_unix_time_from_system()-604800)
 	var teams = [0,0]
 	var battles = 0
@@ -233,7 +245,7 @@ func journal():
 	if week.is_empty(): label_for("Încheie o rundă pentru primul rezultat.")
 	for i in min(10,week.size()):
 		var r = week[i]
-		label_for("%d. %s   %d/%d"%[i+1,MODES[r[1]],r[2],r[3]])
+		label_for("%d. %s   %d/%d"%[i+1,(MODES+Chem.NAMES)[r[1]],r[2],r[3]])
 
 func review():
 	area = 5
@@ -293,3 +305,48 @@ func element(z):
 	var g = grid()
 	if z>1: button("‹ "+ELEMENTS[z-2][0],element.bind(z-1),0,g)
 	if z<118: button(ELEMENTS[z][0]+" ›",element.bind(z+1),1,g)
+
+var route_unit=-1
+var route_steps=[]
+
+func route_modules():
+	route_unit=-1
+	page("Traseu de învățare",map_page)
+	label_for("Alege un modul",19)
+	var topics=Practice.B.TOPICS[course_grade]
+	for unit in topics.size():
+		var count=0
+		for step in 3:
+			if data.has(shell.topic_quiz.stage_key(course_grade,unit,step)): count+=1
+		var done=data.has(shell.topic_quiz.stage_key(course_grade,unit,2))
+		button("%d   ·   %s   ·   %s"%[unit+1,topics[unit],"✓" if done else str(count)+"/3"],route.bind(unit).call_deferred,1 if done else [4,3,2][unit%3])
+
+func route(unit):
+	route_unit=unit
+	page(Practice.B.TOPICS[course_grade][unit],route_modules)
+	var finished=data.has(shell.topic_quiz.stage_key(course_grade,unit,2))
+	label_for("Două etape de exerciții și un test. Încheie fiecare etapă pentru a o deschide pe următoarea.",15)
+	route_steps=[]
+	var unlocked=true
+	for step in 3:
+		var key=shell.topic_quiz.stage_key(course_grade,unit,step)
+		var best=data.get(key,-1)
+		var total=10 if step==2 else 5
+		var title=["Exerciții · I","Exerciții · II","Test de modul"][step]
+		var detail="Record %d/%d"%[best,total] if best>=0 else "%d întrebări"%total
+		var b=button("%d   %s\n%s"%[step+1,title,detail if unlocked else "Blocat"],shell.begin_stage.bind(unit,step),1 if best>=0 else 4 if unlocked else 3)
+		b.disabled=not unlocked
+		if course_grade>=10:
+			var palette=LabSkin.PALETTES[shell.preferences.palette]
+			if not unlocked: b.modulate.a=.64
+			elif best>=0: b.add_theme_color_override("font_color",palette.primary)
+			else:
+				var surface=style(4)
+				surface.border_color=palette.primary
+				surface.set_border_width_all(2)
+				b.add_theme_stylebox_override("normal",surface)
+		b.custom_minimum_size.y=76
+		route_steps.append(b)
+		unlocked=finished or best>=0
+		if step<2: label_for("↓",20)
+	if finished and unit<5: button("Modulul următor",route.bind(unit+1).call_deferred,2)

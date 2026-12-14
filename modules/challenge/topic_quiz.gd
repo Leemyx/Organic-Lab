@@ -21,6 +21,8 @@ const DESCRIPTIONS := [
 const MIN_C := [1, 2, 2, 3, 1, 1, 3, 1, 2, 2, 6, 1, 1]
 const DIGITS := "₀₁₂₃₄₅₆₇₈₉"
 const Bank = preload("res://modules/challenge/course_bank.gd")
+const Practice=preload("res://modules/challenge/extension.gd")
+var stage:=2
 var records := {}
 var rows: Array = []
 var grade := 0
@@ -62,22 +64,27 @@ func _ready() -> void:
 	restart()
 
 func record_key() -> String:
-	return "course_%d_%d" % [grade, picker.selected]
+	return stage_key(grade,picker.selected,stage)
+
+static func stage_key(g:int,unit:int,step:int)->String:
+	return "course_%d_%d"%[g,unit] if step==2 else "practice_%d_%d_%d"%[g,unit,step]
 
 func refresh_records() -> void:
 	if not grade: return
 	var best: int = records.get(record_key(), -1)
-	subtitle.text = "Clasa a %d-a · Test %d din 6" % [grade, picker.selected + 1]
+	subtitle.text = Bank.TOPICS[grade][picker.selected]+" · "+["Exerciții 1","Exerciții 2","Test"][stage]
 	if best >= 0:
-		subtitle.text += " · Record %d/10" % best
+		subtitle.text += " · Record %d/%d" % [best,10 if stage==2 else 5]
 
-func open_set(selected_grade: int) -> void:
+func open_set(selected_grade: int,unit:=0,step:=2) -> void:
 	grade = selected_grade
+	stage=step
+	picker.visible=grade==0
 	picker.clear()
 	picker.fit_to_longest_item = false
 	for topic in (Bank.TOPICS[grade] if grade else TOPICS):
 		picker.add_item(topic)
-	picker.select(0)
+	picker.select(unit)
 	subtitle.text = "Alege o temă și rezolvă 30 de întrebări."
 	restart()
 
@@ -86,7 +93,10 @@ func restart() -> void:
 	score = 0
 	questions.clear()
 	if grade:
-		rows = Bank.build(grade, picker.selected)
+		var pool=Practice.pool(grade,picker.selected)
+		var offset=10 if records.get("cycle_"+record_key(),0)%2 else 0
+		if stage==2: rows=pool.slice(10-offset,20-offset)
+		else: rows=pool.slice(offset+stage*5,offset+stage*5+5)
 		refresh_records()
 	var count: int = 30 if grade == 0 else rows.size()
 	progress_bar.max_value = count
@@ -163,7 +173,7 @@ func _choose(i: int) -> void:
 	advance.text = "Întrebarea următoare"
 	if index + 1 == questions.size():
 		feedback.text += "\nRezultat: %d / %d" % [score, questions.size()]
-		advance.text = "Testul următor" if grade and picker.selected < picker.item_count - 1 else "Reia testul"
+		advance.text = "Înapoi la traseu" if grade else "Reia testul"
 		if grade:
 			course_finished.emit(grade, score)
 	progress_bar.value = index + 1
@@ -176,8 +186,9 @@ func _advance() -> void:
 		return
 	index += 1
 	if index == questions.size():
-		if grade and picker.selected < picker.item_count - 1:
-			picker.select(picker.selected + 1)
+		if grade:
+			back_requested.emit()
+			return
 		restart()
 	else:
 		_question()

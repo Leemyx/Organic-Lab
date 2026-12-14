@@ -1,5 +1,11 @@
 # Organic Lab
 
+## Seria zilnică și colecția
+
+La clasele 7–12, două răspunsuri corecte din trei aprind flacăra. Seria este comună ambelor ramuri și crește o singură dată pe zi, după data locală. După ora 18:00, jocul deschis îți amintește dacă ai jucat ieri și încă nu ai câștigat ziua de azi. O zi ratată întrerupe seria, dar păstrezi recordul și trofeele. La 1, 10, 50, 100, 300, 500 și 1.000 de zile flacăra primește o culoare și o animație nouă.
+
+În **Jurnal și trofee**, apasă pe oricare dintre cele 36 de trofee pentru a vedea obiectivul și progresul. Din **Personaj** alegi între fată și băiat și poți schimba părul, halatul, cămașa, ochelarii, expresia și nuanța pielii. Progresul rămâne în browserul folosit.
+
 ## Publicare pe GitHub Pages
 
 La fiecare push pe `main`, [Publish Organic Lab](https://github.com/Leemyx/Organic-Lab/actions/workflows/pages.yml) testează jocul, generează exportul web cu Godot 4.5 și îl publică prin GitHub Actions. Un commit păstrat doar local nu declanșează publicarea. Nu este necesar un push separat pe `gh-pages`.
@@ -10,9 +16,11 @@ La fiecare push pe `main`, [Publish Organic Lab](https://github.com/Leemyx/Organ
 
 La pornire, alegeți o clasă. Apăsați **Începe**. Clasele VII–IX deschid harta de chimie anorganică. X–XII deschid meniul separat de chimie organică. Folosiți butonul Înapoi pentru a reveni la alegerea clasei.
 
-În meniul de organică, **Perechi ascunse** are zece runde (40 de perechi) pentru fiecare clasă de liceu. Întoarceți câte o carte din fiecare coloană și potriviți cele patru perechi. **Fabrica de molecule** deschide misiunile de construcție, iar **Conexiuni chimice** te invită să unești cărți în două coloane. În **Repară moleculele**, corectezi structuri moleculare. Aceste ultime trei activități sunt comune liceului. **Teste** deschide direct cele șase teste ale clasei.
+În meniul de organică, **Perechi ascunse** are zece runde (40 de perechi) pentru fiecare clasă de liceu. Întoarceți câte o carte din fiecare coloană și potriviți cele patru perechi. **Fabrica de molecule** deschide misiunile de construcție, iar **Conexiuni chimice** te invită să unești cărți în două coloane. În **Repară moleculele**, corectezi structuri moleculare. Aceste ultime trei activități sunt comune liceului. Cartonașele afișează nivelurile încheiate și stelele câștigate. Perechile și misiunile acordă o stea pe rundă sau misiune, iar conexiunile și reparațiile au propriul punctaj.
 
-Fiecare clasă are șase teste de câte zece exerciții. Alegeți tema din lista de deasupra întrebării. Aplicația salvează local recordul fiecărui test. O parte dintre exerciții sunt variante de calcul generate după același model.
+În **Traseu de învățare** alegi unul dintre cele șase module ale clasei. Parcurgi două etape a câte cinci exerciții, apoi testul cu zece întrebări. Finalizarea unei etape o deblochează pe următoarea. Recordurile se păstrează local, inclusiv testele încheiate în versiunile anterioare. La reluarea unei etape primești alternativ cealaltă serie de întrebări.
+
+Fiecare clasă are 120 de enunțuri, inclusiv variante de calcul. Provocarea zilnică alege trei din aceeași bancă, fără repetări timp de 40 de zile consecutive la aceeași clasă.
 
 | Ramură | Clasă | Exerciții |
 | --- | --- | --- |
@@ -25,11 +33,24 @@ Fiecare clasă are șase teste de câte zece exerciții. Alegeți tema din lista
 
 Selecția urmează teme din curriculumul Republicii Moldova pentru [gimnaziu](https://mec.gov.md/sites/default/files/chimie_gimnaziu_ro.pdf) și [liceu](https://mec.gov.md/sites/default/files/chimie_liceu_ro.pdf). Este o selecție de consolidare. Studiul sistematic al organicii începe în XI. Resursele comune din meniul de organică permit aprofundarea independent de clasa de liceu selectată.
 
-## Aventura
+## Activități interactive · clasele VII–IX
 
-Alegeți clasa înainte de a apăsa **Începe**. Harta și recapitularea folosesc temele clasei. În setările aventurii puteți schimba dificultatea și cronometrul. Stelele zonelor comune și jurnalul de rezultate sunt comune claselor. Aventura și exercițiile pe clase sunt în română. Laboratoarele inițiale își păstrează opțiunile de limbă.
+Alege clasa și apasă **Începe**. Sub testele clasei, jurnal și provocarea zilei găsești șase jocuri. Fiecare are zece niveluri a câte șase provocări. În total sunt 360 de provocări pe clasă. Formulele, regulile și valorile se aleg din date locale la începerea unui nivel.
 
-Fiecare zonă are trei niveluri. O stea nouă valorează 25 XP. La 5, 20 și 118 elemente descoperite primiți stele suplimentare. În jurnal găsiți recapitularea, notițele și rezultatele locale din ultimele șapte zile, în limita ultimelor 200 de runde. Duelurile folosesc două echipe pe același dispozitiv. Progresul aventurii este în secțiunea `progress` din același fișier local, separat de planșe și de caietul dosarului.
+| Joc | Cum se joacă |
+| --- | --- |
+| Clasificarea substanțelor | Trage fiecare carte la categoria potrivită sau atinge cartea și apoi categoria. |
+| Lanțul reacțiilor | Completează locurile libere, corectează formulele cu × și urmărește ramurile. Săgețile arată transformări conceptuale. |
+| Deducție chimică | Elimină variantele care contrazic un indiciu vizibil. Descoperă alte indicii pentru a restrânge lista. |
+| Puzzle ionic | Adaugă și scoate ioni pentru a obține cel mai mic raport întreg cu sarcină totală zero. |
+| Traseul chimic | Alege vecini pe orizontală sau verticală. Atinge o celulă vizitată pentru a reveni. |
+| Balanța chimică | Potrivește greutățile. Jocul folosește mase atomice școlare rotunjite. Masele relative sunt adimensionale. Problemele de conservare indică mase în grame pentru sisteme închise. |
+
+Rundele nu au cronometru. Nivelul următor se deschide după șase rezolvări. La cel mult o greșeală sau un indiciu în total primești trei stele, la 2–5 primești două, iar peste acest prag primești una. Indiciul se contabilizează o dată pe provocare. Recordurile și nivelurile începute se păstrează separat pe clasă în secțiunea `adventure.interactive` din progresul local. Pentru reluare, alege jocul și apasă **Continuă**.
+
+Pragurile de XP pentru nivelurile 1, 5 și 10 folosesc cele șase poziții istorice ale activităților, comune tuturor claselor. Fiecare prag nou valorează 25 XP. Stelele vechi rămân în XP, fără a completa nivelurile noi. Jurnalul păstrează și notițele, rezultatele recente și colecția de elemente.
+
+Implementarea este în `modules/adventure/`. Fișierul `chemistry.gd` conține regulile și generatoarele, `preview.gd` desenează ilustrațiile și balanța, iar `interactive.gd` gestionează interacțiunile și progresul. Testul `tests/inorganic_test.gd` verifică formulele, bilanțurile, traseele, deducțiile și salvările.
 
 Datele din [PubChem Periodic Table](https://pubchem.ncbi.nlm.nih.gov/rest/pug/periodictable/CSV) sunt incluse în proiect pentru acces offline. Repere pentru alegerea temelor sunt [curriculumul de chimie](https://www.mec.gov.md/sites/default/files/curric_chimia_tipar.pdf) și [recomandările metodologice MEC](https://old.mec.gov.md/sites/default/files/_13_chimie_repere_metodologice_2020-2021_ro_final.pdf). Repartizarea în joc este orientativă.
 
@@ -92,6 +113,8 @@ Atelierul acceptă până la 120 de atomi și 50 de acțiuni de anulare pentru f
 Alege un puzzle de pe hartă. În prima reparație, atinge semnul **+** pentru a completa metanul. Poți și să tragi un atom din bară. Cu **Leagă**, atinge doi atomi pentru a-i uni sau o legătură pentru a-i schimba ordinul. Trage un atom pentru a-l repoziționa. Cu **×**, șterge un atom sau o legătură. Săgețile anulează și refac modificările. **Reia** restaurează enunțul, iar **Așază** redistribuie atomii.
 
 În primele patru niveluri, atomii de hidrogen apar separat. Apoi editorul completează automat hidrogenii după valența fiecărui atom. Formula se actualizează după fiecare modificare. Editorul verifică graful molecular, independent de poziția atomilor. Modelul școlar folosește structuri aciclice neutre, fără stereochimie. Validarea nu prezice stabilitatea reală.
+
+După primele trei exerciții, mesajele semnalează tipul erorii. Pentru un pas concret, apasă **Indiciu**. În puzzle-urile noi de izomerie și în bonus, păstrezi atomii și modifici doar legăturile.
 
 Cele zece niveluri au câte opt puzzle-uri. La final se deschide un bonus despre izomerii heptanului. Stelele țin cont de indicii și greșeli. Recordul de mutări se păstrează separat. Progresul pe clasă și structurile în lucru se salvează local în `user://molecular_repair_<clasă>.cfg`. Istoricul de anulare rămâne disponibil cât timp puzzle-ul este deschis.
 

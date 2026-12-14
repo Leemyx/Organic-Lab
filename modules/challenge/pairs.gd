@@ -2,6 +2,7 @@ extends "res://scripts/ui/activity_page.gd"
 
 signal back_requested
 signal matched(correct: bool)
+signal round_won(number:int)
 
 # Each round pairs a clue on the left with its partner on the right.
 const ROUNDS := {
@@ -144,6 +145,7 @@ func flip(i: int) -> void:
 	found += 1
 	message.text = "Ai găsit %d din 4 perechi!" % found
 	if found == 4:
+		round_won.emit(level+1)
 		message.text = ("Ai completat toate cele %d de perechi!" % (4*ROUNDS[grade].size()) if level+1==ROUNDS[grade].size() else "Rundă completă!") + " Încercări în total: %d" % turns
 		next.text = "Joacă din nou" if level+1==ROUNDS[grade].size() else "Runda următoare"
 		next.show()

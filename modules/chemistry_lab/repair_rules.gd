@@ -149,7 +149,9 @@ static func start_graph(level,index,grade,rng):
 	match level:
 		0:
 			for i in 1+int(index>=4)+int(index>=6):
-				var id=pick.call(hydrogens)
+				# Spread the gaps across different atoms before revisiting a site.
+				var fresh=hydrogens.filter(func(h): return free_slots(g,neighbors(g,h).keys()[0])==0)
+				var id=pick.call(fresh if not fresh.is_empty() else hydrogens)
 				hydrogens.erase(id)
 				g.remove_atom(id)
 		1:
@@ -159,7 +161,7 @@ static func start_graph(level,index,grade,rng):
 				g.bonds.append({a=parent,b=extra,order=1})
 		2:
 			for b in heavy:
-				if b.order>1 or heavy.size()==1 or index>=6:
+				if b.order>1 or heavy.size()==1 or index>=4:
 					b.order=1 if b.order>1 else 2
 		3:
 			var bad=pick.call(hydrogens)
@@ -169,27 +171,43 @@ static func start_graph(level,index,grade,rng):
 			if index>=4:
 				var b=heavy[0]
 				b.order=1 if b.order>1 else 2
+			if index>=5:
+				# Move a hydrogen to the wrong atom without changing the atom count.
+				var other=pick.call(hydrogens.filter(func(h): return h!=bad))
+				var link=g.bonds.filter(func(b): return b.b==other)[0]
+				link.a=pick.call(ids.filter(func(id): return id not in hydrogens and id!=link.a))
 		4:
 			if index in [0,2,4,6]:
 				g.remove_atom(0)
 				if index>=4: g.remove_atom(1)
 			else:
 				g.remove_bond(rng.randi_range(0,g.bonds.size()-1))
+			if index>=4 and not g.bonds.is_empty():
+				g.remove_bond(rng.randi_range(0,g.bonds.size()-1))
 			if index>=3:
 				for b in g.bonds:
 					if b.order>1: b.order=1
 		5:
-			# Start with the same carbon count in an unbranched arrangement.
+			# Later puzzles may start with the branch on a different carbon.
 			g=template("C".repeat(ids.size()))
 			if index==2: g.bonds[0].order=2
+			if index>=4:
+				var starts=["CC(C)CCC","CCC(C)CC","CC(C)(C)CC","CC(C)C(C)C"]
+				g=template(starts[index-4])
 		6:
 			g=template(SOURCES[index])
+			if index==4: g=template("CCOC")
+			if index==5: g=template("C=CCO")
 		7:
 			var hetero=ids.filter(func(id): return g.atoms[id].element!="C")
 			g.remove_atom(pick.call(hetero))
-			if index>=5:
-				for b in g.bonds:
-					if b.order==2: b.order=1
+			if index>=3:
+				# A second fault in the carbon skeleton or the remaining group.
+				if g.bonds.is_empty():
+					g.add_atom("C",Vector2.ZERO)
+				else:
+					var link=pick.call(g.bonds)
+					link.order=2 if link.order==1 else 1
 		8,9:
 			var ends=ids.filter(func(id): return neighbors(g,id).size()==1)
 			var removed=pick.call(ends)
@@ -199,7 +217,12 @@ static func start_graph(level,index,grade,rng):
 			if not g.bonds.is_empty():
 				var change=pick.call(g.bonds)
 				change.order=2 if change.order==1 else 1
-			if level==9 and index>=3:
-				g.add_atom("C" if index%2==0 else "O",Vector2.ZERO)
+			if (level==9 and index>=3) or (level==8 and index>=6):
+				var extra="C" if index%2==0 else "O"
+				var sites=g.atoms.keys().filter(func(id): return free_slots(g,id)>0)
+				g.add_atom(extra,Vector2.ZERO,pick.call(sites) if not sites.is_empty() else -1)
+				# Replacing a terminal atom must never accidentally restore a target.
+				if signature(g)==signature(template(code)):
+					g.remove_bond(0)
 	g.history.clear()
 	return g

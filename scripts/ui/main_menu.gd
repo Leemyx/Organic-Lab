@@ -73,6 +73,11 @@ var home_cards: Array[HomeCard] = []
 var selected_module := -1
 var last_back_to_home := -BACK_REPEAT_MS
 var scroller: ScrollContainer
+var prize_panel:PanelContainer
+var organic_daily:Button
+var pastel_theme:Theme
+var reminder_timer:Timer
+const Emblem=preload("res://modules/adventure/emblem.gd")
 
 func _ready() -> void:
 	preferences.load_preferences()
@@ -173,6 +178,13 @@ func _ready() -> void:
 	pairs.hide()
 	pairs.back_requested.connect(show_home)
 	pairs.matched.connect(_play_feedback)
+	pairs.round_won.connect(func(n):
+		var key="pairs_"+str(pairs.grade)
+		progress.adventure[key]=maxi(progress.adventure.get(key,0),n)
+		progress.adventure.pairs_best=maxi(progress.adventure.get("pairs_best",0),n)
+		progress.save_adventure()
+		adventure.collect_prizes()
+	)
 	content.add_child(pairs)
 	topic_quiz.hide()
 	topic_quiz.records = progress.adventure
@@ -190,12 +202,77 @@ func _ready() -> void:
 	progress_page.back_requested.connect(show_home)
 	content.add_child(progress_page)
 	_refresh_progress()
+	_setup_course_style()
+	_import_records()
+	adventure.collect_prizes(false)
+	reminder_timer=Timer.new()
+	reminder_timer.wait_time=60
+	reminder_timer.timeout.connect(adventure.remind)
+	add_child(reminder_timer)
+	reminder_timer.start()
+	adventure.remind.call_deferred()
 	current_page = home
 	_apply_text_size()
 	_apply_palette()
 	_apply_motion()
 	resized.connect(_update_width)
 	_update_width()
+
+func _setup_course_style():
+	var pastel:Dictionary=LabTheme.PALETTES.light_academic.duplicate()
+	pastel.merge({background=Color("ffdfd2"),surface=Color("fff6e5"),board=Color("e8e0ef"),border=Color.WHITE,ink=Color("534069"),muted=Color("675476"),highlight=Color("734d99"),primary=Color("267265"),action=Color("376c65"),radius=17},true)
+	pastel_theme=LabTheme.create(pastel)
+	adventure.theme=pastel_theme
+	topic_quiz.theme=adventure.theme
+	for i in topic_quiz.choices.size():
+		var b=topic_quiz.choices[i]
+		for mode in ["normal","hover","pressed","disabled"]:
+			var box=adventure.style([4,3,2,1][i])
+			if mode=="hover": box.bg_color=box.bg_color.lightened(.2)
+			b.add_theme_stylebox_override(mode,box)
+			b.add_theme_color_override("font_color" if mode=="normal" else "font_"+mode+"_color",Color("534069"))
+
+func _import_records():
+	if progress.path!="user://progress.cfg": return
+	for g in range(10,13):
+		for record in [["molecular_repair","records","repair_best"],["chemical_connect","best","connect_best"]]:
+			var cfg=ConfigFile.new()
+			if cfg.load("user://%s_%d.cfg"%[record[0],g])==OK:
+				_game_stats(record[0]+"_"+str(g),cfg.get_value("game","state",{}).get(record[1],{}))
+				var count=cfg.get_value("game","state",{}).get(record[1],{}).size()
+				progress.adventure[record[2]]=maxi(progress.adventure.get(record[2],0),count)
+
+func prize_notice(title,detail,icon,count):
+	if is_instance_valid(prize_panel):
+		prize_panel.hide()
+		prize_panel.queue_free()
+	prize_panel=PanelContainer.new()
+	prize_panel.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	prize_panel.add_theme_stylebox_override("panel",adventure.style(5))
+	add_child(prize_panel)
+	prize_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	prize_panel.grow_horizontal=Control.GROW_DIRECTION_BOTH
+	prize_panel.custom_minimum_size=Vector2(minf(340,size.x-32),86)
+	prize_panel.position.y=12
+	var line=HBoxContainer.new()
+	line.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	prize_panel.add_child(line)
+	var medal=Emblem.new()
+	medal.count=count
+	medal.badge=icon
+	medal.motion=not preferences.reduced_motion
+	medal.celebrate=true
+	medal.custom_minimum_size.x=68
+	line.add_child(medal)
+	var text=adventure.label_for(title+"\n"+detail,15,line)
+	text.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	var tween=prize_panel.create_tween()
+	if medal.motion:
+		prize_panel.modulate.a=0
+		tween.tween_property(prize_panel,"modulate:a",1.0,.16)
+	tween.tween_interval(4)
+	if medal.motion: tween.tween_property(prize_panel,"modulate:a",0.0,.22)
+	tween.tween_callback(prize_panel.queue_free)
 
 func _update_width() -> void:
 	if is_instance_valid(content):
@@ -237,7 +314,7 @@ func _fit_chooser(height: float) -> void:
 	home.custom_minimum_size.y = height
 	course_detail.visible = height > 740
 	for card in play_menu.get_children():
-		card.subtitle.visible = height >= 650
+		card.subtitle.visible = true
 	play_menu.add_theme_constant_override("separation", 8 if height < 650 else 14)
 	chooser.add_theme_constant_override("separation", roundi(14 + 16 * space))
 	course_action.custom_minimum_size.y = roundf(56 + 20 * space)
@@ -350,8 +427,11 @@ func _enter_course() -> void:
 		adventure.select_course(active_grade)
 		_open_map()
 		return
+	adventure.select_course(active_grade)
 	chooser.hide()
 	organic.show()
+	_refresh_games()
+	adventure.update_flames()
 	course_title.text = "Organică · %s" % grade_buttons[active_grade - 7].text
 	course_detail.text = COURSES[active_grade][0]
 	scroller.scroll_vertical = 0
@@ -369,21 +449,27 @@ func _open_map() -> void:
 	adventure.map_page()
 
 func open_exercises() -> void:
-	topic_quiz.open_set(active_grade)
+	adventure.select_course(active_grade)
+	_navigate(adventure)
+	adventure.route_modules()
+
+func begin_stage(unit:int,step:int):
+	topic_quiz.open_set(active_grade,unit,step)
 	_navigate(topic_quiz)
 
 func _leave_quiz() -> void:
-	if active_grade in [7, 8, 9]:
-		_open_map()
-	else:
-		show_home()
+	_navigate(adventure)
+	adventure.route(topic_quiz.picker.selected)
 
 func _save_course_score(_grade: int, score: int) -> void:
 	var key := topic_quiz.record_key()
+	progress.adventure["cycle_"+key]=progress.adventure.get("cycle_"+key,0)+1
+	progress.save_adventure()
 	if score > progress.adventure.get(key, -1):
 		progress.adventure[key] = score
 		progress.save_adventure()
 		topic_quiz.refresh_records()
+	adventure.collect_prizes()
 
 func _build_home() -> void:
 	var bar := HBoxContainer.new()
@@ -435,6 +521,17 @@ func _build_home() -> void:
 	course_detail = _label("", 17, LabTheme.MUTED)
 	heading.add_child(course_title)
 	organic.add_child(course_detail)
+	organic_daily=adventure.daily_button(organic,_organic_extra.bind("daily"))
+	var links=HBoxContainer.new()
+	organic.add_child(links)
+	for item in [["Jurnal și trofee","journal"],["Personaj","dress"]]:
+		var link=_button(item[0])
+		link.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		link.pressed.connect(_organic_extra.bind(item[1]))
+		links.add_child(link)
+	for state in ["normal","pressed","hover","hover_pressed","disabled"]:
+		organic_daily.remove_theme_stylebox_override(state)
+	organic_daily.get_child(0).get_child(1).remove_theme_color_override("font_color")
 	play_menu.add_theme_constant_override("separation", 12)
 	play_menu.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	organic.add_child(play_menu)
@@ -451,9 +548,15 @@ func _build_home() -> void:
 	lab.pressed.connect(show_module.bind(Catalog.LAB_INDEX))
 	_style_game(lab, "bfdefe")
 	module_buttons.assign([missions, lab, connections])
-	tests_button = _button("Teste")
+	tests_button = _button("Traseu de învățare")
 	tests_button.pressed.connect(open_exercises)
 	organic.add_child(tests_button)
+	organic.move_child(tests_button,2)
+
+func _organic_extra(which):
+	adventure.select_course(active_grade)
+	_navigate(adventure)
+	adventure.call(which)
 
 func _style_game(card: HomeCard, tint: String) -> void:
 	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -472,49 +575,74 @@ func _style_game(card: HomeCard, tint: String) -> void:
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layout.add_child(icon)
 	layout.move_child(icon, 0)
-	var color := Color(tint)
-	for state in ["normal", "hover", "pressed"]:
-		var shade := color.lightened(0.15) if state == "hover" else color.darkened(0.08) if state == "pressed" else color
-		var surface := LabTheme.panel(shade, shade, 22)
-		surface.set_content_margin_all(0)
-		card.add_theme_stylebox_override(state, surface)
-	card.headline.add_theme_color_override("font_color",Color("19273b"))
-	card.subtitle.add_theme_color_override("font_color",Color("344358"))
+	card.set_meta("accent",Color(tint))
+
+func _refresh_games():
+	var solved=progress.solved_missions().size()
+	var pairs_done=int(progress.adventure.get("pairs_"+str(active_grade),0))
+	var results=[[pairs_done,pairs_done,10],[solved,solved,10]]
+	for game in ["chemical_connect","molecular_repair"]:
+		var key=game+"_"+str(active_grade)
+		var values=progress.adventure.get(key,[0,0])
+		var repair=game=="molecular_repair"
+		var finished=int(values[0]/8.0) if repair else values[0]
+		results.append([finished,values[1],240 if repair else 30])
+	for i in 4:
+		var card=play_menu.get_child(i)
+		var r=results[i]
+		card.detail="Niveluri %d/10   ★ %d/%d"%r
+		card.refresh_copy()
+
+func _game_stats(key,records):
+	var total=0
+	for row in records.values(): total+=row.stars
+	var finished=records.size()
+	if key.begins_with("molecular_repair"):
+		finished=0
+		for level in 10:
+			var complete=true
+			for i in 8:
+				if not records.has(level*8+i): complete=false
+			if complete: finished+=8
+	progress.adventure[key]=[finished,total]
 
 func _draw_game(icon: Control, glyph: int) -> void:
-	var ink := Color("263052")
-	icon.draw_circle(Vector2(34,35),32,Color(1,1,1,0.43),true,-1,true)
-	if glyph == LabGlyph.Glyph.MOLECULE:
-		icon.draw_set_transform(Vector2(5,8))
-		_draw_course(icon, true, ink)
-		return
-	if glyph == LabGlyph.Glyph.CONNECT:
+	var ink=Color("112332")
+	var mint=Color("65eac6")
+	var lilac=Color("b4a2ff")
+	var sky=Color("79cdff")
+	icon.draw_circle(Vector2(34,35),33,Color("183543"))
+	icon.draw_arc(Vector2(34,35),32,-2.8,1.6,48,Color("376071"),1.5,true)
+	if glyph==LabGlyph.Glyph.ATLAS:
+		for i in 2:
+			icon.draw_set_transform(Vector2(23+20*i,34+i*4),-.26 if i==0 else .18)
+			var paper=LabTheme.panel(lilac if i==0 else mint,ink,6)
+			icon.draw_style_box(paper,Rect2(-15,-21,30,42))
+			icon.draw_rect(Rect2(-9,-14,18,2),Color(ink,.45))
+			icon.draw_string(ThemeDB.fallback_font,Vector2(-14,5),"C" if i==0 else "H",HORIZONTAL_ALIGNMENT_CENTER,28,17,ink)
+			icon.draw_circle(Vector2(8,14),2,ink)
+	elif glyph==LabGlyph.Glyph.MOLECULE:
+		var center=Vector2(32,36)
+		var atoms=[Vector2(16,18),Vector2(53,24),Vector2(17,52),Vector2(48,54)]
+		for point in atoms:
+			icon.draw_line(center,point,Color("92aec7"),5,true)
+			icon.draw_line(center,point,Color.WHITE,1.5,true)
+		for point in atoms: _sphere(icon,point,7,sky)
+		_sphere(icon,center,12,mint)
+	else:
 		for i in 3:
 			var a=Vector2(15,17+18*i)
 			var b=Vector2(53,17+18*[1,2,0][i])
-			var color=Color(["61e6ad","9e8bff","64d7ff"][i])
-			icon.draw_line(a,b,ink,6,true)
+			var color=[mint,lilac,sky][i]
+			icon.draw_line(a,b,ink,7,true)
 			icon.draw_line(a,b,color,3,true)
-			for point in [a,b]:
-				icon.draw_circle(point,8,ink,true,-1,true)
-				icon.draw_circle(point,6,color,true,-1,true)
-				icon.draw_circle(point-Vector2(2,2),2,Color.WHITE,true,-1,true)
-		return
-	if glyph == LabGlyph.Glyph.ATLAS:
-		for i in 2:
-			icon.draw_set_transform(Vector2(24+20*i,35),-0.28 if i==0 else 0.21)
-			var paper := LabTheme.panel(Color("a58eff") if i==0 else Color.WHITE,ink,6)
-			paper.set_border_width_all(2)
-			icon.draw_style_box(paper,Rect2(-15,-22,30,44))
-			for x in [-6,6]: icon.draw_circle(Vector2(x,-3),2,ink,true,-1,true)
-			icon.draw_arc(Vector2(0,0),6,0.4,PI-0.4,16,ink,2,true)
-	else:
-		icon.draw_line(Vector2(41,42),Vector2(57,58),ink,8,true)
-		icon.draw_circle(Vector2(29,30),21,ink,true,-1,true)
-		icon.draw_circle(Vector2(29,30),17,Color("91e7e9"),true,-1,true)
-		icon.draw_arc(Vector2(29,30),13,3.4,4.6,16,Color.WHITE,3,true)
-		for x in [24,34]: icon.draw_circle(Vector2(x,29),2,ink,true,-1,true)
-		icon.draw_circle(Vector2(29,36),3,ink,true,-1,true)
+			for point in [a,b]: _sphere(icon,point,7,color)
+
+func _sphere(icon:Control,point:Vector2,r:float,color:Color):
+	icon.draw_circle(point,r+1,Color("10212b"),true,-1,true)
+	icon.draw_circle(point,r,color.darkened(.4),true,-1,true)
+	icon.draw_circle(point-Vector2.ONE*r*.15,r*.81,color,true,-1,true)
+	icon.draw_circle(point-Vector2.ONE*r*.35,r*.27,Color.WHITE,true,-1,true)
 
 func _home_card(heading: String, detail: String, glyph: int, tall := false, featured := false) -> HomeCard:
 	var card := HomeCard.new()
@@ -672,6 +800,13 @@ func _apply_palette() -> void:
 	var palette: Dictionary = LabTheme.PALETTES[preferences.palette]
 	background.color = palette.background
 	theme = LabTheme.create(palette)
+	for card in play_menu.get_children():
+		var accent:Color=card.get_meta("accent")
+		for state in ["normal","hover","pressed"]:
+			var amount=0.05 if state=="normal" else 0.14
+			card.add_theme_stylebox_override(state,LabTheme.panel(palette.surface.lerp(accent,amount),palette.border,16))
+		card.subtitle.add_theme_color_override("font_color",palette.primary)
+		card.headline.add_theme_color_override("font_color",palette.get("ink",LabTheme.INK))
 	backdrop.apply_palette(palette)
 	hero_art.apply_palette(palette)
 	animation_preview.apply_palette(palette)
@@ -710,6 +845,7 @@ func _apply_motion() -> void:
 	detective.set_motion(not preferences.reduced_motion)
 	hydrogenation.set_motion(not preferences.reduced_motion)
 	pairs.motion = not preferences.reduced_motion
+	adventure.update_flames()
 	reward_notice.motion = not preferences.reduced_motion
 
 func _set_motion(enabled: bool) -> void:
@@ -745,6 +881,7 @@ func _apply_text_size() -> void:
 		control.add_theme_font_size_override("font_size", int(font_sizes[control]) + (3 if preferences.large_text else 0))
 	for card in home_cards:
 		card.apply_text_size(preferences.large_text)
+		card.subtitle.add_theme_font_size_override("font_size",15 if preferences.large_text else 14)
 	if is_instance_valid(builder):
 		builder.apply_text_size(preferences.large_text)
 	if is_instance_valid(chemistry_lab):
@@ -763,12 +900,21 @@ func _apply_text_size() -> void:
 	reward_notice.apply_text_size(preferences.large_text)
 
 func _record_activity(activity: String, stars: int) -> void:
+	if activity==Progress.LAB and not chemistry_lab.state.is_empty():
+		_game_stats("molecular_repair_"+str(active_grade),chemistry_lab.state.records)
+		progress.adventure.repair_best=maxi(progress.adventure.get("repair_best",0),chemistry_lab.state.records.size())
+		progress.save_adventure()
+	if activity==Progress.DETECTIVE and not detective.state.is_empty():
+		_game_stats("chemical_connect_"+str(active_grade),detective.state.best)
+		progress.adventure.connect_best=maxi(progress.adventure.get("connect_best",0),detective.state.best.size())
+		progress.save_adventure()
 	var previous_level := progress.level()
 	var earned := progress.record(activity, stars)
 	if earned > 0:
 		var level := progress.level()
 		reward_notice.show_award(earned, level if level > previous_level else 0)
 	_refresh_progress()
+	adventure.collect_prizes()
 
 func _record_timed(score: int) -> void:
 	_record_activity(Progress.TIMED, floori(score / 20.0))
@@ -816,7 +962,10 @@ func _go_back() -> void:
 		_choose_class()
 		return
 	if current_page == adventure and not adventure.on_map:
-		adventure.map_page()
+		adventure.page_back.call()
+		return
+	if current_page==adventure and adventure.on_map:
+		_choose_class()
 		return
 	if activity_return != null and current_page in [builder, hydrogenation]:
 		var previous := activity_return
@@ -886,7 +1035,16 @@ func _navigate(page: Control) -> void:
 		screen.hide()
 		screen.modulate.a = 1.0
 	current_page = page
-	background.color = Color("ffdfd2") if page == adventure else LabTheme.PALETTES[preferences.palette].background
+	var junior=active_grade<10
+	adventure.theme=pastel_theme if junior else null
+	topic_quiz.theme=adventure.theme
+	for b in topic_quiz.choices:
+		if junior: continue
+		for state in ["normal","pressed","hover","disabled"]:
+			b.remove_theme_stylebox_override(state)
+			b.remove_theme_color_override("font_color" if state=="normal" else "font_"+state+"_color")
+	if junior and page==topic_quiz: _setup_course_style()
+	background.color = Color("ffdfd2") if junior and page in [adventure,topic_quiz] else LabTheme.PALETTES[preferences.palette].background
 	_update_width()
 	backdrop.set_active(page == home)
 	scroller.follow_focus = page in [detective, challenge, progress_page, investigation, hydrogenation, atlas]
@@ -941,6 +1099,7 @@ func _open_workbench(mission_mode: bool) -> void:
 func show_home() -> void:
 	var was_settings := current_page == settings_page
 	activity_return = null
+	if organic.visible: _refresh_games()
 	_navigate(home)
 	if is_instance_valid(home_origin) and home_origin.is_visible_in_tree() and home.is_ancestor_of(home_origin):
 		home_origin.grab_focus()
@@ -957,6 +1116,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func _notification(what: int) -> void:
+	if what==NOTIFICATION_APPLICATION_FOCUS_IN and is_node_ready(): adventure.remind()
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		if is_instance_valid(current_page) and (current_page != home or organic.visible):
 			last_back_to_home = Time.get_ticks_msec()

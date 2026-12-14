@@ -41,6 +41,8 @@ var team
 var cards_left
 var selected_card
 
+const Practice=preload("res://modules/challenge/extension.gd")
+
 func start(which,back):
 	mode = which
 	round_back = back
@@ -56,9 +58,8 @@ func start(which,back):
 	if mode==8:
 		deck = course_errors().duplicate(true)
 	elif mode==9:
-		var seed_day = abs(daily_key.hash())
-		var t = topics[seed_day%topics.size()]
-		deck = [[t,0,seed_day%4],[t,1,(seed_day+1)%4],[t,3,difficulty]]
+		for pair in Practice.daily(data.grade,Series.ordinal(daily_key)):
+			deck.append([topics[pair[0]%topics.size()],9,pair[0],pair[1],data.grade])
 	elif mode==2:
 		deck = [[topics.pick_random(),2,0]]
 	else:
@@ -97,9 +98,11 @@ func question():
 	branch_index = 0 if topic>=4 else 1
 	team = cursor%2
 	answered = false
-	page(MODES[mode],round_back,area)
-	illustration(6,title_bar,55).custom_minimum_size.x = 64
+	page(MODES[mode],round_back,6 if mode==9 else area)
+	if mode!=9: illustration(6,title_bar,55).custom_minimum_size.x = 64
+	else: label_for("2 din 3 răspunsuri corecte aprind flacăra.",15)
 	var subject = BRANCH[branch_index+1] if current[1] in [6,7] else Book.TOPICS[topic]
+	if current[1]==9: subject=Practice.B.TOPICS[current[4]][current[2]]
 	label_for("%s   ·   %d/%d   ·   %d ★" % [subject,cursor+1,deck.size(),points],15)
 	if mode==4: label_for("Echipa %s   ·   A %d – %d B"%[["A","B"][team],scores[0],scores[1]],20)
 	if mode==3: label_for("Chei pentru cufăr   %d / 3"%points)
@@ -131,7 +134,14 @@ func multiple():
 	var idx = current[2]
 	var opts = []
 	var prompt
-	if current[1]==3:
+	if current[1]==9:
+		var row=current[3]
+		prompt=row[0]
+		solution=row[1]
+		opts=row.slice(1,5)
+		hint="Tema · "+Practice.B.TOPICS[current[4]][idx]
+		explanation=row[5]
+	elif current[1]==3:
 		var task = Book.TASKS[topic][idx]
 		prompt = task[0]
 		opts = task.slice(1,5)
@@ -283,10 +293,12 @@ func resolve(ok,given):
 		points+=1
 		scores[team]+=1
 		data.right[branch_index]+=1
-		data.errors.erase(current)
+		if current[1]==9:
+			data.errors=data.errors.filter(func(e): return e[1]!=9 or e[3][0]!=current[3][0])
+		else: data.errors.erase(current)
 	else:
 		misses.append(current)
-		if not data.errors.has(current): data.errors.append(current)
+		if not data.errors.has(current) and (current[1]!=9 or not data.errors.any(func(e): return e[1]==9 and e[3][0]==current[3][0])): data.errors.append(current)
 	save()
 	shell._play_feedback(ok)
 	feedback.text = ("Corect! +1 ★" if ok else "Mai încearcă!  "+given)+"\n"+solution+"\n"+explanation
@@ -302,19 +314,24 @@ func advance():
 	if cursor<deck.size():
 		question()
 		return
-	page("Rezultat   %d / %d"%[points,deck.size()],round_back,area)
+	page("Rezultat   %d / %d"%[points,deck.size()],round_back,6 if mode==9 else area)
 	if mode==4:
 		label_for("A %d – %d B   ·   "%scores+("Egalitate" if scores[0]==scores[1] else "Câștigă "+("A" if scores[0]>scores[1] else "B")))
 	var passed = points>=ceil(deck.size()*0.6)
 	if mode==3: passed = points>=3
 	if passed and mode!=8:
-		if mode==9: data.daily = daily_key
+		if mode==9:
+			var first=Series.credit(data,day(),data.branch)
+			call("daily_result",first)
 		if mode==3: data["treasure"] = true
 		var before = shell.progress.xp()
 		shell._record_activity("world"+str(area),tier)
-		label_for("★ Bravo!   +%d XP"%(shell.progress.xp()-before),22)
+		var gained=shell.progress.xp()-before
+		if gained: label_for("★ Bravo!   +%d XP"%gained,22)
 		if mode==3: label_for("Cufăr deschis · Ochelari aurii")
-	elif not passed: label_for("Mai exersează pentru a obține steaua.")
+	elif not passed:
+		label_for("Mai exersează pentru a obține steaua.")
+		if mode==9: button("Reîncearcă provocarea",start.bind(9,round_back),2)
 	if mode!=8:
 		data.runs.append([Time.get_unix_time_from_system(),mode,points,deck.size()])
 		if mode==4: data.runs[-1].append(scores.duplicate())
@@ -324,6 +341,7 @@ func advance():
 		var t = item[0]
 		var idx = item[2]
 		match item[1]:
+			9: label_for(item[3][0]+" → "+item[3][1])
 			3: label_for(Book.TASKS[t][idx][0]+" → "+Book.TASKS[t][idx][1])
 			6: label_for(MODELS[int(t<4)][idx][1])
 			7: label_for(str(EQUATIONS[int(t<4)][idx][0])+" → "+str(EQUATIONS[int(t<4)][idx][1]))

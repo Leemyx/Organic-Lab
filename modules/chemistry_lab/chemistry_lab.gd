@@ -72,7 +72,7 @@ func open_puzzle(id):
 		else:
 			g=Chem.start_graph(level,id%8,grade,rng)
 		Board.layout(g)
-		state.games[id]={initial=g.snapshot(),current=g.snapshot(),moves=0,hints=0,errors=0,solved=false}
+		state.games[id]={initial=g.snapshot(),current=g.snapshot(),moves=0,hints=0,errors=0,solved=false,keep_atoms=level in [6,10]}
 	refresh()
 
 func render():
@@ -155,6 +155,8 @@ func editor():
 	board.set_meta("puzzle",id)
 	board.graph=graph
 	board.explicit_h=explicit_h
+	# An older unfinished puzzle may need its missing atoms restored first.
+	board.keep_atoms=g.get("keep_atoms",false)
 	board.motion=motion
 	board.edited.connect(edited)
 	board.info.connect(note)
@@ -163,6 +165,7 @@ func editor():
 	var elements=[]
 	for e in ["C","H","O","N"]:
 		if e in target.composition() and (not explicit_h or e=="H" or level>0): elements.append(e)
+	if board.keep_atoms: elements.clear()
 	for value in [""]+elements+["×"]:
 		var b=action("Leagă" if value=="" else value,choose.bind(value),toolbar)
 		if value=="": b.size_flags_stretch_ratio=1.55
@@ -186,6 +189,7 @@ func editor():
 	choose("H" if level==0 else "×" if level==1 else "")
 	if level==0: note("Atinge + sau trage H spre atom.")
 	elif level==1: note("Cu ×, atinge atomul în plus.")
+	elif board.keep_atoms: note("Păstrează atomii. Rupe o legătură cu ×, apoi folosește Leagă.")
 	elif level<4: note("Atinge o linie pentru a schimba ordinul. Punctele indică valența.")
 	else: note("H se completează automat. × șterge un atom sau o legătură.")
 	update_meter()
@@ -203,7 +207,7 @@ func choose(value):
 			var style=tools[key].get_theme_stylebox(mode)
 			style.bg_color=c if active else Color("254562")
 			tools[key].add_theme_color_override("font_"+("" if mode=="normal" else mode+"_")+"color",Color("132942") if active else Color.WHITE)
-	if value=="×": note("Atinge atomul sau legătura de eliminat.")
+	if value=="×": note("Atinge o legătură pentru a o rupe." if board.keep_atoms else "Atinge atomul sau legătura de eliminat.")
 	elif value=="": note("Atinge o linie sau doi atomi. Trage un atom pentru a-l muta.")
 	else: note("Atinge + sau un atom pentru a adăuga "+value+".")
 
@@ -259,15 +263,28 @@ func edited(id,structural):
 		var temporary=chapter() in [5,6,10] and graph.composition()==target.composition() and graph.bonds.size()<graph.atoms.size()-1
 		if temporary: worse=false
 		if Chem.signature(graph)!="" and distance_to_goal(graph)==0: worse=true
-		if chapter() in [5,6,10] and game().moves>0 and graph.composition()==target.composition() and not temporary:
-			worse=true
+		# Rearranging an isomer can pass through several valid intermediate graphs.
+		if board.keep_atoms and Chem.formula(graph,false)!=Chem.formula(target,false):
+			worse=false
 		board.flash(id,not worse)
-		if worse: note(advice(),true)
+		if worse: note(feedback_text(),true)
+		elif temporary or board.keep_atoms:
+			note("Verifică formula și poziția legăturilor.")
 		else:
-			note(advice())
+			note(feedback_text())
 			answer_checked.emit(true)
 	else: note("Poziția s-a schimbat. Verifică legăturile.")
 	persist()
+
+func feedback_text():
+	if state.active<3: return advice()
+	for atom in graph.atoms:
+		if Chem.free_slots(graph,atom)<0: return advice()
+	if graph.composition()!=target.composition(): return "Compară numărul de atomi cu formula cerută."
+	if graph.bonds.size()<graph.atoms.size()-1: return "Molecula are fragmente separate."
+	if Chem.formula(graph,board.explicit_h)!=Chem.formula(target,board.explicit_h):
+		return "Verifică ordinul legăturilor și numărul de hidrogeni."
+	return "Formula se potrivește. Verifică structura."
 
 func advice():
 	for id in graph.atoms:

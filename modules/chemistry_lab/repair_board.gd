@@ -7,6 +7,7 @@ signal edited(atom:int,structural:bool)
 signal info(text:String,error:bool)
 var graph
 var explicit_h=true
+var keep_atoms=false
 var tool=""
 var selected=-1
 var held=-1
@@ -157,6 +158,7 @@ func bond_at(pos):
 	return best
 
 func add(element,id,pos):
+	if keep_atoms: return
 	if id>=0 and Rules.free_slots(graph,id)<=0:
 		reject(id,"Valența este completă. Alege un atom cu loc liber.")
 		return
@@ -202,6 +204,9 @@ func tap(pos):
 			return
 	if id>=0:
 		if tool=="×":
+			if keep_atoms:
+				info.emit("Păstrează atomii. Atinge linia dintre ei pentru a o rupe.",false)
+				return
 			graph.remove_atom(id)
 			selected=-1
 			edited.emit(-1,true)
@@ -221,7 +226,7 @@ func tap(pos):
 	queue_redraw()
 
 func _can_drop_data(_pos,data):
-	return not frozen and data is String and data in Rules.Graph.VALENCE
+	return not frozen and not keep_atoms and data is String and data in Rules.Graph.VALENCE
 
 func _drop_data(pos,data):
 	if Rect2(Vector2.ZERO,size).has_point(cursor): pos=cursor

@@ -121,7 +121,7 @@ static func question(grade,u,i):
 				var c = n if u==1 else n+1
 				var h = 2*c+4-2*u
 				var family = ["alcan","alchenă aciclică cu o dublă legătură","alchină aciclică cu o triplă legătură"][u-1]
-				return options("Alege formula pentru %s (număr de atomi C = %d)." % [family,c],formula(c,h),[formula(c,2*c+2),formula(c,2*c),formula(c,2*c-2),formula(c+1,h+2)],"Numărul atomilor H este "+["2n + 2","2n","2n − 2"][u-1]+" pentru n = "+str(c)+".")
+				return options("Alege formula pentru %s (număr de atomi C = %d)." % [family,c],formula(c,h),[formula(c,2*c+2),formula(c,2*c),formula(c,2*c-2) if c>1 else "C₂H₂",formula(c+1,h+2)],"Numărul atomilor H este "+["2n + 2","2n","2n − 2"][u-1]+" pentru n = "+str(c)+".")
 			if u==4:
 				var groups = ["Aldehidă","Cetonă","Acid carboxilic","Ester","Amină","Amidă","Eter","Alcool","Fenol","Derivat halogenat"]
 				var example = ["CH₃CHO","CH₃COCH₃","HCOOH","CH₃COOCH₃","CH₃NH₂","CH₃CONH₂","CH₃OCH₃","CH₃OH","C₆H₅OH","CH₃Cl"][i]

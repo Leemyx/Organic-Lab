@@ -41,7 +41,12 @@ func run():
 				for pass_id in 3:
 					var g=Chem.start_graph(level,i,grade,rng)
 					assert(Chem.signature(g)!=key,"Solved on entry "+str([level,i,code]))
-					if level==6: assert(Chem.formula(g,false)==Chem.formula(target,false))
+					if level==6:
+						assert(Chem.formula(g,false)==Chem.formula(target,false))
+						assert(Chem.signature(g)!="")
+						for alt in Chem.targets(level,i,grade):
+							assert(Chem.signature(g)!=Chem.signature(Chem.template(alt)))
+					if level==4 and i>=4: assert(g.bonds.size()<g.atoms.size()-1)
 			await process_frame
 	lab.start(11)
 	lab.open_puzzle(8)
@@ -61,6 +66,15 @@ func run():
 	for id in range(1,81):
 		lab.open_puzzle(id)
 		assert(lab.state.active==id)
+		if id in [48,80]:
+			lab.start(11)
+			assert(lab.board.keep_atoms and lab.tools.size()==2)
+			var original=lab.graph.snapshot()
+			lab.board.size=Vector2(300,255)
+			lab.choose("×")
+			lab.board.tap(lab.board.point(0))
+			lab.board.add("C",0,Vector2.INF)
+			assert(lab.graph.snapshot()==original)
 		repair(lab)
 		assert(lab.board.frozen and lab.advance.visible)
 		if id%4==0: await process_frame

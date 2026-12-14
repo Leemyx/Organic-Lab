@@ -45,10 +45,40 @@ func _capture() -> void:
 			scene.animation_picker.select(index)
 			scene._set_home_animation(index)
 			suffix += "-" + id
+	if "--inorganic" in args:
+		scene._select_grade(9)
+		scene._enter_course()
+		suffix+="-inorganic"
+		for view in ["dress","journal","daily"]:
+			if "--"+view in args:
+				scene.adventure.call(view)
+				suffix+="-"+view
+		if "--cards" in args:
+			scene.scroller.scroll_vertical=9999
+			suffix+="-cards"
+		if "--game" in args:
+			var i=int(args[args.find("--game")+1])
+			var l=int(args[args.find("--game")+2])
+			var game=scene.adventure
+			game.show_levels(i)
+			if l: game.course_store().ratings[i*10+l-1]=3
+			game.begin_game(l)
+			suffix+="-"+str(i)
 	if "--organic" in args:
 		scene._select_grade(11)
 		scene._enter_course()
 		suffix += "-organic"
+	if "--boy" in args:
+		scene._organic_extra("dress")
+		scene.adventure.change_model(1)
+		suffix+="-boy"
+	if "--route" in args:
+		scene.open_exercises()
+		scene.adventure.route(1)
+		suffix+="-route"
+	if "--stage" in args:
+		scene.begin_stage(1,0)
+		suffix+="-stage"
 	if "--pairs" in args:
 		scene.pair_button.pressed.emit()
 		suffix += "-pairs"
@@ -150,6 +180,7 @@ func _capture() -> void:
 		suffix += "-award"
 	await process_frame
 	await process_frame
+	if "--cards" in args: scene.scroller.scroll_vertical=9999
 	await RenderingServer.frame_post_draw
 	var error := root.get_texture().get_image().save_png("res://.tools/menu-preview%s.png" % suffix)
 	DirAccess.remove_absolute(scene.preferences.path)

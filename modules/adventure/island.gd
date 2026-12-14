@@ -1,5 +1,6 @@
 extends Control
 # Draw on a fixed illustration plane so landmarks scale with their cards.
+const Portrait=preload("res://modules/adventure/portrait.gd")
 var zone = 0
 var look = [0,0,0,0,0]
 var motion = true
@@ -37,34 +38,18 @@ func tower(x,y,c):
 	box(x-5,y+16,10,10,INK)
 
 func _draw():
-	draw_set_transform(size/2,0,Vector2.ONE*min(size.x/180,size.y/120))
 	var bob = sin(phase*2)*3
+	if zone==6:
+		var zoom=minf(size.x/300.0,size.y/310.0)
+		var extent=Vector2(300,310)*zoom
+		draw_texture_rect(Portrait.texture(look),Rect2((size-extent)/2+Vector2(0,bob*zoom),extent),false)
+		return
+	draw_set_transform(size/2,0,Vector2.ONE*min(size.x/180,size.y/120))
 	for x in [-64,50]:
 		dot(x,-20,11,WHITE)
 		dot(x+12,-25,15,WHITE)
 		dot(x+25,-19,10,WHITE)
-	if zone == 6:
-		var hair = [INK,Color("ac553a"),LILAC][look[0]]
-		var coat = [WHITE,MINT,LILAC][look[1]]
-		dot(-12,46,32,coat)
-		box(-25,28,26,30,[ROSE,BLUE,GOLD][look[2]])
-		dot(-12,-10,37,hair)
-		if look[0]: dot(-40,-32,18,hair)
-		dot(-12,-6,30,Color("ffcb9f"))
-		dot(-27,-28,14,hair)
-		for x in [-23,0]:
-			dot(x,-6,3,INK)
-			if look[3]: draw_arc(Vector2(x,-6),10,0,TAU,32,INK if look[3]==1 else GOLD,2,true)
-		if look[4]==0: draw_arc(Vector2(-12,4),7,0,PI,16,INK,2,true)
-		else: dot(-12,10,4,INK)
-		line(54,5+bob,35,-15+bob,INK,4)
-		line(54,5+bob,74,-15+bob,INK,4)
-		dot(35,-15+bob,10,MINT)
-		dot(74,-15+bob,10,GOLD)
-		dot(54,5+bob,19,BLUE)
-		for x in [48,60]: dot(x,4+bob,2,INK)
-		draw_arc(Vector2(54,9+bob),4,0,PI,12,INK,2)
-	else:
+	if zone!=6:
 		draw_set_transform(size/2,0,Vector2.ONE*min(size.x/180,size.y/120)*Vector2(1,0.26))
 		dot(0,133,77,Color("c39386"))
 		dot(0,110,78,BLUE if zone==2 else MINT)

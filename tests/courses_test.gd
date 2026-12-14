@@ -31,7 +31,7 @@ func run():
 			world.map_page()
 		else:
 			assert(scene.organic.visible and not scene.chooser.visible and not world.visible)
-			assert(scene.play_menu.get_child_count() == 4 and scene.tests_button.text == "Teste")
+			assert(scene.play_menu.get_child_count() == 4 and scene.tests_button.text == "Traseu de învățare")
 			scene.pair_button.pressed.emit()
 			var game = scene.pairs
 			assert(game.visible and game.grade == grade)
@@ -57,26 +57,39 @@ func run():
 			scene.tests_button.pressed.emit()
 		if grade <= 9:
 			scene.open_exercises()
-		assert(quiz.grade == grade and quiz.picker.item_count == 6)
+		assert(world.visible and world.route_unit==-1)
 		var seen = {}
 		for unit in 6:
-			assert(quiz.picker.selected == unit)
-			for i in 10:
-				assert(not seen.has(quiz.prompt.text),quiz.prompt.text)
-				seen[quiz.prompt.text] = true
-				var answers = {}
-				for b in quiz.choices: answers[b.text] = b
-				assert(answers.size() == 4 and answers.has(quiz.solution),quiz.prompt.text)
-				answers[quiz.solution].pressed.emit()
-				answers[quiz.solution].pressed.emit()
-				assert(quiz.score == i+1 and quiz.explanation != "")
-				if i==9: assert(scene.progress.adventure[quiz.record_key()] == 10)
-				quiz.advance.pressed.emit()
-		quiz.back_requested.emit()
+			world.route(unit)
+			for step in 3:
+				assert(not world.route_steps[step].disabled)
+				if step<2: assert(world.route_steps[step+1].disabled)
+				world.route_steps[step].pressed.emit()
+				assert(quiz.visible and quiz.grade==grade and quiz.picker.selected==unit and not quiz.picker.visible)
+				var total=10 if step==2 else 5
+				for i in total:
+					assert(not seen.has(quiz.prompt.text),quiz.prompt.text)
+					seen[quiz.prompt.text]=true
+					var answers={}
+					for b in quiz.choices: answers[b.text]=b
+					assert(answers.size()==4 and answers.has(quiz.solution),quiz.prompt.text)
+					answers[quiz.solution].pressed.emit()
+					answers[quiz.solution].pressed.emit()
+					assert(quiz.score==i+1 and quiz.explanation!="")
+					if i==total-1: assert(scene.progress.adventure[quiz.record_key()]==total)
+					quiz.advance.pressed.emit()
+				assert(world.visible and world.route_unit==unit)
+		assert(seen.size()==120)
+		for d in 40:
+			for pair in quiz.Practice.daily(grade,20000+d):
+				assert(seen.erase(pair[1][0]))
+		assert(seen.is_empty())
+		world.route_modules()
+		scene._go_back()
 		assert(world.visible if grade<=9 else scene.organic.visible)
 		scene._go_back()
 		assert(scene.chooser.is_visible_in_tree())
 	quiz.open_set(0)
 	assert(quiz.questions.size() == 30 and quiz.picker.item_count == 13)
-	print("PASS: class selection, separate courses, 360 questions, records, navigation")
+	print("PASS: class selection, separate courses, 720 questions, daily rotation, stage locks, records, navigation")
 	quit()

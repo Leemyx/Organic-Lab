@@ -38,6 +38,7 @@ func _run() -> void:
 	await _click_scrolled(scene.scroller, scene.grade_buttons[1])
 	await _click_scrolled(scene.scroller, scene.course_action)
 	check(scene.adventure.visible and scene.adventure.course_grade == 8, "Grade VIII opens the inorganic map")
+	await _test_inorganic(scene)
 	scene._go_back()
 	await _click_scrolled(scene.scroller, scene.grade_buttons[4])
 	await _click_scrolled(scene.scroller, scene.course_action)
@@ -344,3 +345,70 @@ func _test_challenge(scene: Control) -> void:
 	check(challenge.result.is_visible_in_tree() and challenge.round_state.score == 50, "The round ends at the correct score through viewport clicks")
 	await _click_scrolled(scroller, challenge.replay_button)
 	check(challenge.play.is_visible_in_tree() and challenge.round_state.score == 0, "Replay starts a fresh round")
+
+func _test_inorganic(scene):
+	var w=scene.adventure
+	await _click_scrolled(scene.scroller,w.menu_keys[0])
+	check(w.level_keys.size()==10,"Interactive activity card opens levels")
+	await _click_scrolled(scene.scroller,w.level_keys[0])
+	for i in 4: await process_frame
+	var value=w.task.remaining[0]
+	var zone=w.task.cards[value]
+	var start=w.items[value].get_global_rect().get_center()
+	var end=w.bins[zone].get_global_rect().get_center()
+	var press=InputEventMouseButton.new()
+	press.button_index=MOUSE_BUTTON_LEFT
+	press.pressed=true
+	press.position=start
+	press.global_position=start
+	root.push_input(press,true)
+	for i in range(1,6):
+		var move=InputEventMouseMotion.new()
+		move.position=start.lerp(end,i/5.0)
+		move.global_position=move.position
+		move.relative=(end-start)/5
+		move.button_mask=MOUSE_BUTTON_MASK_LEFT
+		root.push_input(move,true)
+		await process_frame
+	press.pressed=false
+	press.position=end
+	press.global_position=end
+	root.push_input(press,true)
+	await process_frame
+	check(value in w.task.placed,"Formula drag to bin")
+	w.show_levels(1)
+	w.begin_game(0)
+	for i in 4: await process_frame
+	var answer=w.task.answers[1][0]
+	for control in [w.items[answer],w.bins[1]]:
+		scene.scroller.ensure_control_visible(control)
+		await process_frame
+		for down in [true,false]:
+			var event=InputEventScreenTouch.new()
+			event.pressed=down
+			event.position=control.get_global_rect().get_center()
+			Input.parse_input_event(event)
+			await process_frame
+		await RenderingServer.frame_post_draw
+		await process_frame
+	check(w.task.done,"Touch places a compound in the chain")
+	w.show_levels(2)
+	w.begin_game(0)
+	while w.task.shown<w.task.clues.size(): w.reveal_clue()
+	var other=w.task.choices.filter(func(s): return s!=w.task.target)[0]
+	await _click_scrolled(scene.scroller,w.items[other])
+	check(other in w.task.out,"Elimination")
+	w.show_levels(3)
+	w.begin_game(0)
+	await _click_scrolled(scene.scroller,w.items.minus)
+	check(w.task.minus==1,"Add an ion")
+	w.show_levels(4)
+	w.begin_game(0)
+	var step=w.Chem.route(w.task)[1]
+	await _click_scrolled(scene.scroller,w.items[step])
+	check(w.task.track.size()==2,"Path movement")
+	w.show_levels(5)
+	w.begin_game(0)
+	await _click_scrolled(scene.scroller,w.items[2])
+	check(w.weight_sum()==2,"Weight added")
+	w.map_page()
