@@ -30,7 +30,7 @@ var language_picker: OptionButton
 var palette_picker: OptionButton
 var animation_picker: OptionButton
 var animation_preview: LabBackdrop
-var palette_preview: Array[ColorRect] = []
+
 var builder: VBoxContainer
 var chemistry_lab: ChemistryLab
 var detective: Detective
@@ -38,8 +38,7 @@ var challenge: Challenge
 var investigation: Investigation
 var hydrogenation: HydrogenationPage
 var pairs := preload("res://modules/challenge/pairs.gd").new()
-var play_menu := VBoxContainer.new()
-var tests_button: Button
+var play_menu := GridContainer.new()
 var pair_button: HomeCard
 var topic_quiz := preload("res://modules/challenge/topic_quiz.gd").new()
 var adventure := preload("res://modules/adventure/world.gd").new()
@@ -146,19 +145,19 @@ func _ready() -> void:
 	content.add_child(builder)
 	chemistry_lab = ChemistryLab.new()
 	chemistry_lab.hide()
-	chemistry_lab.back_requested.connect(show_home)
+	chemistry_lab.back_requested.connect(_go_back)
 	chemistry_lab.reaction_completed.connect(_record_activity.bind(Progress.LAB, 1))
 	chemistry_lab.answer_checked.connect(_play_feedback)
 	content.add_child(chemistry_lab)
 	detective = Detective.new()
 	detective.hide()
-	detective.back_requested.connect(show_home)
+	detective.back_requested.connect(_go_back)
 	detective.level_completed.connect(_record_activity.bind(Progress.DETECTIVE, 1))
 	detective.answer_checked.connect(_play_feedback)
 	content.add_child(detective)
 	challenge = Challenge.new()
 	challenge.hide()
-	challenge.back_requested.connect(show_home)
+	challenge.back_requested.connect(_go_back)
 	challenge.round_completed.connect(_record_timed)
 	challenge.answer_checked.connect(_play_feedback)
 	content.add_child(challenge)
@@ -178,7 +177,7 @@ func _ready() -> void:
 	hydrogenation.answer_checked.connect(_play_feedback)
 	content.add_child(hydrogenation)
 	pairs.hide()
-	pairs.back_requested.connect(show_home)
+	pairs.back_requested.connect(_go_back)
 	pairs.matched.connect(_play_feedback)
 	pairs.round_won.connect(func(n):
 		progress.activity(Catalog.ORGANIC,"pairs",rank).ratings[n-1]=1
@@ -189,7 +188,7 @@ func _ready() -> void:
 	content.add_child(pairs)
 	topic_quiz.hide()
 	topic_quiz.records = progress.school
-	topic_quiz.back_requested.connect(_leave_quiz)
+	topic_quiz.back_requested.connect(_go_back)
 	topic_quiz.course_finished.connect(_save_course_score)
 	topic_quiz.answered.connect(_play_feedback)
 	content.add_child(topic_quiz)
@@ -216,8 +215,7 @@ func _ready() -> void:
 	add_child(touch_scroll)
 	current_page = home
 	_apply_text_size()
-	_apply_palette()
-	_apply_motion()
+	settings_page.apply_global()
 	resized.connect(_update_width)
 	if OS.has_feature("mobile") or (OS.has_feature("web") and DisplayServer.is_touchscreen_available()):
 		get_window().size_changed.connect(_fit_phone.call_deferred)
@@ -287,7 +285,7 @@ func prize_notice(title,detail,icon,count):
 	var medal=Emblem.new()
 	medal.count=count
 	medal.badge=icon
-	medal.motion=not preferences.reduced_motion
+	medal.motion=not preferences.quiet
 	medal.celebrate=true
 	medal.custom_minimum_size.x=68
 	line.add_child(medal)
@@ -316,9 +314,10 @@ func _update_width() -> void:
 		for pair in [["left", insets.x], ["top", insets.y], ["right", insets.z], ["bottom", insets.w]]:
 			margin.add_theme_constant_override("margin_" + pair[0], int(pair[1]))
 		content.custom_minimum_size.x = minf(900.0 if current_page == home else 520.0, maxf(100.0, size.x - insets.x - insets.z - 12))
-		var compact := content.custom_minimum_size.x < 350.0
 		var available_height := size.y - insets.y - insets.w
-		hero_art.custom_minimum_size = Vector2(58 if compact else 68, 62 if compact else 70)
+		play_menu.columns = 1 if content.custom_minimum_size.x < 284 else 2
+		for tile in play_menu.get_children():
+			tile.preview.custom_minimum_size.y = clampf(content.custom_minimum_size.x * 0.30,112,184)
 		_fit_chooser(available_height)
 		builder.fit_board(available_height)
 
@@ -339,10 +338,6 @@ var chooser_title: Label
 func _fit_chooser(height: float) -> void:
 	var space := clampf((height - 590.0) / 420.0, 0.0, 1.0)
 	home.custom_minimum_size.y = height
-	course_detail.visible = height > 740
-	for card in play_menu.get_children():
-		card.subtitle.visible = true
-	play_menu.add_theme_constant_override("separation", 8 if height < 650 else 14)
 	chooser.add_theme_constant_override("separation", roundi(14 + 16 * space))
 	course_action.custom_minimum_size.y = roundf(56 + 20 * space)
 	for choice in grade_buttons:
@@ -485,7 +480,7 @@ func _school():
 
 func _domain(id:String):
 	domain=id
-	rank=clampi(progress.adventure.get("rank_"+domain,0),0,2)
+	rank=clampi(progress.adventure.get("rank_"+domain,preferences.options.difficulty),0,2)
 	landing.hide()
 	chooser.hide()
 	organic.visible=id==Catalog.ORGANIC
@@ -494,6 +489,7 @@ func _domain(id:String):
 		_set_builder_rank()
 		difficulty_picker.select(rank)
 		course_title.text="Chimie organică"
+		for tile in play_menu.get_children(): tile.preview.animate(not preferences.quiet)
 		course_detail.text=Catalog.GUIDES[rank]
 		show_home()
 	else:
@@ -635,9 +631,13 @@ func _build_home() -> void:
 	course_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	course_detail = _label("", 17, LabTheme.MUTED)
 	heading.add_child(course_title)
+	hero_art = LabBackdrop.new()
+	hero_art.hero = true
+	hero_art.custom_minimum_size = Vector2(56,48)
+	hero_art.set_home_animation(preferences.home_animation)
+	heading.add_child(hero_art)
 	organic.add_child(course_detail)
 	difficulty_picker=adventure.rank_picker(organic)
-	organic_daily=adventure.daily_button(organic,_organic_extra.bind("daily"))
 	var links=HBoxContainer.new()
 	organic.add_child(links)
 	for item in [["Jurnal și trofee","journal"],["Personaj","dress"]]:
@@ -645,51 +645,37 @@ func _build_home() -> void:
 		link.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		link.pressed.connect(_organic_extra.bind(item[1]))
 		links.add_child(link)
+	organic_daily=adventure.daily_button(organic,_organic_extra.bind("daily"))
 	for state in ["normal","pressed","hover","hover_pressed","disabled"]:
 		organic_daily.remove_theme_stylebox_override(state)
 	organic_daily.get_child(0).get_child(1).remove_theme_color_override("font_color")
-	play_menu.add_theme_constant_override("separation", 12)
-	play_menu.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	organic.add_child(_label("Activități interactive",21))
+	for axis in ["h_separation","v_separation"]:
+		play_menu.add_theme_constant_override(axis,10)
 	organic.add_child(play_menu)
 	pair_button = _home_card("Perechi ascunse", "Potrivește cărțile.", LabGlyph.Glyph.ATLAS)
 	pair_button.pressed.connect(func(): pairs.start(rank); _navigate(pairs))
-	_style_game(pair_button, "ded5ff")
+	_style_game(pair_button, "a99bf4")
 	var missions := _home_card("Fabrica de molecule", "Leagă atomii între ei.", LabGlyph.Glyph.MOLECULE)
 	missions.pressed.connect(_open_workbench.bind(true))
-	_style_game(missions, "a9f2df")
+	_style_game(missions, "65d6be")
 	var connections := _home_card("Conexiuni chimice", "Unește perechile.", LabGlyph.Glyph.CONNECT)
 	connections.pressed.connect(show_module.bind(Catalog.DETECTIVE_INDEX))
-	_style_game(connections, "ffdcad")
+	_style_game(connections, "70b9ed")
 	var lab := _home_card("Repară moleculele", "Refă structura.", LabGlyph.Glyph.FLASK)
 	lab.pressed.connect(show_module.bind(Catalog.LAB_INDEX))
-	_style_game(lab, "bfdefe")
+	_style_game(lab, "e6b875")
 	module_buttons.assign([missions, lab, connections])
-	tests_button = _button("Teste și pregătire școlară")
-	tests_button.pressed.connect(_school)
-	organic.add_child(tests_button)
 
 func _organic_extra(which):
 	_navigate(adventure)
 	adventure.call(which)
 
 func _style_game(card: HomeCard, tint: String) -> void:
-	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	card.tall = true
+	card.activity_index = play_menu.get_child_count()
+	card.accent = Color(tint)
 	play_menu.add_child(card)
-	var layout := card.symbol.get_parent()
-	card.symbol.hide()
-	var icon := Control.new() if card.glyph != LabGlyph.Glyph.FLASK else LabBackdrop.new()
-	if card.glyph == LabGlyph.Glyph.FLASK:
-		hero_art = icon
-		hero_art.hero = true
-		hero_art.set_home_animation(preferences.home_animation)
-	else:
-		icon.draw.connect(_draw_game.bind(icon, card.glyph))
-	icon.custom_minimum_size = Vector2(68,70)
-	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layout.add_child(icon)
-	layout.move_child(icon, 0)
-	card.set_meta("accent",Color(tint))
 
 func _set_builder_rank():
 	var record=progress.activity(Catalog.ORGANIC,"builder",rank)
@@ -711,9 +697,7 @@ func _refresh_games():
 	for i in 4:
 		var card=play_menu.get_child(i)
 		var r=results[i]
-		var skill=Catalog.PAIR_TOPICS[rank] if i==0 else Catalog.ORGANIC_SKILLS[i-1]
-		card.detail=Words.say(skill)+"\n"+"Niveluri %d/10   ★ %d/%d"%r
-		card.refresh_copy()
+		card.set_score(r)
 
 func _game_stats(key,records,difficulty):
 	var total=0
@@ -729,44 +713,6 @@ func _game_stats(key,records,difficulty):
 	var result=progress.activity(Catalog.ORGANIC,key,difficulty)
 	result.summary=[finished,total]
 	for mission in records: result.ratings[mission]=records[mission].stars
-
-func _draw_game(icon: Control, glyph: int) -> void:
-	var ink=Color("112332")
-	var mint=Color("65eac6")
-	var lilac=Color("b4a2ff")
-	var sky=Color("79cdff")
-	icon.draw_circle(Vector2(34,35),33,Color("183543"))
-	icon.draw_arc(Vector2(34,35),32,-2.8,1.6,48,Color("376071"),1.5,true)
-	if glyph==LabGlyph.Glyph.ATLAS:
-		for i in 2:
-			icon.draw_set_transform(Vector2(23+20*i,34+i*4),-.26 if i==0 else .18)
-			var paper=LabTheme.panel(lilac if i==0 else mint,ink,6)
-			icon.draw_style_box(paper,Rect2(-15,-21,30,42))
-			icon.draw_rect(Rect2(-9,-14,18,2),Color(ink,.45))
-			icon.draw_string(ThemeDB.fallback_font,Vector2(-14,5),"C" if i==0 else "H",HORIZONTAL_ALIGNMENT_CENTER,28,17,ink)
-			icon.draw_circle(Vector2(8,14),2,ink)
-	elif glyph==LabGlyph.Glyph.MOLECULE:
-		var center=Vector2(32,36)
-		var atoms=[Vector2(16,18),Vector2(53,24),Vector2(17,52),Vector2(48,54)]
-		for point in atoms:
-			icon.draw_line(center,point,Color("92aec7"),5,true)
-			icon.draw_line(center,point,Color.WHITE,1.5,true)
-		for point in atoms: _sphere(icon,point,7,sky)
-		_sphere(icon,center,12,mint)
-	else:
-		for i in 3:
-			var a=Vector2(15,17+18*i)
-			var b=Vector2(53,17+18*[1,2,0][i])
-			var color=[mint,lilac,sky][i]
-			icon.draw_line(a,b,ink,7,true)
-			icon.draw_line(a,b,color,3,true)
-			for point in [a,b]: _sphere(icon,point,7,color)
-
-func _sphere(icon:Control,point:Vector2,r:float,color:Color):
-	icon.draw_circle(point,r+1,Color("10212b"),true,-1,true)
-	icon.draw_circle(point,r,color.darkened(.4),true,-1,true)
-	icon.draw_circle(point-Vector2.ONE*r*.15,r*.81,color,true,-1,true)
-	icon.draw_circle(point-Vector2.ONE*r*.35,r*.27,Color.WHITE,true,-1,true)
 
 func _home_card(heading: String, detail: String, glyph: int, tall := false, featured := false) -> HomeCard:
 	var card := HomeCard.new()
@@ -799,91 +745,34 @@ func _button(value: String) -> Button:
 	return button
 
 func _build_settings() -> void:
-	settings_page = VBoxContainer.new()
-	settings_page.add_theme_constant_override("separation", 18)
+	settings_page=preload("res://scripts/ui/settings_center.gd").new()
 	settings_page.hide()
 	content.add_child(settings_page)
-	settings_back = _button("← Înapoi la meniu")
-	settings_back.pressed.connect(_go_back)
-	settings_page.add_child(settings_back)
-	settings_page.add_child(_label("Setări", 32))
-	var appearance := PanelContainer.new()
-	appearance.theme_type_variation = &"MissionPanel"
-	settings_page.add_child(appearance)
-	var options := VBoxContainer.new()
-	options.add_theme_constant_override("separation", 9)
-	appearance.add_child(options)
-	options.add_child(_label("Aspect", 19, LabTheme.CYAN))
-	options.add_child(_label("Temă", 14, LabTheme.MUTED))
-	palette_picker = _settings_picker(options)
+	# Keep selection models shared with keyboard shortcuts and existing saves.
+	var models=VBoxContainer.new()
+	models.hide()
+	settings_page.add_child(models)
+	palette_picker=_settings_picker(models)
 	_refresh_palette_choices()
-	palette_picker.item_selected.connect(func(index: int): _set_palette(palette_picker.get_item_id(index)))
-	var swatches := HBoxContainer.new()
-	swatches.add_theme_constant_override("separation", 4)
-	options.add_child(swatches)
-	for _index in 5:
-		var swatch := ColorRect.new()
-		swatch.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		swatch.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		swatch.custom_minimum_size.y = 19
-		swatches.add_child(swatch)
-		palette_preview.append(swatch)
-	var animation_row := HBoxContainer.new()
-	animation_row.add_theme_constant_override("separation", 10)
-	options.add_child(animation_row)
-	var animation_options := VBoxContainer.new()
-	animation_options.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	animation_options.alignment = BoxContainer.ALIGNMENT_CENTER
-	animation_row.add_child(animation_options)
-	animation_options.add_child(_label("Animație în meniu", 14, LabTheme.MUTED))
-	animation_picker = _settings_picker(animation_options)
-	animation_picker.fit_to_longest_item = false
+	palette_picker.item_selected.connect(func(i): _set_palette(palette_picker.get_item_id(i)))
+	animation_picker=_settings_picker(models)
 	_refresh_animation_choices()
 	animation_picker.item_selected.connect(_set_home_animation)
-	animation_preview = LabBackdrop.new()
-	animation_preview.hero = true
-	animation_preview.custom_minimum_size = Vector2(78, 76)
-	animation_preview.set_home_animation(preferences.home_animation)
-	animation_row.add_child(animation_preview)
-	var controls := PanelContainer.new()
-	controls.theme_type_variation = &"MissionPanel"
-	settings_page.add_child(controls)
-	var adjustments := VBoxContainer.new()
-	adjustments.add_theme_constant_override("separation", 8)
-	controls.add_child(adjustments)
-	adjustments.add_child(_label("Limbă", 19, LabTheme.CYAN))
-	language_picker = _settings_picker(adjustments)
-	for name in ["Română", "English", "Русский"]:
-		language_picker.add_item(name)
+	language_picker=_settings_picker(models)
+	for title in ["Română","English","Русский"]: language_picker.add_item(title)
 	language_picker.select(Preferences.LOCALES.find(preferences.locale))
 	language_picker.item_selected.connect(_set_language)
-	adjustments.add_child(_label("Accesibilitate", 19, LabTheme.CYAN))
-	motion_toggle = CheckButton.new()
-	motion_toggle.text = "Animații reduse"
-	motion_toggle.custom_minimum_size.y = 60
-	motion_toggle.set_pressed_no_signal(preferences.reduced_motion)
+	motion_toggle=CheckButton.new()
+	text_toggle=CheckButton.new()
+	sound_toggle=CheckButton.new()
+	for t in [motion_toggle,text_toggle,sound_toggle]: models.add_child(t)
+	motion_toggle.button_pressed=preferences.reduced_motion
+	text_toggle.button_pressed=preferences.large_text
+	sound_toggle.button_pressed=preferences.sound_enabled
 	motion_toggle.toggled.connect(_set_motion)
-	font_sizes[motion_toggle] = 16
-	adjustments.add_child(motion_toggle)
-	text_toggle = CheckButton.new()
-	text_toggle.text = "Text mai mare"
-	text_toggle.custom_minimum_size.y = 60
-	text_toggle.set_pressed_no_signal(preferences.large_text)
 	text_toggle.toggled.connect(_set_large_text)
-	font_sizes[text_toggle] = 16
-	adjustments.add_child(text_toggle)
-	sound_toggle = CheckButton.new()
-	sound_toggle.text = "Sunete de joc"
-	sound_toggle.custom_minimum_size.y = 60
-	sound_toggle.set_pressed_no_signal(preferences.sound_enabled)
 	sound_toggle.toggled.connect(_set_sound)
-	font_sizes[sound_toggle] = 16
-	adjustments.add_child(sound_toggle)
-	settings_page.add_child(_label("Preferințele se păstrează pe acest dispozitiv. Jocul funcționează fără cont și fără internet.", 16, LabTheme.MUTED))
-	settings_status = _label("", 14, LabTheme.CYAN)
-	if preferences.last_error != OK:
-		settings_status.text = "Preferințele nu au putut fi citite. Folosim valorile implicite."
-	settings_page.add_child(settings_status)
+	settings_page.setup(self)
 
 func _settings_picker(parent: Control) -> OptionButton:
 	var picker := OptionButton.new()
@@ -894,7 +783,7 @@ func _settings_picker(parent: Control) -> OptionButton:
 
 func _refresh_palette_choices() -> void:
 	palette_picker.clear()
-	for index in [3, 4, 5, 6, 0, 1, 2, 7, 8, 9, 10]:
+	for index in Preferences.PALETTES.size():
 		var colors: Dictionary = LabTheme.PALETTES[Preferences.PALETTES[index]]
 		var swatch := Image.create_empty(18, 18, false, Image.FORMAT_RGBA8)
 		swatch.fill(colors.primary)
@@ -917,26 +806,35 @@ func _refresh_animation_choices() -> void:
 func _set_home_animation(index: int) -> void:
 	preferences.home_animation = animation_picker.get_item_metadata(index)
 	hero_art.set_home_animation(preferences.home_animation)
-	animation_preview.set_home_animation(preferences.home_animation)
+	hero_art.visible=preferences.home_animation!="off"
+	settings_page.restore_preview()
 	_save_preferences()
 
 func _apply_palette() -> void:
-	var palette: Dictionary = LabTheme.PALETTES[preferences.palette]
+	var palette: Dictionary = LabTheme.PALETTES[preferences.palette].duplicate()
+	if preferences.options.contrast:
+		var light=palette.get("light",false)
+		palette.background=Color.WHITE if light else Color.BLACK
+		palette.ink=Color.BLACK if light else Color.WHITE
+		palette.muted=palette.ink
+		palette.border=palette.ink
 	background.color = palette.background
 	theme = LabTheme.create(palette)
 	for card in play_menu.get_children():
-		var accent:Color=card.get_meta("accent")
+		var accent:Color=card.accent
 		for state in ["normal","hover","pressed"]:
-			var amount=0.05 if state=="normal" else 0.14
-			card.add_theme_stylebox_override(state,LabTheme.panel(palette.surface.lerp(accent,amount),palette.border,16))
-		card.subtitle.add_theme_color_override("font_color",palette.primary)
+			var amount=0.12 if state=="normal" else (0.24 if state=="hover" else 0.36)
+			var surface = LabTheme.panel(palette.surface.lerp(accent,amount),palette.border.lerp(accent,0.32),18)
+			surface.shadow_size = 4
+			surface.shadow_color = Color(0,0,0,0.14)
+			surface.shadow_offset = Vector2(0,2)
+			card.add_theme_stylebox_override(state,surface)
+		card.subtitle.add_theme_color_override("font_color",palette.get("muted",LabTheme.MUTED))
+		card.score.add_theme_color_override("font_color",accent if palette.surface.get_luminance()<0.35 else accent.darkened(0.6))
 		card.headline.add_theme_color_override("font_color",palette.get("ink",LabTheme.INK))
 	backdrop.apply_palette(palette)
 	hero_art.apply_palette(palette)
-	animation_preview.apply_palette(palette)
-	var preview_colors := [palette.background, palette.surface, palette.board, palette.primary, palette.highlight]
-	for index in palette_preview.size():
-		palette_preview[index].color = preview_colors[index]
+	settings_page.refresh()
 	if is_instance_valid(builder):
 		builder.apply_palette(palette)
 	investigation.apply_palette(palette)
@@ -959,18 +857,18 @@ func _set_language(index: int) -> void:
 	_save_preferences()
 
 func _apply_motion() -> void:
-	backdrop.set_motion(not preferences.reduced_motion)
-	hero_art.set_motion(not preferences.reduced_motion)
-	animation_preview.set_motion(not preferences.reduced_motion)
+	backdrop.set_motion(not preferences.quiet)
+	hero_art.set_motion(not preferences.quiet)
+	settings_page.restore_preview()
 	for card in home_cards:
-		card.set_motion(not preferences.reduced_motion)
-	builder.set_motion(not preferences.reduced_motion)
-	chemistry_lab.set_motion(not preferences.reduced_motion)
-	detective.set_motion(not preferences.reduced_motion)
-	hydrogenation.set_motion(not preferences.reduced_motion)
-	pairs.motion = not preferences.reduced_motion
+		card.set_motion(not preferences.quiet)
+	builder.set_motion(not preferences.quiet)
+	chemistry_lab.set_motion(not preferences.quiet)
+	detective.set_motion(not preferences.quiet)
+	hydrogenation.set_motion(not preferences.quiet)
+	pairs.motion = not preferences.quiet
 	adventure.update_flames()
-	reward_notice.motion = not preferences.reduced_motion
+	reward_notice.motion = not preferences.quiet
 
 func _set_motion(enabled: bool) -> void:
 	preferences.reduced_motion = enabled
@@ -995,7 +893,10 @@ func _play_feedback(correct: bool) -> void:
 	_play_sound(CORRECT_SOUND if correct else RETRY_SOUND)
 
 func _play_sound(sound: AudioStream) -> void:
-	if preferences.sound_enabled:
+	var o=preferences.options
+	var key="navigation" if sound==NAVIGATE_SOUND else ("correct" if sound==CORRECT_SOUND else "incorrect")
+	if preferences.sound_enabled and o[key] and o.master*o.effects>0:
+		sound_player.volume_db=-4+linear_to_db(o.master*o.effects*.0001)
 		sound_player.stream = sound
 		if DisplayServer.get_name() != "headless":
 			sound_player.play()
@@ -1051,7 +952,10 @@ func _refresh_progress() -> void:
 
 func _save_preferences() -> void:
 	var result: Error = preferences.save_preferences()
+	settings_status.visible=result!=OK or (OS.has_feature("web") and not OS.is_userfs_persistent())
 	settings_status.text = "Preferințe salvate." if result == OK else "Salvarea a eșuat. Preferințele se aplică doar acum."
+
+	if result==OK and settings_status.visible: settings_status.text="Stocarea locală nu este disponibilă."
 
 func _open_investigation(demo: bool) -> void:
 	selected_module = -1
@@ -1082,6 +986,16 @@ func _open_reaction() -> void:
 	_navigate(hydrogenation)
 
 func _go_back() -> void:
+	if preferences.options.confirm:
+		var running=current_page==pairs and pairs.found<4
+		running=running or (current_page==topic_quiz and topic_quiz.index<topic_quiz.questions.size() and (topic_quiz.index<topic_quiz.questions.size()-1 or not topic_quiz.feedback.visible or topic_quiz.replace_question))
+		running=running or (current_page in [chemistry_lab,detective] and current_page.state.get("active",-1)>=0)
+		if running:
+			settings_page.confirm("Părăsești activitatea?",_leave_page)
+			return
+	_leave_page()
+
+func _leave_page() -> void:
 	if current_page == topic_quiz:
 		_leave_quiz()
 		return
@@ -1158,6 +1072,7 @@ func _save_notebook() -> void:
 	investigation.set_save_status(storage_status)
 
 func _navigate(page: Control) -> void:
+	if current_page==settings_page: settings_page.flush()
 	touch_scroll.stop()
 	_save_notebook()
 	reward_notice.dismiss()
@@ -1171,7 +1086,7 @@ func _navigate(page: Control) -> void:
 		screen.hide()
 		screen.modulate.a = 1.0
 	current_page = page
-	var junior=domain==Catalog.INORGANIC or (domain==Catalog.SCHOOL and active_grade<10)
+	var junior=(domain==Catalog.INORGANIC or (domain==Catalog.SCHOOL and active_grade<10)) and preferences.palette=="science_lab" and not preferences.options.contrast
 	adventure.theme=pastel_theme if junior else null
 	topic_quiz.theme=adventure.theme
 	for b in topic_quiz.choices:
@@ -1180,18 +1095,19 @@ func _navigate(page: Control) -> void:
 			b.remove_theme_stylebox_override(state)
 			b.remove_theme_color_override("font_color" if state=="normal" else "font_"+state+"_color")
 	if junior and page==topic_quiz: _setup_course_style()
-	background.color = Color("ffdfd2") if junior and page in [adventure,topic_quiz] else LabTheme.PALETTES[preferences.palette].background
+	background.color = Color("ffdfd2") if junior and page in [adventure,topic_quiz] else backdrop.palette.background
 	_update_width()
 	backdrop.set_active(page == home)
-	scroller.follow_focus = page in [detective, challenge, progress_page, investigation, hydrogenation, atlas]
+	scroller.follow_focus = page in [settings_page, detective, challenge, progress_page, investigation, hydrogenation, atlas]
 	page.show()
 	scroller.scroll_vertical = 0
-	if not preferences.reduced_motion:
+	if not preferences.quiet:
 		page.modulate.a = 0.20
 		transition = create_tween()
 		transition.tween_property(page, "modulate:a", 1.0, 0.16).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 func show_settings() -> void:
+	if progress.write_error or notebook.write_error: settings_page.status("Salvarea a eșuat.")
 	selected_module = -1
 	_navigate(settings_page)
 	settings_back.grab_focus()

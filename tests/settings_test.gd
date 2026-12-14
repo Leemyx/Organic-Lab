@@ -127,7 +127,8 @@ func _run() -> void:
 		scene.palette_picker.item_selected.emit(row)
 		var palette: Dictionary = LabTheme.PALETTES[id]
 		check(scene.background.color == palette.background and scene.hero_art.palette.motif == palette.motif, "Theme changes the atmosphere")
-		check(scene.tests_button.get_theme_stylebox("normal").bg_color == palette.surface, "Theme changes the test button")
+		check(scene.organic_daily.get_theme_stylebox("normal").bg_color == palette.surface, "Theme changes the organic daily button")
+		check(scene.landing.is_ancestor_of(scene.sections[2]) and scene.organic.find_children("*","Button",true,false).all(func(b): return b.text!="Teste și pregătire școlară"), "School entry belongs only to the main menu")
 		check(board.canvas.board_style.bg_color == palette.board and board.graph.atoms.size() == 1, "Theme preserves the current molecule")
 		check(restored.load_preferences() == OK and restored.palette == id, "New theme persists from the picker")
 	check(not scene.backdrop.is_processing(), "Background animation stays idle in modules")

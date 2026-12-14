@@ -34,6 +34,8 @@ var subtitle: Label
 var picker := OptionButton.new()
 var prompt: Label
 var counter: Label
+var explain=true
+var symbols=false
 var feedback: Label
 var choices: Array[Button] = []
 var advance: Button
@@ -182,7 +184,8 @@ func _choose(i: int) -> void:
 	answered.emit(correct)
 	for button in choices:
 		button.disabled = true
-	feedback.text = ("Corect!" if correct else "Răspuns corect: %s" % solution) + "\n" + explanation
+	feedback.text = ("Corect!" if correct else "Răspuns corect: %s" % solution) + ("\n" + explanation if correct or explain else "")
+	if symbols: feedback.text=("✓ " if correct else "× ")+feedback.text
 	advance.text = "Întrebarea următoare"
 	if replace_question:
 		mistakes.append([prompt.text,choices[i].text,solution,explanation])

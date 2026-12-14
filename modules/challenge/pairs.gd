@@ -56,11 +56,22 @@ var found := 0
 var first := -1
 var second := -1
 var motion := true
+var options={}
+var elapsed=0
+var watch=Label.new()
+var timer=Timer.new()
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 10)
 	_back_button(back_requested.emit)
 	heading = _label(self, "", 22)
+	add_child(watch)
+	add_child(timer)
+	timer.timeout.connect(func():
+		elapsed+=1
+		watch.text="%02d:%02d"%[int(elapsed/60.0),elapsed%60])
+	visibility_changed.connect(func():
+		if not is_visible_in_tree(): timer.stop())
 	_label(self, "Întoarce câte un cartonaș din fiecare coloană.", 15, LabTheme.MUTED)
 	var grid := GridContainer.new()
 	grid.columns = 2
@@ -87,6 +98,11 @@ func _deal() -> void:
 	first = -1
 	second = -1
 	found = 0
+	elapsed=0
+	watch.visible=options.get("timers",false)
+	watch.text="00:00"
+	if watch.visible: timer.start(1.0)
+	else: timer.stop()
 	next.hide()
 	heading.text = "%d / %d   ·   %s" % [level+1, ROUNDS[rank].size(), ROUNDS[rank][level][0]]
 	message.text = "Găsește cele patru perechi."
@@ -111,7 +127,7 @@ func _paint(i: int, revealed: bool) -> void:
 	style.set_content_margin_all(6)
 	for state in ["normal","hover","pressed","disabled"]:
 		card.add_theme_stylebox_override(state, style)
-	if motion and revealed:
+	if motion and revealed and options.get("feedback",true):
 		card.pivot_offset = card.size/2
 		card.scale = Vector2(0.65,0.93)
 		card.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(card,"scale",Vector2.ONE,0.22)
@@ -137,14 +153,17 @@ func flip(i: int) -> void:
 	matched.emit(correct)
 	if not correct:
 		second = i
-		message.text = "Mai încearcă! Atinge o carte pentru o nouă încercare."
+		message.text = ("× " if options.get("symbols",false) else "")+"Mai încearcă! Atinge o carte pentru o nouă încercare."
+		if options.get("hints",false):
+			message.text+="\n"+tr("Compară cele două coloane.")
 		return
 	cards[first].disabled = true
 	cards[i].disabled = true
 	first = -1
 	found += 1
-	message.text = "Ai găsit %d din 4 perechi!" % found
+	message.text = ("✓ " if options.get("symbols",false) else "")+"Ai găsit %d din 4 perechi!" % found
 	if found == 4:
+		timer.stop()
 		round_won.emit(level+1)
 		message.text = ("Ai completat toate cele %d de perechi!" % (4*ROUNDS[rank].size()) if level+1==ROUNDS[rank].size() else "Rundă completă!") + " Încercări în total: %d" % turns
 		next.text = "Joacă din nou" if level+1==ROUNDS[rank].size() else "Runda următoare"

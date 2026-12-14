@@ -1,16 +1,37 @@
 extends RefCounted
 ## Appearance, language and accessibility. Game progress is separate.
 const LOCALES := ["ro", "en", "ru"]
-const PALETTES := ["amethyst", "ocean", "amber", "science_lab", "neon_chemistry", "dark_mode", "light_academic", "spectrum", "patina", "porcelain", "arctic"]
+const PALETTES := ["amethyst", "ocean", "amber", "science_lab", "neon_chemistry", "dark_mode", "light_academic", "spectrum", "patina", "porcelain", "arctic","midnight","emerald","sandstone","graphite"]
 const DEFAULT_PALETTE := "science_lab"
 const HOME_ANIMATIONS := {
 	"atom": "Atom orbitant", "molecule": "Moleculă de etenă", "glassware": "Sticlărie",
 	"methane": "Metan tetraedric", "carbon_dioxide": "Dioxid de carbon", "benzene": "Inel de benzen",
 	"chromatogram": "Cromatografie", "water": "Apă (H₂O)", "ammonia": "Amoniac (NH₃)",
+	"particles":"Particule", "hexagons":"Hexagoane", "waves":"Unde", "off":"Dezactivată",
 	"theme": "După temă",
 }
 const DEFAULT_HOME_ANIMATION := "atom"
+const DEFAULTS = {
+	"density":1,"scale":100,"intensity":100,"background":true,
+	"master":100,"effects":100,"music_volume":25,"music":false,
+	"navigation":true,"correct":true,"incorrect":true,
+	"hints":false,"explain":true,"tutorial":false,"feedback":true,"timers":false,
+	"confirm":false,"resume":true,"difficulty":0,"contrast":false,"symbols":false,
+	"targets":false,"low_fx":false,"performance":0,"text_size":100
+}
+var options = DEFAULTS.duplicate()
 var reduced_motion := false
+var quiet: bool:
+	get: return reduced_motion or options.low_fx or options.performance==1 or options.intensity==0
+
+static func valid(key, value):
+	if not DEFAULTS.has(key) or typeof(value)!=typeof(DEFAULTS[key]): return false
+	if value is bool: return true
+	if key in ["density","difficulty","performance"]: return value>=0 and value<=2
+	if key=="scale": return value>=85 and value<=115
+	if key=="text_size": return value>=90 and value<=125
+	return value>=0 and value<=100
+
 var large_text := false
 var locale := "ro"
 var palette := DEFAULT_PALETTE
@@ -27,10 +48,15 @@ func load_preferences() -> Error:
 		return OK
 	if last_error != OK:
 		return last_error
+	options=DEFAULTS.duplicate()
+	for key in options:
+		var v=config.get_value("options",key,options[key])
+		if valid(key,v): options[key]=v
 	var motion: Variant = config.get_value("accessibility", "reduced_motion", false)
 	var text_size: Variant = config.get_value("accessibility", "large_text", false)
 	reduced_motion = motion if motion is bool else false
 	large_text = text_size if text_size is bool else false
+	if not config.has_section_key("options","text_size") and large_text: options.text_size=120
 	var language: Variant = config.get_value("appearance", "locale", "ro")
 	var saved_palette: Variant = config.get_value("appearance", "palette", DEFAULT_PALETTE)
 	locale = language if language in LOCALES else "ro"
@@ -49,5 +75,7 @@ func save_preferences() -> Error:
 	config.set_value("appearance", "palette", palette)
 	config.set_value("appearance", "home_animation", home_animation)
 	config.set_value("audio", "effects", sound_enabled)
-	last_error = config.save(path)
+	for key in options: config.set_value("options",key,options[key])
+	last_error = config.save(path+".tmp")
+	if last_error==OK: last_error=DirAccess.rename_absolute(path+".tmp",path)
 	return last_error

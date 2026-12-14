@@ -32,10 +32,10 @@ func save():
 	shell.progress.save_adventure()
 
 func course_ink():
-	return LabSkin.PALETTES[shell.preferences.palette].get("ink",LabSkin.INK) if (domain==Catalog.ORGANIC or course_grade>=10) else Art.INK
+	return LabSkin.PALETTES[shell.preferences.palette].get("ink",LabSkin.INK) if (domain==Catalog.ORGANIC or course_grade>=10 or shell.preferences.palette!="science_lab" or shell.preferences.options.contrast) else Art.INK
 
 func style(index):
-	if (domain==Catalog.ORGANIC or course_grade>=10):
+	if (domain==Catalog.ORGANIC or course_grade>=10 or shell.preferences.palette!="science_lab" or shell.preferences.options.contrast):
 		var palette=LabSkin.PALETTES[shell.preferences.palette]
 		var box=LabSkin.panel(palette.surface if index==5 else palette.board,palette.border,14)
 		box.set_content_margin_all(10)
@@ -74,7 +74,7 @@ func button(value,action,color=4,parent=null):
 	b.add_theme_font_size_override("font_size",19 if shell.preferences.large_text else 16)
 	for state in ["normal","hover","pressed","disabled","hover_pressed"]:
 		var s = style(color)
-		if state=="hover": s.bg_color = s.bg_color.lightened(0.09 if (domain==Catalog.ORGANIC or course_grade>=10) else 0.3)
+		if state=="hover": s.bg_color = s.bg_color.lightened(0.09 if (domain==Catalog.ORGANIC or course_grade>=10 or shell.preferences.palette!="science_lab" or shell.preferences.options.contrast) else 0.3)
 		if "pressed" in state: s.bg_color = s.bg_color.darkened(0.1)
 		b.add_theme_stylebox_override(state,s)
 		b.add_theme_color_override("font_color" if state=="normal" else "font_"+state+"_color",course_ink())
@@ -92,7 +92,7 @@ func illustration(i,parent,h=95):
 	var a = Art.new()
 	a.zone = i
 	a.look = data.look
-	a.motion = not shell.preferences.reduced_motion
+	a.motion = not shell.preferences.quiet
 	a.custom_minimum_size.y = h
 	a.mouse_filter = MOUSE_FILTER_IGNORE
 	return add_item(a,parent)

@@ -7,6 +7,10 @@ const CYAN := Color("a9f8df")
 const VIOLET := Color("c6b4ff")
 const WEB_SYMBOLS = preload("res://assets/fonts/DejaVuSans.ttf")
 const PALETTES := {
+	"graphite":{name="Graphite",background=Color("19191b"), surface=Color("303033"), board=Color("222225"), border=Color("58585f"), primary=Color("f8e8a0"), highlight=Color("eaeaf0")},
+	"sandstone":{name="Sandstone",background=Color("f7edda"), surface=Color("fff9ea"), board=Color("efdfc4"), border=Color("b69b7a"), primary=Color("87411d"), highlight=Color("655229"),light=true,ink=Color("342516"),muted=Color("675039"),action=Color("83401d")},
+	"emerald":{name="Emerald",background=Color("071f1c"), surface=Color("113831"), board=Color("0c2926"), border=Color("367064"), primary=Color("73edac"), highlight=Color("ffda88")},
+	"midnight":{name="Midnight",background=Color("090d24"), surface=Color("151d43"), board=Color("101634"), border=Color("49507d"), primary=Color("b2a8ff"), highlight=Color("f5bbeb")},
 	"amethyst": {"name": "Ametist", "background": Color("100d18"), "surface": Color("211d33"), "board": Color("18142a"), "border": Color("493964"), "primary": Color("a9f8df"), "highlight": Color("c6b4ff")},
 	"ocean": {"name": "Ocean", "background": Color("091724"), "surface": Color("102b42"), "board": Color("0b2034"), "border": Color("2e5571"), "primary": Color("79defb"), "highlight": Color("a8d3ff")},
 	"amber": {"name": "Chihlimbar", "background": Color("1b120e"), "surface": Color("302018"), "board": Color("261913"), "border": Color("69503a"), "primary": Color("ffd18b"), "highlight": Color("ffbfa9")},

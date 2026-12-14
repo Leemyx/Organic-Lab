@@ -18,6 +18,8 @@ const AMMONIA_BOND_ANGLE := deg_to_rad(106.67)
 var hero := false
 var open_scene := false
 var motion := true
+var intensity := 1.0
+var fps := 24.0
 var phase := 0.0
 var active := true
 var palette: Dictionary = LabTheme.PALETTES.science_lab
@@ -67,6 +69,7 @@ func _sphere_texture(color: Color) -> GradientTexture2D:
 
 func set_home_animation(value: String) -> void:
 	home_animation = value
+	_sync_processing()
 	phase = 0.0
 	queue_redraw()
 
@@ -81,16 +84,17 @@ func set_active(enabled: bool) -> void:
 	queue_redraw()
 
 func _sync_processing() -> void:
-	set_process(active and motion and is_visible_in_tree())
+	set_process(active and motion and is_visible_in_tree() and (not hero or home_animation!="off"))
 
 func _process(delta: float) -> void:
-	phase = fposmod(phase + delta * 0.8, TAU)
+	phase = fposmod(phase + delta * 0.8 * intensity, TAU)
 	redraw_elapsed += delta
-	if redraw_elapsed >= 1.0 / 24.0:
+	if redraw_elapsed >= 1.0 / fps:
 		redraw_elapsed = 0.0
 		queue_redraw()
 
 func _draw() -> void:
+	if hero and home_animation=="off": return
 	if glow == null or size.x < 2.0 or size.y < 2.0:
 		return
 	var animation := phase if motion else 0.8
@@ -107,6 +111,12 @@ func _draw() -> void:
 	if hero:
 		var scene: String = palette.get("hero", _theme_animation()) if home_animation == "theme" else home_animation
 		match scene:
+			"hexagons": _draw_hexagons(palette.primary,center+Vector2(8*sin(animation),0))
+			"waves":
+				for j in 3:
+					var line=PackedVector2Array()
+					for i in 41: line.append(Vector2(i*size.x/40,center.y+size.y*.19*sin(i*.21+animation+j*.82)))
+					draw_polyline(line,Color(palette.primary,1-j*.24),2,true)
 			"atom": _draw_atom(center, animation)
 			"molecule": _draw_ethene(center, animation)
 			"glassware": _draw_glassware(center, animation)

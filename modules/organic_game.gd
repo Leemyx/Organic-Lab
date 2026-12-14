@@ -17,6 +17,9 @@ var accent = Color("88f1ce")
 
 const Catalog=preload("res://scripts/data/module_catalog.gd")
 var writable=true
+var resume_sessions=true
+var symbols=false
+var visual_feedback=true
 
 func start(value:int):
 	rank=clampi(value,0,2)
@@ -42,6 +45,9 @@ func start(value:int):
 				merge_records(prior)
 				state.imported=true
 				persist()
+	if not resume_sessions:
+		state.active=-1
+		state["games" if state.has("records") else "runs"]={}
 	message = ""
 	render()
 
@@ -69,7 +75,15 @@ func defaults() -> Dictionary:
 func persist():
 	if path.is_empty() or not writable: return
 	var cfg = ConfigFile.new()
-	cfg.set_value("game","state",state)
+	var stored=state
+	if not resume_sessions:
+		stored=state.duplicate()
+		stored.active=-1
+		var key="games" if stored.has("records") else "runs"
+		stored[key]={}
+		var old=ConfigFile.new()
+		if old.load(path)==OK: stored[key]=old.get_value("game","state",{}).get(key,{})
+	cfg.set_value("game","state",stored)
 	var temp=path+".tmp"
 	var error=cfg.save(temp)
 	if error==OK: error=DirAccess.rename_absolute(temp,path)
@@ -93,9 +107,9 @@ func begin(title:String):
 	var bar = row()
 	back_button = action("‹ Meniu",back_requested.emit,bar)
 	label(title,19,bar)
-	status = label(message,15)
+	status = label((("✓ " if good else "× ") if symbols else "")+message,15)
 	status.visible = message!=""
-	status.modulate = Color("92ffcf" if good else "ffbda4")
+	status.modulate = Color("92ffcf" if good else "ffbda4") if visual_feedback else Color.WHITE
 	status.add_theme_color_override("font_color",Color.WHITE)
 	var box = StyleBoxFlat.new()
 	box.bg_color = Color("17364c")

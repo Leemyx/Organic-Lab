@@ -212,7 +212,7 @@ func construction():
 	graph = preload("res://modules/molecule_builder/molecule_graph.gd").new()
 	var canvas = preload("res://modules/molecule_builder/molecule_canvas.gd").new()
 	canvas.graph = graph
-	canvas.motion = not shell.preferences.reduced_motion
+	canvas.motion = not shell.preferences.quiet
 	var g = grid(4,inputs)
 	var group = ButtonGroup.new()
 	for tool in ["C","H","O","N","1","2","3","erase"]:
@@ -303,9 +303,10 @@ func resolve(ok,given):
 		if not data.errors.has(current) and (current[1]!=9 or not data.errors.any(func(e): return same_error(e,current))): data.errors.append(current)
 	save()
 	shell._play_feedback(ok)
-	feedback.text = ("Corect! +1 ★" if ok else "Mai încearcă!  "+given)+"\n"+solution+"\n"+explanation
-	feedback.add_theme_stylebox_override("normal",style(1 if ok else 0))
-	if not shell.preferences.reduced_motion:
+	feedback.text = ("Corect! +1 ★" if ok else "Mai încearcă!  "+given)+"\n"+solution+("\n"+explanation if ok or shell.preferences.options.explain else "")
+	if shell.preferences.options.symbols: feedback.text=("✓ " if ok else "× ")+feedback.text
+	feedback.add_theme_stylebox_override("normal",style((1 if ok else 0) if shell.preferences.options.feedback else 5))
+	if not shell.preferences.quiet:
 		feedback.modulate.a = 0.2
 		create_tween().tween_property(feedback,"modulate:a",1.0,0.3)
 	button("Continuă",advance,3)

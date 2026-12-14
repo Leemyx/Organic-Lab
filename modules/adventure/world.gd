@@ -177,7 +177,7 @@ func roll(disk):
 	go.disabled = true
 	var choice = randi_range(0,4)
 	var tween = disk.create_tween()
-	tween.tween_property(disk,"rotation",TAU*(4-choice/5.0),0.01 if shell.preferences.reduced_motion else 1.8).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tween.tween_property(disk,"rotation",TAU*(4-choice/5.0),0.01 if shell.preferences.quiet else 1.8).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tween.tween_callback(func():
 		if is_visible_in_tree() and is_ancestor_of(disk): start(choice,lobby))
 

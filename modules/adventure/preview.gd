@@ -17,6 +17,18 @@ var neg_charge=1
 var plus="Mg²⁺"
 var minus="Cl⁻"
 
+# Only the six menu illustrations start this short, one-shot animation.
+var preview_tween: Tween
+var progress := 1.0:
+	set(value):
+		progress = value
+		queue_redraw()
+
+func play_preview(delay := 0.0):
+	if preview_tween: preview_tween.kill()
+	preview_tween = create_tween()
+	preview_tween.tween_property(self,"progress",1.0,0.85).from(0.0).set_delay(delay)
+
 func _ready():
 	mouse_filter=MOUSE_FILTER_IGNORE
 	resized.connect(queue_redraw)
@@ -46,12 +58,13 @@ func arrow(a,b):
 func _draw():
 	var scale_factor=minf(size.x/160.0,size.y/100.0)
 	draw_set_transform((size-Vector2(160,100)*scale_factor)*.5,0,Vector2.ONE*scale_factor)
+	var pulse := sin(PI*progress)
 	match game:
 		0:
 			chip(6,8,43,25,"Fe")
-			chip(59,3,42,25,"O₂")
 			chip(109,8,45,25,"Cu")
 			arrow(Vector2(79,31),Vector2(118,60))
+			chip(59+38*pulse,3+30*pulse,42,25,"O₂",Color.WHITE.lerp(GOLD,pulse))
 			for i in 2:
 				var x=7+79*i
 				block(x+4,65,60,29,MINT if not i else GOLD)
@@ -61,18 +74,24 @@ func _draw():
 			arrow(Vector2(39,50),Vector2(59,50))
 			arrow(Vector2(99,50),Vector2(116,50))
 			chip(0,29,39,42,"CaO")
-			chip(60,26,39,48,"?",GOLD,25)
+			if pulse > 0.45:
+				chip(54,26,51,48,"Ca(OH)₂",MINT,14)
+			else:
+				chip(60,26,39,48,"?",GOLD,25)
 			chip(117,29,43,42,"CaCO₃",MINT)
 			text_at("+ H₂O",21,16,47,12)
 			text_at("+ CO₂",90,82,47,12)
 		2:
 			for i in 3:
-				chip(2,4+i*32,76,26,["Metal","Perioada 3","Z = 12"][i],Color.WHITE,13)
+				chip(2,4+i*32,76,26,["Metal","Perioada 3","Z = 12"][i],MINT if i==int(progress*3) else Color.WHITE,13)
 				arrow(Vector2(80,17+i*32),Vector2(108,40+i*10))
-			chip(110,21,47,58,"?",GOLD,27)
+			if progress > 0.67 and progress < 0.96:
+				chip(110,21,47,58,"Mg",MINT,20)
+			else:
+				chip(110,21,47,58,"?",GOLD,27)
 		3: draw_ions()
 		4:
-			var path=[0,1,5,6,10,11]
+			var path=[0,1,5,6,10,11].slice(0,1+int(progress*6))
 			for i in 12:
 				chip(3+(i%4)*39,4+int(i/4)*32,36,29,["Li","Mg","S","N","O","Al","K","Cl","F","C","Ca","Na"][i],MINT if i in path else Color.WHITE,14)
 		5: draw_scale()
@@ -90,7 +109,7 @@ func draw_ions():
 		var total=positive if not side else negative
 		var charge=pos_charge if not side else neg_charge
 		var c=BLUE if not side else PINK
-		var x=8 if not side else 81
+		var x=(8 if not side else 81) + (1 if side else -1)*7*(1-progress)
 		for i in int(total/charge):
 			var y=5+i*charge*step
 			block(x,y,71,charge*step-1,c,5)
@@ -106,7 +125,7 @@ func draw_scale():
 	var pivot=Vector2(80,34)
 	block(75,34,10,56,GOLD)
 	block(50,86,60,10,BLUE)
-	var arm=Vector2(45,0).rotated(tilt)
+	var arm=Vector2(45,0).rotated(tilt + 0.24*sin(progress*TAU)*(1-progress))
 	draw_line(pivot-arm,pivot+arm,INK,4,true)
 	draw_circle(pivot,7,INK)
 	draw_circle(pivot,4,GOLD)

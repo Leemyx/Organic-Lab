@@ -57,10 +57,10 @@ func show_cards():
 		var tile=add_item(PanelContainer.new(),tiles)
 		tile.size_flags_horizontal=SIZE_EXPAND_FILL
 		var surface=style(i)
-		surface.bg_color=Color(Art.SKY[i])
+		if shell.preferences.palette=="science_lab" and not shell.preferences.options.contrast: surface.bg_color=Color(Art.SKY[i])
 		tile.add_theme_stylebox_override("panel",surface)
 		var col=add_item(VBoxContainer.new(),tile)
-		preview(i,col)
+		var art=preview(i,col)
 		var b=button(Chem.NAMES[i]+"\n★ %d/30"%earned_for(i),show_levels.bind(i).call_deferred,5,col)
 		b.custom_minimum_size.y=77
 		b.add_theme_font_size_override("font_size",16 if shell.preferences.large_text else 15)
@@ -72,6 +72,11 @@ func show_cards():
 		image_button.focus_mode=FOCUS_NONE
 		image_button.accessibility_name=Chem.NAMES[i]
 		image_button.mouse_default_cursor_shape=CURSOR_POINTING_HAND
+		if not shell.preferences.quiet:
+			art.play_preview(i*0.06)
+			image_button.mouse_entered.connect(art.play_preview)
+			image_button.button_down.connect(art.play_preview)
+			b.focus_entered.connect(art.play_preview)
 		image_button.pressed.connect(show_levels.bind(i).call_deferred)
 
 func game_page(title,back):
@@ -89,7 +94,7 @@ func show_levels(i):
 	game_page(Chem.NAMES[i],Callable(self,"map_page"))
 	label_for("%s   ·   ★ %d/30"%[Catalog.LABELS[rank],earned_for(i)])
 	label_for(Catalog.SKILLS[i],16)
-	var pending=game_store(i).sessions
+	var pending=game_store(i).sessions if shell.preferences.options.resume else {}
 	var layout=grid()
 	level_keys=[]
 	for l in 10:
@@ -106,16 +111,21 @@ func show_levels(i):
 
 func begin_game(l):
 	if l and not rating_for(activity,l-1): return
-	var pool=game_store(activity).sessions
+	var pool=game_store(activity).sessions if shell.preferences.options.resume else {}
 	if not pool.has(l):
 		pool[l]={level=l,index=0,rounds=Chem.series(activity,l,rank),mistakes=0,tips=0,perfect=0}
 	session=pool[l]
 	display_round()
 
+func leave_session():
+	if shell.preferences.options.confirm and not task.done:
+		shell.settings_page.confirm("Părăsești activitatea?",show_levels.bind(activity))
+	else: show_levels(activity)
+
 func display_round():
 	task=session.rounds[session.index]
 	if not task.has("done"): task.merge({done=false,tip=false,wrong=false,message=""})
-	game_page(Chem.NAMES[activity],show_levels.bind(activity))
+	game_page(Chem.NAMES[activity],leave_session)
 	var back=body.get_child(1)
 	var line=grid(3)
 	back.reparent(line)
@@ -130,6 +140,15 @@ func display_round():
 	arena.add_theme_constant_override("separation",5)
 	old_angle=angle() if activity==5 else 0.0
 	paint_task()
+	if shell.preferences.options.tutorial and session.index==0 and not task.done and not task.get("guided",false):
+		arena.hide()
+		notice.text=HELP[activity]
+		tip_button.disabled=true
+		button("Începe",func():
+			task.guided=true
+			arena.show()
+			paint_task()
+			body.get_child(-1).queue_free())
 	save()
 
 func paint_task():
@@ -141,7 +160,12 @@ func paint_task():
 	items={}
 	bins={}
 	notice.text=task.message if task.message!="" else HELP[activity]
-	notice.add_theme_color_override("font_color",Color("97334d") if task.get("bad",false) else Art.INK)
+	var o=shell.preferences.options
+	if task.get("bad",false):
+		if not o.explain: notice.text=tr("Mai încearcă")
+		if o.hints: notice.text+="\n"+Catalog.SKILLS[activity]
+	if o.symbols and task.message!="": notice.text=("× " if task.get("bad",false) else "✓ ")+notice.text
+	notice.add_theme_color_override("font_color",course_ink() if not o.feedback or not task.get("bad",false) else (Color("97334d") if course_ink().get_luminance()<.5 else Color("ffbda4")))
 	match activity:
 		0: sort_board()
 		1: chain_board()
@@ -152,7 +176,7 @@ func paint_task():
 	if task.done:
 		for b in arena.find_children("*","Button",true,false): b.disabled=true
 		button("Vezi rezultatul" if session.index==5 else "Continuă  ›",next_task.call_deferred,1,arena)
-	if not shell.preferences.reduced_motion:
+	if not shell.preferences.quiet:
 		notice.modulate.a=.4
 		notice.create_tween().tween_property(notice,"modulate:a",1.0,.18)
 
@@ -195,7 +219,7 @@ func next_task():
 	save()
 	game_page("Nivelul %d încheiat!"%(l+1),show_levels.bind(activity))
 	var reward=label_for("★".repeat(stars_now)+"☆".repeat(3-stars_now),36)
-	if not shell.preferences.reduced_motion:
+	if not shell.preferences.quiet:
 		reward.pivot_offset=Vector2(140,20)
 		reward.scale=Vector2(.6,.6)
 		reward.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(reward,"scale",Vector2.ONE,.4)
@@ -275,7 +299,7 @@ func sort_board():
 		for s in task.placed:
 			if task.cards[s]==category: stored.append(Chem.pretty(s))
 		target_tile(category,category+"\n"+(" · ".join(stored) if stored.size() else "↓"),containers)
-		if stored.size() and task.cards[task.placed.back()]==category and not shell.preferences.reduced_motion:
+		if stored.size() and task.cards[task.placed.back()]==category and not shell.preferences.quiet:
 			var bin=bins[category]
 			bin.scale=Vector2(.95,.95)
 			bin.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(bin,"scale",Vector2.ONE,.24)
@@ -472,7 +496,7 @@ func scale_board():
 	art.live=true
 	art.left_text=task.left
 	art.right_text=Chem.digits(weight_sum())+(" "+task.unit if task.unit in ["g","u"] else "")
-	art.animate_balance(old_angle,angle(),not shell.preferences.reduced_motion)
+	art.animate_balance(old_angle,angle(),not shell.preferences.quiet)
 	old_angle=angle()
 	var options=grid(3,arena)
 	var denominations=[1,2,5,10,20,50]
