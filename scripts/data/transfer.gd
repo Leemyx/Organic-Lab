@@ -64,7 +64,7 @@ func decode(v,depth=0):
 	return v
 
 func preferences(p):
-	return {options=p.options.duplicate(),locale=p.locale,palette=p.palette,home_animation=p.home_animation,
+	return {display=p.display.duplicate(true),options=p.options.duplicate(),locale=p.locale,palette=p.palette,home_animation=p.home_animation,
 		reduced_motion=p.reduced_motion,large_text=p.large_text,sound_enabled=p.sound_enabled}
 
 func paths(host):
@@ -135,6 +135,7 @@ func validate(d):
 	for k in ["large_text","reduced_motion","sound_enabled"]:
 		if not p.get(k) is bool: return false
 	if not p.get("options") is Dictionary or p.options.size()!=Pref.DEFAULTS.size(): return false
+	if not Pref.valid_display(p.get("display",Pref.DISPLAY)): return false
 	for key in p.options:
 		if not Pref.valid(key,p.options[key]): return false
 	for key in d.stars:
@@ -350,6 +351,7 @@ func apply(host,mode):
 		var pref=Pref.new()
 		pref.path=host.preferences.path+".stage"
 		for k in ["palette","home_animation","locale","large_text","reduced_motion","sound_enabled"]: pref.set(k,d.preferences[k])
+		pref.display=d.preferences.get("display",Pref.DISPLAY).duplicate(true)
 		pref.options.merge(d.preferences.options,true)
 		if pref.save_preferences()!=OK: return false
 		targets.append(host.preferences.path)

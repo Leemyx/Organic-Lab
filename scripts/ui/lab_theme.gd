@@ -7,6 +7,18 @@ const CYAN := Color("a9f8df")
 const VIOLET := Color("c6b4ff")
 const WEB_SYMBOLS = preload("res://assets/fonts/DejaVuSans.ttf")
 const PALETTES := {
+	"aurora": {name="Auroră",motif="spectrum",background=Color("142c32"),surface=Color("1d4045"),board=Color("10242d"),border=Color("42716c"),primary=Color("78d6c4"),highlight=Color("f3a9ea")},
+	"lavender": {name="Lavandă",motif="orbit",background=Color("f6f0ff"),surface=Color("fffaff"),board=Color("e5dafc"),border=Color("b294cd"),primary=Color("653c98"),highlight=Color("8d3663"),light=true,ink=Color("202431"),muted=Color("454957"),action=Color("653c98")},
+	"glacier": {name="Ghețar",motif="grid",background=Color("e5f1fa"),surface=Color("f9fdff"),board=Color("d3e9f4"),border=Color("83a9c4"),primary=Color("125780"),highlight=Color("54479b"),light=true,ink=Color("202431"),muted=Color("454957"),action=Color("125780")},
+	"royal": {name="Albastru regal",motif="spectrum",background=Color("14213d"),surface=Color("233665"),board=Color("0c1931"),border=Color("455f99"),primary=Color("99bcff"),highlight=Color("f7c670")},
+	"olive": {name="Măslin",motif="hex",background=Color("dce0d1"),surface=Color("f2f5e4"),board=Color("cdd4bc"),border=Color("89936b"),primary=Color("495722"),highlight=Color("6b4928"),light=true,ink=Color("202431"),muted=Color("454957"),action=Color("495722")},
+	"black": {name="Negru pur",motif="grid",background=Color("080808"),surface=Color("181818"),board=Color("101010"),border=Color("565656"),primary=Color("dedede"),highlight=Color("ffffff")},
+	"pearl": {name="Perlă",motif="facets",background=Color("f1edf4"),surface=Color("fffaff"),board=Color("e6ddec"),border=Color("ab96b7"),primary=Color("694779"),highlight=Color("834659"),light=true,ink=Color("202431"),muted=Color("454957"),action=Color("694779")},
+	"sage": {name="Salvie",motif="paper",background=Color("e4ece2"),surface=Color("f6fbef"),board=Color("d0e1cf"),border=Color("849e84"),primary=Color("285f42"),highlight=Color("704553"),light=true,ink=Color("202431"),muted=Color("454957"),action=Color("285f42")},
+	"copper": {name="Cupru",motif="hex",background=Color("30231d"),surface=Color("47322a"),board=Color("291914"),border=Color("825844"),primary=Color("f2aa77"),highlight=Color("88ddd7")},
+	"titanium": {name="Titan",motif="grid",background=Color("303b49"),surface=Color("415061"),board=Color("25303e"),border=Color("71859a"),primary=Color("d7ebff"),highlight=Color("93f2e3")},
+	"crimson": {name="Carmin",motif="facets",background=Color("26171d"),surface=Color("40232e"),board=Color("341c27"),border=Color("754056"),primary=Color("ff99ad"),highlight=Color("ffc49d")},
+	"obsidian": {name="Aur de obsidian",motif="orbit",background=Color("151515"),surface=Color("252421"),board=Color("1d1c19"),border=Color("695637"),primary=Color("e8bd70"),highlight=Color("f6e7bd")},
 	"graphite":{name="Graphite",background=Color("19191b"), surface=Color("303033"), board=Color("222225"), border=Color("58585f"), primary=Color("f8e8a0"), highlight=Color("eaeaf0")},
 	"sandstone":{name="Sandstone",background=Color("f7edda"), surface=Color("fff9ea"), board=Color("efdfc4"), border=Color("b69b7a"), primary=Color("87411d"), highlight=Color("655229"),light=true,ink=Color("342516"),muted=Color("675039"),action=Color("83401d")},
 	"emerald":{name="Emerald",background=Color("071f1c"), surface=Color("113831"), board=Color("0c2926"), border=Color("367064"), primary=Color("73edac"), highlight=Color("ffda88")},

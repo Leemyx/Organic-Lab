@@ -1,13 +1,13 @@
 extends RefCounted
 ## Appearance, language and accessibility. Game progress is separate.
 const LOCALES := ["ro", "en", "ru"]
-const PALETTES := ["amethyst", "ocean", "amber", "science_lab", "neon_chemistry", "dark_mode", "light_academic", "spectrum", "patina", "porcelain", "arctic","midnight","emerald","sandstone","graphite"]
+const PALETTES := ["amethyst", "ocean", "amber", "science_lab", "neon_chemistry", "dark_mode", "light_academic", "spectrum", "patina", "porcelain", "arctic","midnight","emerald","sandstone","graphite","obsidian", "crimson", "titanium", "copper", "sage", "pearl", "black", "olive", "royal", "glacier", "lavender", "aurora"]
 const DEFAULT_PALETTE := "science_lab"
 const HOME_ANIMATIONS := {
 	"atom": "Atom orbitant", "molecule": "Moleculă de etenă", "glassware": "Sticlărie",
 	"methane": "Metan tetraedric", "carbon_dioxide": "Dioxid de carbon", "benzene": "Inel de benzen",
 	"chromatogram": "Cromatografie", "water": "Apă (H₂O)", "ammonia": "Amoniac (NH₃)",
-	"particles":"Particule", "hexagons":"Hexagoane", "waves":"Unde", "off":"Dezactivată",
+	"particles":"Particule", "hexagons":"Hexagoane", "waves":"Unde", "off":"Fără animație",
 	"theme": "După temă",
 }
 const DEFAULT_HOME_ANIMATION := "atom"
@@ -19,10 +19,35 @@ const DEFAULTS = {
 	"confirm":false,"resume":true,"difficulty":0,"contrast":false,"symbols":false,
 	"targets":false,"low_fx":false,"performance":0,"text_size":100
 }
+const DISPLAY = {enabled=true,speed=1,random_theme=false,random_animation=false,only_favorites=false,themes=[],animations=[]}
+var display=DISPLAY.duplicate(true)
+
+static func valid_display(d):
+	if not d is Dictionary or d.size()!=DISPLAY.size(): return false
+	for key in DISPLAY:
+		if typeof(d.get(key))!=typeof(DISPLAY[key]): return false
+	for k in ["themes","animations"]:
+		var allowed=PALETTES if k=="themes" else HOME_ANIMATIONS.keys()
+		if d[k].size()>allowed.size(): return false
+		for id in d[k]:
+			if id not in allowed or d[k].count(id)!=1 or id=="off": return false
+	return d.speed in [0,1,2]
+
+func random_choice(is_theme,current):
+	var choices=PALETTES.duplicate() if is_theme else HOME_ANIMATIONS.keys()
+	if display.only_favorites: choices=display["themes" if is_theme else "animations"].duplicate()
+	choices.erase("off")
+	if choices.size()>1: choices.erase(current)
+	return current if choices.is_empty() else choices.pick_random()
+
+func startup():
+	if display.random_theme: palette=random_choice(true,palette)
+	if display.enabled and display.random_animation: home_animation=random_choice(false,home_animation)
+
 var options = DEFAULTS.duplicate()
 var reduced_motion := false
 var quiet: bool:
-	get: return reduced_motion or options.low_fx or options.performance==1 or options.intensity==0
+	get: return not display.enabled or reduced_motion or options.low_fx or options.performance==1 or options.intensity==0
 
 static func valid(key, value):
 	if not DEFAULTS.has(key) or typeof(value)!=typeof(DEFAULTS[key]): return false
@@ -63,6 +88,9 @@ func load_preferences() -> Error:
 	palette = saved_palette if saved_palette in PALETTES else DEFAULT_PALETTE
 	var saved_animation: Variant = config.get_value("appearance", "home_animation", DEFAULT_HOME_ANIMATION)
 	home_animation = saved_animation if saved_animation in HOME_ANIMATIONS else DEFAULT_HOME_ANIMATION
+	var settings=config.get_value("appearance","display",{})
+	display=settings if valid_display(settings) else DISPLAY.duplicate(true)
+	if home_animation=="off": display.enabled=false
 	var saved_sound: Variant = config.get_value("audio", "effects", true)
 	sound_enabled = saved_sound if saved_sound is bool else true
 	return OK
@@ -71,6 +99,7 @@ func save_preferences() -> Error:
 	var config := ConfigFile.new()
 	config.set_value("accessibility", "reduced_motion", reduced_motion)
 	config.set_value("accessibility", "large_text", large_text)
+	config.set_value("appearance","display",display)
 	config.set_value("appearance", "locale", locale)
 	config.set_value("appearance", "palette", palette)
 	config.set_value("appearance", "home_animation", home_animation)

@@ -82,6 +82,7 @@ const Emblem=preload("res://modules/adventure/emblem.gd")
 
 func _ready() -> void:
 	preferences.load_preferences()
+	preferences.startup()
 	Words.install()
 	TranslationServer.set_locale(preferences.locale)
 	progress.load_progress()
@@ -313,7 +314,7 @@ func _update_width() -> void:
 				insets.w += maxf(0, window.y - safe.end.y) * scale_factor.y
 		for pair in [["left", insets.x], ["top", insets.y], ["right", insets.z], ["bottom", insets.w]]:
 			margin.add_theme_constant_override("margin_" + pair[0], int(pair[1]))
-		content.custom_minimum_size.x = minf(900.0 if current_page == home else 520.0, maxf(100.0, size.x - insets.x - insets.z - 12))
+		content.custom_minimum_size.x = minf(900.0 if current_page == home or (current_page==settings_page and is_instance_valid(settings_page.gallery)) else 520.0, maxf(100.0, size.x - insets.x - insets.z - 12))
 		var available_height := size.y - insets.y - insets.w
 		play_menu.columns = 1 if content.custom_minimum_size.x < 284 else 2
 		for tile in play_menu.get_children():
@@ -986,6 +987,10 @@ func _open_reaction() -> void:
 	_navigate(hydrogenation)
 
 func _go_back() -> void:
+	if current_page==settings_page and is_instance_valid(settings_page.gallery):
+		if settings_page.gallery.pending!="": settings_page.gallery.cancel()
+		else: settings_page.close_gallery()
+		return
 	if preferences.options.confirm:
 		var running=current_page==pairs and pairs.found<4
 		running=running or (current_page==topic_quiz and topic_quiz.index<topic_quiz.questions.size() and (topic_quiz.index<topic_quiz.questions.size()-1 or not topic_quiz.feedback.visible or topic_quiz.replace_question))

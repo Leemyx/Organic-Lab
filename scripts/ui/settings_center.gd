@@ -15,8 +15,11 @@ var music = AudioStreamPlayer.new()
 var pending_volume_save=Timer.new()
 var transfer = Transfer.new()
 var browser_callback
-var previews = {}
-var tiles = {}
+var gallery
+var sample_art
+var theme_name
+var animation_name
+var summary_art
 
 func setup(shell):
 	host=shell
@@ -133,8 +136,8 @@ func select(index):
 	for child in body.get_children():
 		body.remove_child(child)
 		child.queue_free()
-	previews.clear()
-	tiles.clear()
+	sample_art=null
+	summary_art=null
 	for i in nav.get_child_count(): mark(nav.get_child(i),i==index)
 	label(body,CATEGORIES[index],23)
 	match index:
@@ -171,49 +174,96 @@ func grid():
 	return g
 
 func appearance():
+	var line=row("Temă")
+	var info=label(line,str(Pref.PALETTES.size())+" "+tr("teme"),14)
+	info.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+	var top=summary(true)
+	theme_name=top[0]
+	sample_art=top[1]
+	sample_art.draw.connect(func(): miniature(sample_art,LabSkin.PALETTES[prefs.palette]))
+	toggle("enabled")
+	if prefs.display.enabled:
+		var bottom=summary(false)
+		animation_name=bottom[0]
+		summary_art=bottom[1]
+		host.animation_preview=summary_art
+		restore_preview()
+	refresh()
 	segment("Densitate","density",["Compactă","Normală","Spațioasă"])
 	slider("scale",85,115,5)
-	slider("intensity")
 	toggle("background")
-	label(body,"Temă",19)
-	var gallery=grid()
-	for key in Pref.PALETTES:
-		var p=LabSkin.PALETTES[key]
-		var b=button(gallery,p.name,choose.bind(key,true))
-		var art=Control.new()
-		art.mouse_filter=MOUSE_FILTER_IGNORE
-		art.custom_minimum_size.y=70
-		b.get_child(0).add_child(art)
-		b.get_child(0).move_child(art,0)
-		art.draw.connect(miniature.bind(art,p))
-		tiles[key]=b
-	label(body,"Animație în meniu",19)
-	gallery=grid()
-	for key in Pref.HOME_ANIMATIONS:
-		var b=button(gallery,Pref.HOME_ANIMATIONS[key],choose.bind(key,false))
-		var art=Backdrop.new()
+	if prefs.display.enabled:
+		segment("Viteza animațiilor","speed",["Lentă","Normală","Rapidă"])
+		slider("intensity")
+	label(body,"La pornire",19)
+	toggle("random_theme")
+	if prefs.display.enabled: toggle("random_animation")
+	toggle("only_favorites")
+
+func summary(is_theme):
+	var panel=PanelContainer.new()
+	panel.theme_type_variation=&"MissionPanel"
+	body.add_child(panel)
+	var col=VBoxContainer.new()
+	panel.add_child(col)
+	var line=HBoxContainer.new()
+	col.add_child(line)
+	var art=Control.new() if is_theme else Backdrop.new()
+	if not is_theme:
 		art.hero=true
-		art.set_home_animation(key)
-		art.custom_minimum_size.y=84
-		b.get_child(0).add_child(art)
-		b.get_child(0).move_child(art,0)
-		previews[key]=art
-		tiles[key]=b
-		b.mouse_entered.connect(animate.bind(key))
-		b.mouse_exited.connect(restore_preview)
-	restore_preview()
-	refresh()
+		art.thumbnail=true
+	art.mouse_filter=MOUSE_FILTER_IGNORE
+	art.custom_minimum_size=Vector2(100,72)
+	line.add_child(art)
+	var caption=label(line,"",16)
+	caption.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+	button(col,"Explorează temele" if is_theme else "Schimbă animația",open_gallery.bind(is_theme))
+	return [caption,art]
+
+func open_gallery(is_theme):
+	flush()
+	body.hide()
+	nav.hide()
+	host.settings_back.hide()
+	gallery=preload("res://scripts/ui/appearance_gallery.gd").new()
+	add_child(gallery)
+	host._update_width()
+	gallery.setup(self,is_theme)
+	host.scroller.scroll_vertical=0
+
+func close_gallery():
+	if not is_instance_valid(gallery): return false
+	gallery.hide()
+	gallery.queue_free()
+	gallery=null
+	host._update_width()
+	host.settings_back.show()
+	nav.show()
+	body.show()
+	select(0)
+	host.scroller.scroll_vertical=0
+	return true
 
 func miniature(art,p):
 	var w=art.size.x
 	art.draw_style_box(LabSkin.panel(p.background,p.border,10),Rect2(0,1,w,68))
-	art.draw_circle(Vector2(14,14),5,p.primary)
-	art.draw_line(Vector2(26,14),Vector2(w*.7,14),p.get("ink",LabSkin.INK),3)
+	var ink=p.get("ink",LabSkin.INK)
+	var font=art.get_theme_default_font()
+	art.draw_circle(Vector2(12,13),4,p.primary)
+	art.draw_string(font,Vector2(21,17),"Organic Lab",HORIZONTAL_ALIGNMENT_LEFT,w-24,10,ink)
 	for i in 2:
-		var x=7+i*(w-9)/2
-		art.draw_style_box(LabSkin.panel(p.surface,p.border,6),Rect2(x,25,(w-19)/2,37))
-		art.draw_circle(Vector2(x+(w-19)/4,37),6,p.highlight if i else p.primary)
-		art.draw_line(Vector2(x+7,52),Vector2(x+(w-19)/2-7,52),p.primary,4)
+		var x=6+i*(w-8)/2
+		var width=(w-16)/2
+		var tone=p.highlight if i else p.primary
+		art.draw_style_box(LabSkin.panel(p.surface,p.border,6),Rect2(x,23,width,40))
+		var mid=Vector2(x+width/2,35)
+		for direction in [Vector2(-8,4),Vector2(7,-4)]:
+			art.draw_line(mid,mid+direction,tone,1.5,true)
+			art.draw_circle(mid+direction,2.5,ink)
+		art.draw_circle(mid,4,tone)
+		var pill=LabSkin.panel(tone,tone,4)
+		art.draw_style_box(pill,Rect2(x+5,46,width-10,11))
+		art.draw_string(font,Vector2(x+5,54),"▶",HORIZONTAL_ALIGNMENT_CENTER,width-10,8,p.background)
 
 func choose(key,is_theme):
 	if is_theme: host._set_palette(Pref.PALETTES.find(key))
@@ -222,18 +272,19 @@ func choose(key,is_theme):
 	refresh()
 
 func restore_preview():
-	animate(prefs.home_animation)
-
-func animate(key):
-	for id in previews:
-		var art=previews[id]
-		art.intensity=prefs.options.intensity*.01
-		art.set_motion(id==key and not prefs.quiet)
-	if previews.has(prefs.home_animation): host.animation_preview=previews[prefs.home_animation]
+	if not is_instance_valid(summary_art): return
+	summary_art.set_home_animation(prefs.home_animation)
+	summary_art.speed=[.55,1.0,1.65][prefs.display.speed]
+	summary_art.intensity=prefs.options.intensity*.01
+	summary_art.set_motion(not prefs.quiet)
 
 func refresh():
-	for id in tiles: mark(tiles[id],id in [prefs.palette,prefs.home_animation])
-	for art in previews.values(): art.apply_palette(LabSkin.PALETTES[prefs.palette])
+	if is_instance_valid(sample_art):
+		theme_name.text=("★ " if prefs.palette in prefs.display.themes else "☆ ")+Words.say(LabSkin.PALETTES[prefs.palette].name)
+		sample_art.queue_redraw()
+	if is_instance_valid(summary_art):
+		animation_name.text=("★ " if prefs.home_animation in prefs.display.animations else "")+Words.say(Pref.HOME_ANIMATIONS[prefs.home_animation])
+		summary_art.apply_palette(LabSkin.PALETTES[prefs.palette])
 	for i in nav.get_child_count():
 		mark(nav.get_child(i),category==i)
 		nav.get_child(i).get_child(0).get_child(0).queue_redraw()
@@ -241,7 +292,7 @@ func refresh():
 func segment(title,key,choices):
 	label(body,title)
 	var g=grid()
-	var idx=Pref.LOCALES.find(prefs.locale) if key=="locale" else prefs.options[key]
+	var idx=Pref.LOCALES.find(prefs.locale) if key=="locale" else prefs.display.speed if key=="speed" else prefs.options[key]
 	for i in choices.size():
 		var b=button(g,choices[i],func():
 			if key=="locale": host._set_language(i)
@@ -252,6 +303,7 @@ func segment(title,key,choices):
 		mark(b,idx==i)
 
 const NAMES={
+	"enabled":"Animații","random_theme":"Temă aleatorie","random_animation":"Animație aleatorie","only_favorites":"Alegeri aleatorii doar din favorite",
 	"scale":"Scara interfeței","intensity":"Intensitatea animațiilor","background":"Efecte de fundal",
 	"master":"Volum general","effects":"Efecte sonore","music_volume":"Volumul muzicii","music":"Muzică de fundal",
 	"navigation":"Sunete de navigare","correct":"Răspuns corect","incorrect":"Răspuns greșit","mute":"Oprește toate sunetele",
@@ -273,7 +325,7 @@ func toggle(key):
 	var t=CheckButton.new()
 	t.accessibility_name=Words.say(NAMES[key])
 	t.custom_minimum_size=Vector2(58,48)
-	t.button_pressed=prefs.options.get(key,prefs.reduced_motion if key=="reduced_motion" else not prefs.sound_enabled)
+	t.button_pressed=prefs.display[key] if key in prefs.display else prefs.options.get(key,prefs.reduced_motion if key=="reduced_motion" else not prefs.sound_enabled)
 	t.toggled.connect(func(v): change(key,v))
 	line.add_child(t)
 
@@ -309,6 +361,15 @@ func flush():
 		host._save_preferences()
 
 func change(key,v):
+	if key in prefs.display:
+		prefs.display[key]=v
+		if key=="enabled" and v and prefs.home_animation=="off":
+			host._set_home_animation(0)
+		host._save_preferences()
+		if key in ["enabled","speed"]:
+			apply_global(false)
+			if key=="enabled": select(0)
+		return
 	if key=="mute": host._set_sound(not v)
 	elif key=="reduced_motion": host._set_motion(v)
 	else:
@@ -364,9 +425,10 @@ func apply_global(rebuild=true):
 	if rebuild: host._apply_palette()
 	host._apply_motion()
 	host.backdrop.visible=o.background and not o.low_fx and o.performance!=1
-	host.hero_art.visible=prefs.home_animation!="off"
+	host.hero_art.visible=prefs.display.enabled and prefs.home_animation!="off"
 	for art in [host.hero_art,host.backdrop]:
 		art.fps=[24,12,40][o.performance]
+		art.speed=[.55,1.0,1.65][prefs.display.speed]
 		art.intensity=o.intensity*.01
 	for box in [self,body,host.content,host.home,host.organic]:
 		box.add_theme_constant_override("separation",[7,12,19][o.density])

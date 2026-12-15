@@ -18,6 +18,8 @@ const AMMONIA_BOND_ANGLE := deg_to_rad(106.67)
 var hero := false
 var open_scene := false
 var motion := true
+var thumbnail=false
+var speed=1.0
 var intensity := 1.0
 var fps := 24.0
 var phase := 0.0
@@ -87,7 +89,7 @@ func _sync_processing() -> void:
 	set_process(active and motion and is_visible_in_tree() and (not hero or home_animation!="off"))
 
 func _process(delta: float) -> void:
-	phase = fposmod(phase + delta * 0.8 * intensity, TAU)
+	phase = fposmod(phase + delta * 0.8 * speed * intensity, TAU)
 	redraw_elapsed += delta
 	if redraw_elapsed >= 1.0 / fps:
 		redraw_elapsed = 0.0
@@ -105,9 +107,9 @@ func _draw() -> void:
 	draw_texture_rect(glow, Rect2(center - span * 0.5, span), false)
 	if not active:
 		return
-	if not open_scene:
+	if not open_scene and not thumbnail:
 		_draw_motif(center)
-	_draw_particles(animation)
+	if not thumbnail or home_animation=="particles": _draw_particles(animation)
 	if hero:
 		var scene: String = palette.get("hero", _theme_animation()) if home_animation == "theme" else home_animation
 		match scene:
