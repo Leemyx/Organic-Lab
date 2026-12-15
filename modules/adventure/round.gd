@@ -100,7 +100,8 @@ func question():
 	branch_index = 0 if topic>=4 else 1
 	team = cursor%2
 	answered = false
-	page(MODES[mode],round_back,6 if mode==9 else area)
+	page(MODES[mode],round_back,6)
+	avatar.react("think")
 	if mode!=9: illustration(6,title_bar,55).custom_minimum_size.x = 64
 	else: label_for("2 din 3 răspunsuri corecte aprind flacăra.",15)
 	var subject = BRANCH[branch_index+1] if current[1] in [6,7] else Book.TOPICS[topic]
@@ -307,6 +308,7 @@ func resolve(ok,given):
 	if shell.preferences.options.symbols: feedback.text=("✓ " if ok else "× ")+feedback.text
 	feedback.add_theme_stylebox_override("normal",style((1 if ok else 0) if shell.preferences.options.feedback else 5))
 	if not shell.preferences.quiet:
+		FX.pulse(feedback,shell.preferences,ok)
 		feedback.modulate.a = 0.2
 		create_tween().tween_property(feedback,"modulate:a",1.0,0.3)
 	button("Continuă",advance,3)
@@ -317,7 +319,9 @@ func advance():
 	if cursor<deck.size():
 		question()
 		return
-	page("Rezultat   %d / %d"%[points,deck.size()],round_back,6 if mode==9 else area)
+	page("Rezultat",round_back)
+	FX.count_up(title_bar.get_child(1),"Rezultat   %d / "+str(deck.size()),points,shell.preferences)
+	avatar.react("celebrate" if points else "encourage")
 	if mode==4:
 		label_for("A %d – %d B   ·   "%scores+("Egalitate" if scores[0]==scores[1] else "Câștigă "+("A" if scores[0]>scores[1] else "B")))
 	var passed = points>=ceil(deck.size()*0.6)
@@ -326,11 +330,15 @@ func advance():
 		if mode==9:
 			var first=Series.credit(data,day(),data.branch)
 			call("daily_result",first)
-		if mode==3: data["treasure"] = true
+		if mode==3:
+			data["treasure"] = true
+			if data.has("wardrobe"): data.wardrobe=Wardrobe.load_book(data)
 		var before = shell.progress.xp()
 		shell._record_activity("world"+str(area),tier)
 		var gained=shell.progress.xp()-before
-		if gained: label_for("★ Bravo!   +%d XP"%gained,22)
+		if gained:
+			FX.count_up(label_for("",22),"★ Bravo!   +%d XP",gained,shell.preferences)
+			bar(shell.progress.xp()%75,75)
 		if mode==3: label_for("Cufăr deschis · Ochelari aurii")
 	elif not passed:
 		label_for("Mai exersează pentru a obține steaua.")

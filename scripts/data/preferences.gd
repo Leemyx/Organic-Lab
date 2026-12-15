@@ -11,7 +11,9 @@ const HOME_ANIMATIONS := {
 	"theme": "După temă",
 }
 const DEFAULT_HOME_ANIMATION := "atom"
+const MOTION={interface_fx=true,actors=true,decor=true,celebrate=true,movement=2}
 const DEFAULTS = {
+	"interface_fx":true,"actors":true,"decor":true,"celebrate":true,"movement":2,
 	"density":1,"scale":100,"intensity":100,"background":true,
 	"master":100,"effects":100,"music_volume":25,"music":false,
 	"navigation":true,"correct":true,"incorrect":true,
@@ -47,11 +49,18 @@ func startup():
 var options = DEFAULTS.duplicate()
 var reduced_motion := false
 var quiet: bool:
-	get: return not display.enabled or reduced_motion or options.low_fx or options.performance==1 or options.intensity==0
+	get: return not moves("interface_fx")
+
+func moves(key):
+	return display.enabled and not reduced_motion and not options.low_fx and options.performance!=1 and options.intensity>0 and options.movement>0 and options[key]
+
+func amount():
+	return [0.0,.4,.82,1.0][options.movement]*options.intensity*.01
 
 static func valid(key, value):
 	if not DEFAULTS.has(key) or typeof(value)!=typeof(DEFAULTS[key]): return false
 	if value is bool: return true
+	if key=="movement": return value>=0 and value<=3
 	if key in ["density","difficulty","performance"]: return value>=0 and value<=2
 	if key=="scale": return value>=85 and value<=115
 	if key=="text_size": return value>=90 and value<=125

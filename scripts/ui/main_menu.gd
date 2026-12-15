@@ -80,7 +80,18 @@ var pastel_theme:Theme
 var reminder_timer:Timer
 const Emblem=preload("res://modules/adventure/emblem.gd")
 
+const FX=preload("res://scripts/ui/motion.gd")
+var greeter
+
+func watch_control(node):
+	if node is Label and node.theme_type_variation=="TooltipLabel" and not preferences.quiet:
+		node.modulate.a=0
+		FX.tween(node).tween_property(node,"modulate:a",1.0,FX.PRESS)
+	if node is Control or node is Window:
+		if is_ancestor_of(node): FX.install(node,preferences)
+
 func _ready() -> void:
+	get_tree().node_added.connect(watch_control)
 	preferences.load_preferences()
 	preferences.startup()
 	Words.install()
@@ -145,12 +156,14 @@ func _ready() -> void:
 	builder.answer_checked.connect(_play_feedback)
 	content.add_child(builder)
 	chemistry_lab = ChemistryLab.new()
+	chemistry_lab.world=adventure
 	chemistry_lab.hide()
 	chemistry_lab.back_requested.connect(_go_back)
 	chemistry_lab.reaction_completed.connect(_record_activity.bind(Progress.LAB, 1))
 	chemistry_lab.answer_checked.connect(_play_feedback)
 	content.add_child(chemistry_lab)
 	detective = Detective.new()
+	detective.world=adventure
 	detective.hide()
 	detective.back_requested.connect(_go_back)
 	detective.level_completed.connect(_record_activity.bind(Progress.DETECTIVE, 1))
@@ -286,16 +299,23 @@ func prize_notice(title,detail,icon,count):
 	var medal=Emblem.new()
 	medal.count=count
 	medal.badge=icon
-	medal.motion=not preferences.quiet
+	medal.motion=preferences.moves("celebrate")
 	medal.celebrate=true
 	medal.custom_minimum_size.x=68
 	line.add_child(medal)
+	if preferences.moves("actors"):
+		var friend=adventure.character(line,62)
+		friend.custom_minimum_size.x=54
+		friend.react("unlock")
 	var text=adventure.label_for(title+"\n"+detail,15,line)
 	text.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	var tween=prize_panel.create_tween()
 	if medal.motion:
+		prize_panel.pivot_offset=Vector2(170,43)
+		prize_panel.scale=Vector2.ONE*.9
+		tween.parallel().tween_property(prize_panel,"scale",Vector2.ONE,FX.REVEAL).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		prize_panel.modulate.a=0
-		tween.tween_property(prize_panel,"modulate:a",1.0,.16)
+		tween.parallel().tween_property(prize_panel,"modulate:a",1.0,.16)
 	tween.tween_interval(4)
 	if medal.motion: tween.tween_property(prize_panel,"modulate:a",0.0,.22)
 	tween.tween_callback(prize_panel.queue_free)
@@ -314,7 +334,7 @@ func _update_width() -> void:
 				insets.w += maxf(0, window.y - safe.end.y) * scale_factor.y
 		for pair in [["left", insets.x], ["top", insets.y], ["right", insets.z], ["bottom", insets.w]]:
 			margin.add_theme_constant_override("margin_" + pair[0], int(pair[1]))
-		content.custom_minimum_size.x = minf(900.0 if current_page == home or (current_page==settings_page and is_instance_valid(settings_page.gallery)) else 520.0, maxf(100.0, size.x - insets.x - insets.z - 12))
+		content.custom_minimum_size.x = minf(1050.0 if current_page==adventure and adventure.editing else 900.0 if current_page == home or (current_page==settings_page and is_instance_valid(settings_page.gallery)) else 520.0, maxf(100.0, size.x - insets.x - insets.z - 12))
 		var available_height := size.y - insets.y - insets.w
 		play_menu.columns = 1 if content.custom_minimum_size.x < 284 else 2
 		for tile in play_menu.get_children():
@@ -576,9 +596,9 @@ func _build_home() -> void:
 	var bar := HBoxContainer.new()
 	bar.add_theme_constant_override("separation", 10)
 	home.add_child(bar)
-	var mark := LabGlyph.new()
-	mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	bar.add_child(mark)
+	greeter=adventure.character(bar,50)
+	greeter.custom_minimum_size.x=50
+	greeter.react("wave")
 	var brand := _label("Organic Lab", 20)
 	brand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	brand.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -858,8 +878,13 @@ func _set_language(index: int) -> void:
 	_save_preferences()
 
 func _apply_motion() -> void:
-	backdrop.set_motion(not preferences.quiet)
-	hero_art.set_motion(not preferences.quiet)
+	backdrop.set_motion(preferences.moves("decor"))
+	hero_art.set_motion(preferences.moves("decor"))
+	greeter.motion=preferences.moves("actors")
+	greeter.strength=preferences.amount()
+	if preferences.quiet and transition and transition.is_running():
+		transition.kill()
+		current_page.modulate.a=1
 	settings_page.restore_preview()
 	for card in home_cards:
 		card.set_motion(not preferences.quiet)
@@ -869,7 +894,7 @@ func _apply_motion() -> void:
 	hydrogenation.set_motion(not preferences.quiet)
 	pairs.motion = not preferences.quiet
 	adventure.update_flames()
-	reward_notice.motion = not preferences.quiet
+	reward_notice.motion = preferences.moves("celebrate")
 
 func _set_motion(enabled: bool) -> void:
 	preferences.reduced_motion = enabled
@@ -891,6 +916,15 @@ func _set_sound(enabled: bool) -> void:
 	_save_preferences()
 
 func _play_feedback(correct: bool) -> void:
+	if current_page==topic_quiz: FX.pulse(topic_quiz.feedback,preferences,correct)
+	if current_page==builder: FX.pulse(builder.result_label,preferences,correct)
+	if current_page==pairs: FX.pulse(pairs.message,preferences,correct)
+	if current_page in [chemistry_lab,detective] and is_instance_valid(current_page.status):
+		FX.pulse(current_page.status,preferences,correct)
+		if is_instance_valid(current_page.actor) and preferences.options.feedback:
+			current_page.actor.react("correct" if correct else "encourage")
+	if current_page==adventure and is_instance_valid(adventure.avatar) and adventure.avatar.has_method("react") and preferences.options.feedback:
+		adventure.avatar.react("correct" if correct else "encourage")
 	_play_sound(CORRECT_SOUND if correct else RETRY_SOUND)
 
 func _play_sound(sound: AudioStream) -> void:
@@ -1109,7 +1143,10 @@ func _navigate(page: Control) -> void:
 	if not preferences.quiet:
 		page.modulate.a = 0.20
 		transition = create_tween()
-		transition.tween_property(page, "modulate:a", 1.0, 0.16).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		var shift=0 if page==home else (8 if junior else 5)*preferences.amount()
+		page.position.y=shift
+		transition.parallel().tween_property(page,"position:y",0.0,FX.PAGE).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		transition.parallel().tween_property(page, "modulate:a", 1.0, FX.PAGE).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 func show_settings() -> void:
 	if progress.write_error or notebook.write_error: settings_page.status("Salvarea a eșuat.")

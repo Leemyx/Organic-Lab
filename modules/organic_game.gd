@@ -10,6 +10,16 @@ var path = ""
 var folder = "user://"
 var large = false
 var motion = true
+var world
+var actor
+var new_level=-1
+const FX=preload("res://scripts/ui/motion.gd")
+
+func show_unlock(i,b):
+	if world and i==new_level and not b.disabled:
+		FX.unlock(b,world.shell.preferences)
+		new_level=-1
+
 var message = ""
 var good = true
 var status:Label
@@ -107,6 +117,10 @@ func begin(title:String):
 	var bar = row()
 	back_button = action("‹ Meniu",back_requested.emit,bar)
 	label(title,19,bar)
+	if world and state.active>=0:
+		actor=world.character(bar,53)
+		actor.custom_minimum_size.x=51
+		actor.react("focus")
 	status = label((("✓ " if good else "× ") if symbols else "")+message,15)
 	status.visible = message!=""
 	status.modulate = Color("92ffcf" if good else "ffbda4") if visual_feedback else Color.WHITE

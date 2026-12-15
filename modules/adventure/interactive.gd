@@ -26,6 +26,7 @@ var task={}
 var arena
 var notice
 var level_keys=[]
+var recent_unlock=""
 var menu_keys=[]
 var items={}
 var bins={}
@@ -73,6 +74,8 @@ func show_cards():
 		image_button.accessibility_name=Chem.NAMES[i]
 		image_button.mouse_default_cursor_shape=CURSOR_POINTING_HAND
 		if not shell.preferences.quiet:
+			image_button.mouse_entered.connect(FX.hover.bind(tile,shell.preferences,true,true))
+			image_button.mouse_exited.connect(FX.hover.bind(tile,shell.preferences,false,true))
 			art.play_preview(i*0.06)
 			image_button.mouse_entered.connect(art.play_preview)
 			image_button.button_down.connect(art.play_preview)
@@ -106,6 +109,9 @@ func show_levels(i):
 		if b.disabled:
 			b.text="Nivelul %d\nBlocat"%(l+1)
 			b.modulate.a=.63
+		if recent_unlock==str([rank,i,l]) and not b.disabled:
+			FX.unlock(b,shell.preferences)
+			recent_unlock=""
 		level_keys.append(b)
 	label_for("Rezolvă cele șase provocări pentru a debloca nivelul următor.",15)
 
@@ -133,6 +139,9 @@ func display_round():
 	for mode_name in ["normal","hover","pressed"]: back.get_theme_stylebox(mode_name).set_content_margin_all(2)
 	back.add_theme_font_size_override("font_size",15)
 	label_for("Niv. %d\n%d/6"%[session.level+1,session.index+1],13,line)
+	title_bar.get_child(0).hide()
+	avatar.show()
+	avatar.react("focus")
 	tip_button=game_button("Indiciu",give_hint,2,line,14)
 	bar(session.index+int(task.done),6)
 	notice=label_for("",14)
@@ -194,6 +203,7 @@ func respond(text,ok=true,done=false):
 			call("collect_prizes")
 		if not task.wrong: session.perfect+=1
 	shell._play_feedback(ok)
+	FX.pulse(notice,shell.preferences,ok)
 	save()
 	paint_task()
 
@@ -207,6 +217,7 @@ func next_task():
 	var stars_now=3 if penalty<=1 else 2 if penalty<=5 else 1
 	var store=game_store(activity)
 	var l=session.level
+	if not rating_for(activity,l) and l<9: recent_unlock=str([rank,activity,l+1])
 	store.ratings[l]=maxi(stars_now,rating_for(activity,l))
 	store.sessions.erase(l)
 	data.right[1]+=session.perfect
@@ -218,14 +229,14 @@ func next_task():
 	shell._record_activity("world"+str(activity),1+int(l>=4)+int(l==9))
 	save()
 	game_page("Nivelul %d încheiat!"%(l+1),show_levels.bind(activity))
-	var reward=label_for("★".repeat(stars_now)+"☆".repeat(3-stars_now),36)
-	if not shell.preferences.quiet:
-		reward.pivot_offset=Vector2(140,20)
-		reward.scale=Vector2(.6,.6)
-		reward.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(reward,"scale",Vector2.ONE,.4)
-	label_for("%d/6 fără greșeli · %d indicii"%[session.perfect,session.tips])
+	var actor=character(body,132,true)
+	actor.react("celebrate")
+	FX.stars(label_for("",36),stars_now,shell.preferences)
+	FX.count_up(label_for(""),"%%d/6 fără greșeli · %d indicii"%session.tips,session.perfect,shell.preferences)
 	var xp=shell.progress.xp()-before
-	if xp: label_for("+%d XP"%xp)
+	if xp:
+		FX.count_up(label_for(""),"+%d XP",xp,shell.preferences)
+		bar(shell.progress.xp()%75,75)
 	if l<9: button("Nivelul următor",begin_game.bind(l+1).call_deferred,1)
 	else: label_for("Ai încheiat toate cele 10 niveluri!")
 	button("Joacă din nou",begin_game.bind(l).call_deferred,4)
@@ -530,6 +541,7 @@ func check_scale():
 	else: respond("Mai adaugă greutăți." if angle()<0 else "Scoate din greutăți.",false)
 
 func give_hint():
+	avatar.react("think")
 	if task.done: return
 	if not task.tip:
 		task.tip=true

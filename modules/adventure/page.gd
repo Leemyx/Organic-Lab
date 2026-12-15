@@ -17,13 +17,24 @@ var clock:
 var area = 0
 var tier = 1
 var title_bar
+const FX=preload("res://scripts/ui/motion.gd")
 var avatar
+var editing=false
+const Character=preload("res://modules/adventure/character.gd")
+const Wardrobe=preload("res://modules/adventure/wardrobe.gd")
+
+func character(parent,h,large=false):
+	var actor=Character.new()
+	actor.configure(Wardrobe.load_book(data).current,shell.preferences,large)
+	actor.custom_minimum_size.y=h
+	return add_item(actor,parent)
 
 func setup(host):
 	set_process(false)
 	shell = host
 	data = host.progress.adventure
 	data.merge({"grade":7,"branch":0,"difficulty":0,"topic":-1,"timed":false,"look":[0,0,0,0,0],"found":[],"errors":[],"right":[0,0],"total":[0,0],"runs":[],"note":"","daily":""})
+	if not data.look is Array: data.look=[]
 	while data.look.size()<7: data.look.append(0)
 	data.timed=false
 	add_theme_constant_override("separation",10)
@@ -89,10 +100,10 @@ func grid(n=2,parent=null):
 	return add_item(g,parent)
 
 func illustration(i,parent,h=95):
+	if i==6: return character(parent,h)
 	var a = Art.new()
 	a.zone = i
-	a.look = data.look
-	a.motion = not shell.preferences.quiet
+	a.motion = shell.preferences.moves("decor")
 	a.custom_minimum_size.y = h
 	a.mouse_filter = MOUSE_FILTER_IGNORE
 	return add_item(a,parent)
@@ -101,6 +112,9 @@ var page_back:Callable
 
 func page(heading,back,zone=6):
 	shell.touch_scroll.stop()
+	if editing:
+		editing=false
+		shell._update_width()
 	page_back=back
 	clock = null
 	for child in get_children():
@@ -132,6 +146,9 @@ func bar(value,maximum):
 		s.set_corner_radius_all(6)
 		p.add_theme_stylebox_override(part,s)
 	add_item(p)
+	if not shell.preferences.quiet:
+		p.value=0
+		FX.tween(p).tween_property(p,"value",value,.35)
 
 const COURSE_TOPICS = {7:[0,1], 8:[2], 9:[3], 10:[4], 11:[4,5], 12:[5,6]}
 const Catalog=preload("res://scripts/data/module_catalog.gd")

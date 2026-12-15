@@ -72,6 +72,7 @@ func run():
 	assert(transfer.incoming.preferences.display.themes==["aurora"])
 	var legacy=JSON.parse_string(text)
 	legacy.data.preferences.erase("display")
+	for key in scene.Preferences.MOTION: legacy.data.preferences.options.erase(key)
 	legacy.sha256=JSON.stringify(legacy.data,"",true,true).sha256_text()
 	assert(transfer.parse(JSON.stringify(legacy,"",true,true)))
 	assert(transfer.parse(text))

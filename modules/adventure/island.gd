@@ -1,8 +1,6 @@
 extends "res://scripts/ui/scroll_art.gd"
 # Draw on a fixed illustration plane so landmarks scale with their cards.
-const Portrait=preload("res://modules/adventure/portrait.gd")
 var zone = 0
-var look = [0,0,0,0,0]
 var phase = 0.0
 const SKY = ["ffdfc9","ded5ff","b5ebff","ffd2df","c9f4e2","ffeab0","fce5ee"]
 const INK = Color("534069")
@@ -36,11 +34,6 @@ func tower(x,y,c):
 
 func _draw():
 	var bob = sin(phase*2)*3
-	if zone==6:
-		var zoom=minf(size.x/300.0,size.y/310.0)
-		var extent=Vector2(300,310)*zoom
-		draw_texture_rect(Portrait.texture(look),Rect2((size-extent)/2+Vector2(0,bob*zoom),extent),false)
-		return
 	draw_set_transform(size/2,0,Vector2.ONE*min(size.x/180,size.y/120))
 	for x in [-64,50]:
 		dot(x,-20,11,WHITE)

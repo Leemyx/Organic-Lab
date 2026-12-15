@@ -3,6 +3,7 @@ extends VBoxContainer
 const LabTheme = preload("res://scripts/ui/lab_theme.gd")
 const Words = preload("res://scripts/data/words.gd")
 
+const FX=preload("res://scripts/ui/motion.gd")
 var panel: PanelContainer
 var label: Label
 var animation: Tween
@@ -34,7 +35,10 @@ func show_award(earned_xp: int, new_level: int) -> void:
 	panel.show()
 	animation = create_tween()
 	if motion:
-		animation.tween_property(panel, "modulate:a", 1.0, 0.16)
+		animation.tween_property(panel, "modulate:a", 1.0, FX.HOVER)
+		animation.parallel().tween_method(func(value):
+			label.text=Words.say("Nivel %d · +%d XP")%[new_level,roundi(value)] if new_level>0 else "+%d XP"%roundi(value)
+		,0.0,float(earned_xp),FX.REVEAL)
 	animation.tween_interval(2.4)
 	if motion:
 		animation.tween_property(panel, "modulate:a", 0.0, 0.22)

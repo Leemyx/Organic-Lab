@@ -15,7 +15,8 @@ var braking := false
 var popup_closed := -1
 var speed := 0.0
 var offset := 0.0
-enum Mode { WAIT, SCROLL, DRAG, IGNORE }
+enum Mode { WAIT, SCROLL, DRAG, IGNORE, TABS }
+var tab_strip:ScrollContainer
 var mode := Mode.WAIT
 
 func _ready():
@@ -69,6 +70,11 @@ func _gesture(diff: Vector2) -> Mode:
 	var vertical := absf(diff.y) > absf(diff.x)
 	var bar := scroll.get_v_scroll_bar()
 	var scrollable := bar.max_value > bar.page
+	if not vertical:
+		for strip in get_tree().get_nodes_in_group("studio_tabs"):
+			if strip.is_visible_in_tree() and strip.get_global_rect().has_point(start):
+				tab_strip=strip
+				return Mode.TABS
 	if scroll.get_global_rect().has_point(start):
 		for node in get_tree().get_nodes_in_group(&"touch_drag"):
 			if not node.is_visible_in_tree(): continue
@@ -114,6 +120,8 @@ func _input(event: InputEvent):
 			if mode==Mode.DRAG: _mouse(start,true)
 		if mode==Mode.DRAG:
 			_motion(at)
+		elif mode==Mode.TABS and is_instance_valid(tab_strip):
+			tab_strip.scroll_horizontal+=roundi(last.x-at.x)
 		elif mode==Mode.SCROLL:
 			var delta_y := last.y-at.y
 			_move(delta_y)

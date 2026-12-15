@@ -20,7 +20,7 @@ func daily_button(parent,action):
 	b.add_child(row)
 	var flame=Medal.new()
 	flame.custom_minimum_size.x=54
-	flame.motion=not shell.preferences.quiet
+	flame.motion=shell.preferences.moves("decor")
 	row.add_child(flame)
 	var text=label_for("",14,row)
 	text.mouse_filter=MOUSE_FILTER_IGNORE
@@ -38,7 +38,7 @@ func update_flames():
 		var flame=widget[1]
 		flame.count=info.count
 		flame.lit=info.count>0
-		flame.motion=not shell.preferences.quiet
+		flame.motion=shell.preferences.moves("decor")
 		flame.sync_motion()
 		flame.queue_redraw()
 		widget[2].text=Series.caption(info)
@@ -162,7 +162,7 @@ func show_prize(item):
 	medal.count=item.goal
 	medal.lit=data.awards.has(item.id)
 	medal.celebrate=medal.lit
-	medal.motion=not shell.preferences.quiet
+	medal.motion=shell.preferences.moves("celebrate")
 	medal.custom_minimum_size.y=178
 	add_item(medal)
 	label_for(item.details,19)
@@ -178,7 +178,7 @@ func daily_result(first):
 	var reached=first and state.count in Series.DAYS
 	var fire=Medal.new()
 	fire.count=state.count
-	fire.motion=not shell.preferences.quiet
+	fire.motion=shell.preferences.moves("celebrate")
 	fire.celebrate=reached
 	fire.custom_minimum_size.y=172 if reached else 108
 	add_item(fire)

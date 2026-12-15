@@ -139,6 +139,7 @@ func select(index):
 	sample_art=null
 	summary_art=null
 	for i in nav.get_child_count(): mark(nav.get_child(i),i==index)
+	host.FX.enter(body,prefs)
 	label(body,CATEGORIES[index],23)
 	match index:
 		0: appearance()
@@ -193,6 +194,8 @@ func appearance():
 	slider("scale",85,115,5)
 	toggle("background")
 	if prefs.display.enabled:
+		segment("Mișcare","movement",["Dezactivate","Reduse","Normale","Complete"])
+		for key in ["interface_fx","actors","decor","celebrate"]: toggle(key)
 		segment("Viteza animațiilor","speed",["Lentă","Normală","Rapidă"])
 		slider("intensity")
 	label(body,"La pornire",19)
@@ -275,8 +278,8 @@ func restore_preview():
 	if not is_instance_valid(summary_art): return
 	summary_art.set_home_animation(prefs.home_animation)
 	summary_art.speed=[.55,1.0,1.65][prefs.display.speed]
-	summary_art.intensity=prefs.options.intensity*.01
-	summary_art.set_motion(not prefs.quiet)
+	summary_art.intensity=prefs.amount()
+	summary_art.set_motion(prefs.moves("decor"))
 
 func refresh():
 	if is_instance_valid(sample_art):
@@ -303,6 +306,7 @@ func segment(title,key,choices):
 		mark(b,idx==i)
 
 const NAMES={
+	"interface_fx":"Interfață","actors":"Personaj","decor":"Animații de fundal","celebrate":"Efecte de sărbătoare",
 	"enabled":"Animații","random_theme":"Temă aleatorie","random_animation":"Animație aleatorie","only_favorites":"Alegeri aleatorii doar din favorite",
 	"scale":"Scara interfeței","intensity":"Intensitatea animațiilor","background":"Efecte de fundal",
 	"master":"Volum general","effects":"Efecte sonore","music_volume":"Volumul muzicii","music":"Muzică de fundal",
@@ -380,7 +384,7 @@ func change(key,v):
 		if key in ["master","effects","music_volume","scale","intensity"]: pending_volume_save.start()
 		else: host._save_preferences()
 	if key in ["mute","music","music_volume","effects","master"]: update_audio()
-	if key in ["resume","feedback","symbols","explain","timers","intensity","performance","low_fx","background","reduced_motion","contrast","targets","scale","text_size","density"]:
+	if key in Pref.MOTION or key in ["resume","feedback","symbols","explain","timers","intensity","performance","low_fx","background","reduced_motion","contrast","targets","scale","text_size","density"]:
 		apply_global(key=="contrast")
 		restore_preview()
 
@@ -429,7 +433,7 @@ func apply_global(rebuild=true):
 	for art in [host.hero_art,host.backdrop]:
 		art.fps=[24,12,40][o.performance]
 		art.speed=[.55,1.0,1.65][prefs.display.speed]
-		art.intensity=o.intensity*.01
+		art.intensity=prefs.amount()
 	for box in [self,body,host.content,host.home,host.organic]:
 		box.add_theme_constant_override("separation",[7,12,19][o.density])
 	for axis in ["h_separation","v_separation"]:
@@ -481,6 +485,7 @@ func confirm(title,action):
 	dialog.popup_hide.connect(dialog.queue_free)
 	var width=int(actions.custom_minimum_size.x)+40
 	dialog.popup_centered(Vector2i(width,210))
+	host.FX.enter(actions,prefs)
 	cancel.grab_focus()
 	# Wrapped labels report their final height only after the first layout pass.
 	for i in 2:

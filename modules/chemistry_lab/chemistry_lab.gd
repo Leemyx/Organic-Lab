@@ -101,6 +101,7 @@ func level_map():
 		node.draw.connect(draw_node.bind(node,i))
 		var b=action(Chem.LEVELS[i]+"   ·   %d/8"%completed(i),show_chapter.bind(i),line,unlocked(i))
 		b.disabled=not unlocked(i)
+		show_unlock(i,b)
 		level_buttons.append(b)
 	label("Repară cele opt molecule pentru a deschide nivelul următor.",15)
 
@@ -357,6 +358,7 @@ func finish(id):
 		state.medal=true
 		result="★ Expert în izomerie!"
 	elif key<80:
+		if not state.records.has(key) and completed(chapter())==7: new_level=chapter()+1
 		var best=state.records.get(key,{moves=g.moves,stars=0})
 		state.records[key]={moves=mini(g.moves,best.moves),stars=maxi(stars,best.stars)}
 		if completed(chapter())==8: result="Nivel încheiat! "+"★".repeat(stars)
@@ -365,7 +367,8 @@ func finish(id):
 	instruction.text="Structura și valențele sunt corecte."
 	advance.text="Înapoi la hartă" if key==80 or completed(chapter())==8 else "Puzzle următor"
 	advance.show()
-	if motion:
+	if world: actor.react("celebrate")
+	if (world and world.shell.preferences.moves("celebrate")) or (not world and motion):
 		board.pivot_offset=board.size*.5
 		var celebration=board.create_tween()
 		celebration.tween_property(board,"scale",Vector2(.96,.96),.1)

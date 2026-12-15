@@ -116,6 +116,7 @@ func draw_map():
 			locked.bg_color=Color("162d47").lerp(accent,.18)
 			locked.border_color=accent.darkened(.32)
 		b.disabled=not unlocked
+		show_unlock(i,b)
 		levels.append(b)
 	label("Termină un nivel pentru a-l deschide pe următorul. Poți rejuca orice nivel încheiat.",14)
 
@@ -220,6 +221,7 @@ func proceed():
 		if i==10:
 			state.bonus=true
 		else:
+			if not state.best.has(i): new_level=i+1
 			var best=state.best.get(i,{points=0,stars=0})
 			state.best[i]={points=maxi(best.points,score()),stars=maxi(best.stars,rating())}
 			state.history[i]=r.rounds.map(func(p): return p.key)
@@ -238,7 +240,12 @@ func rating():
 func results():
 	var i=state.active
 	var r=run_data()
-	banner("★ ".repeat(rating())+" · %d puncte"%score(),true)
+	if world:
+		actor.react("celebrate")
+		var line=row()
+		FX.stars(label("",25,line),rating(),world.shell.preferences)
+		FX.count_up(label("",20,line),"%d puncte",score(),world.shell.preferences)
+	else: banner("★ ".repeat(rating())+" · %d puncte"%score(),true)
 	label("Lanțuri complete!" if i==10 else Data.TITLES[i]+" · nivel încheiat!",20)
 	label("%d încercări greșite · %d indicii"%[r.errors,r.hints])
 	if i<10:

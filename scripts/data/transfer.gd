@@ -5,6 +5,7 @@ const Progress=preload("res://scripts/data/player_progress.gd")
 const Notebook=preload("res://scripts/data/lab_notebook.gd")
 const Catalog=preload("res://scripts/data/module_catalog.gd")
 const Graph=preload("res://modules/molecule_builder/molecule_graph.gd")
+const Wardrobe=preload("res://modules/adventure/wardrobe.gd")
 const FORMAT=1
 const LIMIT=8388608
 var backup_path="user://organic-backup.json"
@@ -134,7 +135,9 @@ func validate(d):
 	if p.get("locale") not in Pref.LOCALES or p.get("palette") not in Pref.PALETTES or p.get("home_animation") not in Pref.HOME_ANIMATIONS: return false
 	for k in ["large_text","reduced_motion","sound_enabled"]:
 		if not p.get(k) is bool: return false
-	if not p.get("options") is Dictionary or p.options.size()!=Pref.DEFAULTS.size(): return false
+	if not p.get("options") is Dictionary: return false
+	for key in Pref.DEFAULTS:
+		if key not in Pref.MOTION and not p.options.has(key): return false
 	if not Pref.valid_display(p.get("display",Pref.DISPLAY)): return false
 	for key in p.options:
 		if not Pref.valid(key,p.options[key]): return false
@@ -157,6 +160,7 @@ func validate(d):
 				if not row is Array or row.size()!=4 or not row.all(func(s): return s is String): return false
 		elif not number(val,1000000 if key.begins_with("cycle_") else 10): return false
 	var a=d.adventure
+	if a.has("wardrobe"): a.wardrobe=Wardrobe.load_book(a)
 	for key in ["look","right","total","runs","errors","found","daily_branches"]:
 		if not a.get(key,[]) is Array: return false
 	for key in ["look","right","total"]:
@@ -278,6 +282,15 @@ func merge_data(local,other):
 	local.notebook.boards.merge(other.notebook.boards)
 	if local.notebook.notes=="": local.notebook.notes=other.notebook.notes
 	local.notebook.case_step=maxi(local.notebook.case_step,other.notebook.case_step)
+	if other.adventure.has("wardrobe") and local.adventure.has("wardrobe"):
+		var current=Wardrobe.load_book(local.adventure)
+		var imported=Wardrobe.load_book(other.adventure)
+		for field in ["saved","unlocked","favorites","swatches","recent"]:
+			for item in imported[field]:
+				if item not in current[field]: current[field].append(item)
+		current.recent=current.recent.slice(0,8)
+		current.saved=current.saved.slice(0,24)
+		local.adventure.wardrobe=current
 	local.adventure.merge(other.adventure)
 	for key in ["found","runs","errors"]:
 		for item in other.adventure.get(key,[]):

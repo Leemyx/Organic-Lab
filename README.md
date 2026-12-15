@@ -8,7 +8,17 @@ Glisează vertical peste pagină, inclusiv peste butoane sau pe margini. Atinge 
 
 În ambele domenii, două răspunsuri corecte din trei aprind flacăra. Seria este comună ambelor ramuri și crește o singură dată pe zi, după data locală. După ora 18:00, jocul deschis îți amintește dacă ai jucat ieri și încă nu ai câștigat ziua de azi. O zi ratată întrerupe seria, dar păstrezi recordul și trofeele. La 1, 10, 50, 100, 300, 500 și 1.000 de zile flacăra primește o culoare și o animație nouă.
 
-În **Jurnal și trofee**, apasă pe oricare dintre cele 36 de trofee pentru a vedea obiectivul și progresul. Din **Personaj** alegi între fată și băiat și poți schimba părul, halatul, cămașa, ochelarii, expresia și nuanța pielii. Progresul rămâne în browserul folosit.
+În **Jurnal și trofee**, apasă pe oricare dintre cele 36 de trofee pentru a vedea obiectivul și progresul.
+
+## Personaj și ținute
+
+Deschide **Personaj** din oricare dintre cele două domenii. Alege una dintre cele 12 ținute sau combină piesele din galerie. Pe telefon, glisează orizontal pe categorii. Atinge din nou un accesoriu ca să îl scoți. Dacă două accesorii ocupă același loc, rămâne cel ales ultima dată.
+
+Sub galerie poți alege o culoare, introduce un cod HEX sau marca o nuanță preferată. În **Salvate**, scrie un nume și apasă **+ Nouă**. Poți păstra până la 24 de ținute. Pentru a modifica una, selecteaz-o, schimbă piesele, apoi revino la **Salvate** și apasă **Actualizează**. Schimbarea ținutei păstrează trăsăturile, părul și fundalul.
+
+Apasă **Salvează** ca să păstrezi toate modificările din editor, inclusiv ținutele și favoritele. **Anulează** revine la ultima salvare. Datele se păstrează în browser și sunt incluse în exportul progresului.
+
+În **Setări → Aspect**, poți regla separat animațiile interfeței, personajului, fundalului și efectele de sărbătoare. Reglajele se aplică ambelor domenii. Opțiunile de accesibilitate și de economisire a resurselor au prioritate.
 
 ## Publicare pe GitHub Pages
 

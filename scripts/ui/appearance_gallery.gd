@@ -140,8 +140,8 @@ func animation(id,active,h):
 	art.custom_minimum_size.y=h
 	art.set_home_animation(id)
 	art.speed=[.55,1.0,1.65][prefs.display.speed]
-	art.intensity=prefs.options.intensity*.01
-	art.set_motion(active and not prefs.quiet)
+	art.intensity=prefs.amount()
+	art.set_motion(active and prefs.moves("decor"))
 	return art
 
 func preview(id):

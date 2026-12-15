@@ -181,39 +181,21 @@ func roll(disk):
 	tween.tween_callback(func():
 		if is_visible_in_tree() and is_ancestor_of(disk): start(choice,lobby))
 
+const Studio=preload("res://modules/adventure/studio.gd")
+var studio
+
 func dress():
 	page("Personaj",map_page)
-	avatar.hide()
-	var models=grid()
-	for id in 2:
-		button(("✓ " if data.look[6]==id else "")+["Fată","Băiat"][id],change_model.bind(id).call_deferred,1 if data.look[6]==id else 4,models)
-	illustration(6,body,235)
-	var options = [["Brunet","Roșcat","Lavandă","Albastru închis","Șaten"],["Alb","Mentă","Violet","Bleu","Coral"],["Coral","Albastru","Auriu","Turcoaz"],["Fără","Rotunzi","Aurii","Dreptunghiulari"],["Zâmbet","Surpriză","Veselie"],["Piersică","Caramel","Brun","Roz cald"]]
-	var fields=grid()
-	for i in 6:
-		var column=add_item(VBoxContainer.new(),fields)
-		column.size_flags_horizontal=SIZE_EXPAND_FILL
-		label_for(["Păr","Halat","Cămașă","Ochelari","Expresie","Nuanța pielii"][i],15,column)
-		var picker=add_item(OptionButton.new(),column)
-		picker.fit_to_longest_item=false
-		picker.custom_minimum_size.y=48
-		for opt in options[i]: picker.add_item(opt)
-		picker.select(data.look[i])
-		picker.item_selected.connect(update_look.bind(i))
-	label_for("Personajul se salvează automat.",14)
+	editing=true
+	shell._update_width()
+	title_bar.hide()
+	body.get_child(1).hide()
+	studio=add_item(Studio.new())
+	studio.start(self)
 
 func change_model(id):
-	update_look(id,6)
-	dress()
-
-func update_look(value,i):
-	data.look[i] = value
-	save()
-	queue_redraw_children()
-
-func queue_redraw_children():
-	for item in body.get_children()+title_bar.get_children():
-		if item is Art: item.queue_redraw()
+	studio.select("hair")
+	studio.classic(id)
 
 func journal():
 	page("Jurnal și trofee",map_page)
